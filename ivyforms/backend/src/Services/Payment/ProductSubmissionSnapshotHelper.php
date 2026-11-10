@@ -44,4 +44,36 @@ class ProductSubmissionSnapshotHelper
 
         return $raw !== '' ? $raw : $rawValue;
     }
+
+    /**
+     * The summary the entry screen shows for a stored Product snapshot (JSON),
+     * e.g. "Product 2 - 19.99 $", for notification placeholders and integrations.
+     * A value that is not a snapshot is returned as it is.
+     *
+     * @param mixed $value
+     * @return mixed
+     */
+    public function toDisplaySummary($value)
+    {
+        if (!is_string($value)) {
+            return $value;
+        }
+
+        $snapshot = json_decode($value, true);
+        if (!is_array($snapshot) || (int) ($snapshot['v'] ?? 0) !== 1) {
+            return $value;
+        }
+
+        $summary = trim((string) ($snapshot['summary'] ?? ''));
+        if ($summary !== '') {
+            return $summary;
+        }
+
+        $lineLabels = array_filter(array_map(
+            static fn($line): string => is_array($line) ? trim((string) ($line['label'] ?? '')) : '',
+            (array) ($snapshot['lines'] ?? [])
+        ));
+
+        return implode(', ', $lineLabels);
+    }
 }

@@ -72,6 +72,6 @@ class GutenbergBlock
             return GutenbergBlockRenderer::renderFormNotFound();
         }
 
-        return GutenbergBlockRenderer::renderFormBlock($formId, $attributes);
+        return GutenbergBlockRenderer::renderFormBlock($formId, $attributes, $form);
     }
 }

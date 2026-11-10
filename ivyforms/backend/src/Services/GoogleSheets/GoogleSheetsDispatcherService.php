@@ -166,7 +166,7 @@ class GoogleSheetsDispatcherService
         foreach ($headers as $header) {
             $template = $mappingByColumn[trim((string) $header)] ?? '';
             $rowValues[] = $template !== ''
-                ? PlaceholderService::replacePlaceholders($template, $fieldData, $generalData, $fieldLabels)
+                ? PlaceholderService::replacePlaceholdersAsText($template, $fieldData, $generalData, $fieldLabels)
                 : '';
         }
 

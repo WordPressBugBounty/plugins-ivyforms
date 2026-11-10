@@ -3,6 +3,7 @@
 namespace IvyForms\Services\Field;
 
 use IvyForms\Common\Exceptions\InvalidArgumentException;
+use IvyForms\Common\Features\Features;
 use IvyForms\Entity\Field\Field;
 use IvyForms\Services\Translations\BackendStrings;
 
@@ -14,6 +15,7 @@ final class FieldType
     private const BASE_ALLOWED_TYPES = [
         'email',
         'text',
+        'hidden',
         'textarea',
         'number',
         'slider',
@@ -51,7 +53,7 @@ final class FieldType
      */
     public static function getAllowedTypes(): array
     {
-        $baseTypes = self::BASE_ALLOWED_TYPES;
+        $baseTypes = self::baseTypes();
         /**
          * Allows modification of the allowed field types.
          * @since 0.1.0
@@ -63,7 +65,7 @@ final class FieldType
 
         // Normalize: ensure array of unique strings
         if (!($types)) {
-            return self::BASE_ALLOWED_TYPES;
+            return $baseTypes;
         }
         $filtered = [];
         foreach ($types as $t) {
@@ -73,6 +75,21 @@ final class FieldType
         }
 
         return array_keys($filtered);
+    }
+
+    /**
+     * Base allow-list without types whose release flag is off.
+     *
+     * @return string[]
+     */
+    private static function baseTypes(): array
+    {
+        if (Features::enabled('hidden-field')) {
+            return self::BASE_ALLOWED_TYPES;
+        }
+
+        // IVY-1453: Hidden field ships behind the `hidden-field` release flag.
+        return array_values(array_diff(self::BASE_ALLOWED_TYPES, ['hidden']));
     }
 
     /**

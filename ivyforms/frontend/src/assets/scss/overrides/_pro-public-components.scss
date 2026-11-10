@@ -13,6 +13,7 @@
   align-items: center;
   gap: 12px;
   padding: 16px;
+  background: transparent;
 
   &.ivyforms-form-progress-indicator--none {
     display: flex;
@@ -53,7 +54,7 @@
   &__bar-label {
     font-size: 13px;
     font-weight: 500;
-    color: var(--map-base-text-0, #121a26);
+    color: var(--ivyforms-style-label, var(--map-base-text-0));
     width: 100%;
     display: block;
     line-height: 20px;
@@ -170,9 +171,9 @@
     width: 24px;
     height: 24px;
     border-radius: 50%;
-    border: 2px solid var(--map-base-dusk-stroke--2, #d1d5db);
-    background: var(--map-ground-level-1-foreground, #fff);
-    color: var(--map-base-text-1, #4b5563);
+    border: 2px solid var(--ivyforms-style-border, var(--map-base-dusk-stroke--2));
+    background: var(--ivyforms-style-field-background, var(--map-ground-level-1-foreground));
+    color: var(--ivyforms-style-text, var(--ivyforms-style-label, var(--map-base-text-1)));
     font-size: 12px;
     font-weight: 500;
     transition: all 0.2s ease;
@@ -204,7 +205,7 @@
   &__step-title {
     font-size: 12px;
     font-weight: 400;
-    color: var(--map-base-text-1, #4b5563);
+    color: var(--ivyforms-style-label, var(--map-base-text-1));
     text-align: center;
     max-width: 90px;
     overflow: hidden;
@@ -214,7 +215,7 @@
 
     .is-active & {
       font-weight: 500;
-      color: var(--map-base-text-0, #121a26);
+      color: var(--ivyforms-style-text, var(--map-base-text-0));
     }
   }
 
@@ -222,7 +223,7 @@
     flex: 0 0 auto;
     width: 24px;
     height: 2px;
-    background: var(--map-base-dusk-stroke--2, #d1d5db);
+    background: var(--ivyforms-style-border, var(--map-base-dusk-stroke--2));
     margin: 0;
     position: relative;
     z-index: 1;
@@ -232,6 +233,41 @@
     &.is-completed {
       background: var(--map-base-dusk-fill-0, #1e3a8a);
     }
+  }
+}
+
+// ─── Summary step ─────────────────────────────────────────────────────────────
+
+.ivyforms-form-summary-step {
+  &__empty,
+  &__page-title,
+  &__row-label {
+    color: var(--ivyforms-style-label, var(--map-base-text-0));
+  }
+
+  &__page-title {
+    color: var(--ivyforms-style-title, var(--ivyforms-style-label, var(--map-base-text-0)));
+  }
+
+  &__row-value {
+    color: var(--ivyforms-style-text, var(--map-base-text-0));
+  }
+
+  &__page {
+    border-color: var(--ivyforms-style-border, var(--map-base-dusk-stroke--1));
+  }
+
+  &__page-header {
+    background: color-mix(
+      in srgb,
+      var(--ivyforms-style-label, var(--map-base-text-0)) 8%,
+      transparent
+    );
+    border-bottom-color: var(--ivyforms-style-border, var(--map-divider));
+  }
+
+  &__row {
+    border-bottom-color: var(--ivyforms-style-border, var(--map-divider));
   }
 }
 

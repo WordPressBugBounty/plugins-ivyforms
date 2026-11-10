@@ -3,6 +3,7 @@
 namespace IvyForms\Services\Integrations;
 
 use IvyForms\Common\Exceptions\InvalidArgumentException;
+use IvyForms\Common\Features\Features;
 use IvyForms\Services\GoogleSheets\Hooks\InitializationHook as GoogleSheetsInitializationHook;
 use IvyForms\Services\Payment\PaymentsFeature;
 
@@ -99,10 +100,73 @@ class IntegrationService
 
         $this->registerPageBuilderIntegrations();
 
-        // Register Pro integrations as placeholders
-        // These will be shown with "Upgrade" button when Pro is not installed
-        // When Pro is installed, these will be overwritten by Pro's registrar
+        if (Features::enabled('slack')) {
+            $this->registry->register('slack', [
+                'label' => 'slack',
+                'component' => 'SlackIntegrationFormSettings',
+                'icon' => 'slack',
+                'description' => 'slack_description',
+                'category' => 'Communication',
+                'requiresAuth' => true,
+                'hasGlobalSettings' => true,
+                'formSettingsRequireActive' => true,
+                'plan' => 'lite',
+                'learnMoreUrl' => 'https://ivyforms.com/documentation/slack-integration/',
+                'settingsSchema' => [
+                    'enabled' => [
+                        'type' => 'boolean',
+                        'default' => false,
+                    ],
+                ],
+            ]);
+        }
 
+        $this->registerProPlaceholderIntegrations();
+
+        $this->registerPaymentIntegrations();
+
+        // Salesforce Integration (Pro - Agency)
+//        $this->registry->register('salesforce', [
+//            'label' => 'salesforce_label',
+//            'component' => 'SalesforceIntegrationSettings',
+//            'icon' => 'salesforce',
+//            'description' => 'salesforce_description',
+//            'category' => 'CRM',
+//            'requiresAuth' => true,
+//            'plan' => 'agency',
+//        ]);
+
+        // Google Sheets Integration (Lite) — registered last so it appears last in UI lists
+        $this->registry->register('google_sheets', [
+            'label' => 'google_sheets_label',
+            'component' => 'GoogleSheetsIntegrationSettings',
+            'icon' => 'google_sheets',
+            'description' => 'google_sheets_description',
+            'category' => 'Data Management',
+            'requiresAuth' => true,
+            'hasGlobalSettings' => true,
+            'plan' => 'lite',
+            'learnMoreUrl' => 'https://ivyforms.com/documentation/integrations/google-sheets/',
+            'settingsSchema' => [
+                'enabled' => [
+                    'type' => 'boolean',
+                    'default' => false,
+                ],
+            ],
+        ]);
+    }
+
+    /**
+     * Register Pro integrations as placeholders
+     *
+     * These are shown with an "Upgrade" button when Pro is not installed.
+     * When Pro is installed, they are overwritten by Pro's registrar.
+     *
+     * @return void
+     * @throws InvalidArgumentException
+     */
+    private function registerProPlaceholderIntegrations(): void
+    {
         // MailChimp Integration (Pro - Essentials)
         $this->registry->register('mailchimp', [
             'label' => 'mailchimp_label',
@@ -114,6 +178,36 @@ class IntegrationService
             'hasGlobalSettings' => true,
             'plan' => 'essentials',
         ]);
+
+        // MailerLite Integration (Pro - Essentials), hidden until its release flag is on
+        if (Features::enabled('mailerlite')) {
+            $this->registry->register('mailerlite', [
+                'label' => 'mailerlite',
+                'component' => 'MailerLiteIntegrationSettings',
+                'icon' => 'mailerlite',
+                'description' => 'mailerlite_description',
+                'category' => 'Email Marketing',
+                'requiresAuth' => true,
+                'hasGlobalSettings' => true,
+                'plan' => 'essentials',
+                'learnMoreUrl' => 'https://ivyforms.com/documentation/mailerlite-integration/',
+            ]);
+        }
+
+        // Brevo Integration (Pro - Essentials), hidden until its release flag is on
+        if (Features::enabled('brevo')) {
+            $this->registry->register('brevo', [
+                'label' => 'brevo_label',
+                'component' => 'BrevoIntegrationSettings',
+                'icon' => 'brevo',
+                'description' => 'brevo_description',
+                'category' => 'Email Marketing',
+                'requiresAuth' => true,
+                'hasGlobalSettings' => true,
+                'plan' => 'essentials',
+                'learnMoreUrl' => 'https://ivyforms.com/documentation/brevo-integration/',
+            ]);
+        }
 
         // Webhooks Integration (Pro - Growth)
         $this->registry->register('webhooks', [
@@ -158,38 +252,6 @@ class IntegrationService
             'hasFormSettings' => false,
             'plan' => 'agency',
             'learnMoreUrl' => 'https://ivyforms.com/documentation/rest-api/',
-            'settingsSchema' => [
-                'enabled' => [
-                    'type' => 'boolean',
-                    'default' => false,
-                ],
-            ],
-        ]);
-
-        $this->registerPaymentIntegrations();
-
-        // Salesforce Integration (Pro - Agency)
-//        $this->registry->register('salesforce', [
-//            'label' => 'salesforce_label',
-//            'component' => 'SalesforceIntegrationSettings',
-//            'icon' => 'salesforce',
-//            'description' => 'salesforce_description',
-//            'category' => 'CRM',
-//            'requiresAuth' => true,
-//            'plan' => 'agency',
-//        ]);
-
-        // Google Sheets Integration (Lite) — registered last so it appears last in UI lists
-        $this->registry->register('google_sheets', [
-            'label' => 'google_sheets_label',
-            'component' => 'GoogleSheetsIntegrationSettings',
-            'icon' => 'google_sheets',
-            'description' => 'google_sheets_description',
-            'category' => 'Data Management',
-            'requiresAuth' => true,
-            'hasGlobalSettings' => true,
-            'plan' => 'lite',
-            'learnMoreUrl' => 'https://ivyforms.com/documentation/google-sheets-integration/',
             'settingsSchema' => [
                 'enabled' => [
                     'type' => 'boolean',

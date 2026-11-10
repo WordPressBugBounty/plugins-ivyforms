@@ -13,8 +13,15 @@ use IvyForms\Services\InstallActions\DB\EntryField\EntryFieldsTable;
 use IvyForms\Services\InstallActions\DB\Field\FieldsTable;
 use IvyForms\Services\InstallActions\DB\Form\FormsTable;
 use IvyForms\Services\InstallActions\DB\Notification\NotificationsTable;
+use IvyForms\Services\InstallActions\DB\Slack\SlackFeedsTable;
 use IvyForms\Services\InstallActions\DB\FieldOptions\FieldOptionsTable;
+use IvyForms\Services\InstallActions\DB\Payment\OrdersTable;
 use IvyForms\Services\InstallActions\DB\Payment\PaymentsTable;
+use IvyForms\Services\InstallActions\Migrations\EnsureSlackFeedsTable;
+use IvyForms\Services\Slack\SlackApiClient;
+use IvyForms\Services\Slack\SlackNotificationDispatcher;
+use IvyForms\Repository\Multilingual\StringRegistrySnapshotRepository;
+use IvyForms\Services\Multilingual\MultilingualUpgradeBootstrap;
 
 /**
  * Class DeleteDatabaseHook
@@ -31,12 +38,14 @@ class DeleteDatabaseHook
     public static function delete(): void
     {
         // Delete in reverse order of creation (respecting foreign keys)
+        OrdersTable::delete();
         PaymentsTable::delete();
         FieldOptionsTable::delete();
         EntryFieldsTable::delete();
         EntriesTable::delete();
         ConfirmationsTable::delete();
         NotificationsTable::delete();
+        SlackFeedsTable::delete();
         FieldsTable::delete();
 
         /**
@@ -53,6 +62,15 @@ class DeleteDatabaseHook
         delete_option('ivyforms_version');
         delete_option('ivyforms_access_rules');
         delete_option('ivyforms_access_rules_caps_synced_v2');
+        delete_option(MultilingualUpgradeBootstrap::OPTION_FLAG);
+        delete_option(MultilingualUpgradeBootstrap::OPTION_CURSOR);
+        (new StringRegistrySnapshotRepository())->deleteAll();
+        delete_option(EnsureSlackFeedsTable::OPTION_SCHEMA_VERSION);
+        delete_option(EnsureSlackFeedsTable::LOCK_NAME . '.lock');
+
+        delete_transient(SlackApiClient::CHANNELS_TRANSIENT);
+        delete_transient(EnsureSlackFeedsTable::RETRY_TRANSIENT);
+        SlackNotificationDispatcher::deleteAllJobs();
 
         /**
          * Fired after lite options are removed.

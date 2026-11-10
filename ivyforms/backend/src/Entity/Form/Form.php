@@ -115,6 +115,14 @@ class Form
     }
 
     /**
+     * @return string|null
+     */
+    public function getTemplateCategory(): ?string
+    {
+        return $this->form->getTemplateCategory();
+    }
+
+    /**
      * Get the author of the form.
      *
      * @return string The form author.
@@ -434,6 +442,7 @@ class Form
                 'fields'                => $this->getFields(),
                 'description'           => $this->getDescription(),
                 'formType'              => $this->getFormType(),
+                'templateCategory'      => $this->getTemplateCategory(),
                 'showTitle'             => $this->isTitleVisible(),
                 'showDescription'       => $this->isDescriptionVisible(),
                 'storeEntries'          => $this->isStoreEntries(),

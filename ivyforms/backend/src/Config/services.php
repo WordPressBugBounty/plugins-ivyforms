@@ -59,6 +59,21 @@ use IvyForms\Services\Payment\PaymentAmountCalculator;
 use IvyForms\Services\Payment\PaymentGatewayRegistry;
 use IvyForms\Services\Payment\PaymentManager;
 use IvyForms\Services\Payment\SquarePaymentGateway;
+use IvyForms\Services\Multilingual\FormTranslationApplier;
+use IvyForms\Services\Multilingual\SubmissionLanguageResolver;
+use IvyForms\Services\Shortcode\Helpers\ShortcodeTranslationHelper;
+use IvyForms\Services\Multilingual\MultilingualHooks;
+use IvyForms\Services\Multilingual\MultilingualProviderResolver;
+use IvyForms\Services\Multilingual\MultilingualSyncService;
+use IvyForms\Services\Multilingual\StringRegistrar;
+use IvyForms\Services\Multilingual\StringRegistrySnapshot;
+use IvyForms\Services\Multilingual\TranslatableStringCollector;
+use IvyForms\Repository\Confirmation\ConfirmationRepositoryInterface;
+use IvyForms\Repository\Field\FieldRepositoryInterface;
+use IvyForms\Repository\FieldOptions\FieldOptionsRepositoryInterface;
+use IvyForms\Repository\Multilingual\StringRegistrySnapshotRepositoryInterface;
+use IvyForms\Repository\Form\FormRepositoryInterface;
+use IvyForms\Repository\Notification\NotificationRepositoryInterface;
 
 return [
 
@@ -108,7 +123,71 @@ return [
             $container->get(NotificationService::class),
             $container->get(MailerService::class),
             $container->get(ConfirmationService::class),
-            $container->get(FormSubmissionPaymentService::class)
+            $container->get(FormSubmissionPaymentService::class),
+            $container->get(SubmissionLanguageResolver::class)
+        );
+    },
+
+    SubmissionLanguageResolver::class => static function ($container) {
+        return new SubmissionLanguageResolver(
+            $container->get(FormTranslationApplier::class)
+        );
+    },
+
+    ShortcodeTranslationHelper::class => static function ($container) {
+        return new ShortcodeTranslationHelper(
+            $container->get(FormTranslationApplier::class)
+        );
+    },
+
+    MultilingualProviderResolver::class => static function () {
+        return new MultilingualProviderResolver();
+    },
+
+    StringRegistrySnapshot::class => static function ($container) {
+        return new StringRegistrySnapshot(
+            $container->get(StringRegistrySnapshotRepositoryInterface::class)
+        );
+    },
+
+    TranslatableStringCollector::class => static function ($container) {
+        return new TranslatableStringCollector(
+            $container->get(FormRepositoryInterface::class),
+            $container->get(FieldRepositoryInterface::class),
+            $container->get(FieldOptionsRepositoryInterface::class),
+            $container->get(NotificationRepositoryInterface::class),
+            $container->get(ConfirmationRepositoryInterface::class)
+        );
+    },
+
+    StringRegistrar::class => static function ($container) {
+        return new StringRegistrar(
+            $container->get(FormRepositoryInterface::class),
+            $container->get(StringRegistrySnapshot::class),
+            $container->get(MultilingualProviderResolver::class)
+        );
+    },
+
+    FormTranslationApplier::class => static function ($container) {
+        return new FormTranslationApplier(
+            $container->get(MultilingualProviderResolver::class)
+        );
+    },
+
+    MultilingualSyncService::class => static function ($container) {
+        return new MultilingualSyncService(
+            $container->get(TranslatableStringCollector::class),
+            $container->get(StringRegistrySnapshot::class),
+            $container->get(StringRegistrar::class),
+            $container->get(FormRepositoryInterface::class),
+            $container->get(MultilingualProviderResolver::class)
+        );
+    },
+
+    MultilingualHooks::class => static function ($container) {
+        return new MultilingualHooks(
+            $container->get(MultilingualSyncService::class),
+            $container->get(StringRegistrar::class)
         );
     },
 

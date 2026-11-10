@@ -11,9 +11,8 @@ use IvyForms\Common\Exceptions\ForbiddenException;
 use IvyForms\Common\Exceptions\InvalidArgumentException;
 use IvyForms\Common\Sanitizer\Sanitizer;
 use IvyForms\Controllers\Controller;
-use IvyForms\Services\Settings\SettingsService;
+use IvyForms\Services\Settings\ClientSettingsService;
 use IvyForms\Services\Translations\BackendStrings;
-use IvyForms\Services\Usage\UsageTrackingService;
 use WP_REST_Request;
 use WP_REST_Response;
 
@@ -24,15 +23,11 @@ use WP_REST_Response;
  */
 class UpdateSettingController extends Controller
 {
-    private SettingsService $settingsService;
-    private UsageTrackingService $usageTrackingService;
+    private ClientSettingsService $clientSettingsService;
 
-    public function __construct(
-        SettingsService $settingsService,
-        UsageTrackingService $usageTrackingService
-    ) {
-        $this->settingsService = $settingsService;
-        $this->usageTrackingService = $usageTrackingService;
+    public function __construct(ClientSettingsService $clientSettingsService)
+    {
+        $this->clientSettingsService = $clientSettingsService;
     }
 
     /**
@@ -65,26 +60,10 @@ class UpdateSettingController extends Controller
             );
         }
 
-        if ($settingsCategory === 'general' && $settingsOption === 'usageTrackingEnabled') {
-            $updatedSettings = $this->usageTrackingService->updateSettings([
-                'usageTrackingEnabled' => (bool) $settingsValue,
-            ]);
-
-            return new WP_REST_Response([
-                'message' => BackendStrings::getSettingsStrings()['settings_option_updated'],
-                'data'    => [
-                    'value' => $updatedSettings['usageTrackingEnabled'],
-                ],
-            ], 200);
-        }
-
-        // Update the setting
-        $this->settingsService->setSetting($settingsCategory, $settingsOption, $settingsValue);
-
         return new WP_REST_Response([
             'message' => BackendStrings::getSettingsStrings()['settings_option_updated'],
             'data'    => [
-                'value' => $this->settingsService->getSetting($settingsCategory, $settingsOption),
+                'value' => $this->clientSettingsService->update($settingsCategory, $settingsOption, $settingsValue),
             ]
         ], 200);
     }

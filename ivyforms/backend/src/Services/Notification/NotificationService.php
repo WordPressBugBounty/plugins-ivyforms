@@ -14,6 +14,7 @@ use IvyForms\Services\Placeholder\PlaceholderService;
 use IvyForms\Services\Media\ImageService;
 use IvyForms\Services\Translations\BackendStrings;
 use IvyForms\Services\Mailer\MailerService;
+use IvyForms\Services\Multilingual\FormTranslationApplier;
 
 /**
  * @SuppressWarnings(PHPMD.ExcessiveClassComplexity)
@@ -22,14 +23,17 @@ class NotificationService
 {
     private NotificationRepositoryInterface $notificationRepository;
     private ImageService $imageService;
+    private FormTranslationApplier $formTranslationApplier;
 
     // Constructor injection for the NotificationRepository via PHP-DI
     public function __construct(
         NotificationRepositoryInterface $notificationRepository,
-        ImageService $imageService
+        ImageService $imageService,
+        FormTranslationApplier $formTranslationApplier
     ) {
         $this->notificationRepository = $notificationRepository;
         $this->imageService = $imageService;
+        $this->formTranslationApplier = $formTranslationApplier;
     }
 
     /**
@@ -58,8 +62,11 @@ class NotificationService
             $notificationData->setMessage($processedMessage);
         }
 
-        // Create notification via repository and return new notification ID
-        return $this->notificationRepository->add($notificationData);
+        $notificationId = $this->notificationRepository->add($notificationData);
+        $notificationData->setId($notificationId);
+        $this->fireAfterPersist($notificationData, $notificationId, $notificationData->getFormId(), 'create');
+
+        return $notificationId;
     }
 
     /**
@@ -103,7 +110,12 @@ class NotificationService
 
         // Validate notification data before updating
 
-        return $this->notificationRepository->update($notificationId, $notificationData);
+        $updated = $this->notificationRepository->update($notificationId, $notificationData);
+        if ($updated) {
+            $this->fireAfterPersist($notificationData, $notificationId, $notificationData->getFormId(), 'update');
+        }
+
+        return $updated;
     }
 
     /**
@@ -115,7 +127,13 @@ class NotificationService
      */
     public function deleteNotification(int $notificationId): int
     {
-        return $this->notificationRepository->delete($notificationId);
+        $notification = $this->notificationRepository->getById($notificationId);
+        $deleted = $this->notificationRepository->delete($notificationId);
+        if ($deleted && $notification instanceof Notification) {
+            $this->fireAfterPersist($notification, $notificationId, $notification->getFormId(), 'delete');
+        }
+
+        return $deleted;
     }
 
     /**
@@ -127,7 +145,20 @@ class NotificationService
      */
     public function deleteNotifications(array $notificationIds): int
     {
-        return $this->notificationRepository->deleteMany($notificationIds);
+        $formIds = [];
+        foreach ($notificationIds as $notificationId) {
+            $notification = $this->notificationRepository->getById((int) $notificationId);
+            if ($notification instanceof Notification) {
+                $formIds[$notification->getFormId()] = $notification;
+            }
+        }
+
+        $deleted = $this->notificationRepository->deleteMany($notificationIds);
+        foreach ($formIds as $formId => $notification) {
+            $this->fireAfterPersist($notification, $notification->getId(), (int) $formId, 'delete');
+        }
+
+        return $deleted;
     }
 
     /**
@@ -262,6 +293,7 @@ class NotificationService
      * @param array<string, mixed> $generalData
      * @param MailerService $mailerService
      * @param array<string, string> $fieldLabels
+     * @param string|null $language Submission language code, or null for the provider default
      * @return bool
      */
     public function processNotifications(
@@ -271,7 +303,8 @@ class NotificationService
         array $fieldData,
         array $generalData,
         MailerService $mailerService,
-        array $fieldLabels = []
+        array $fieldLabels = [],
+        ?string $language = null
     ): bool {
         $activeNotifications = $this->getActiveNotificationsByFormId($formId);
         $exceptionStrings = BackendStrings::getExceptionStrings();
@@ -305,7 +338,8 @@ class NotificationService
                     $generalData,
                     $mailerService,
                     $fieldLabels,
-                    $exceptionStrings
+                    $exceptionStrings,
+                    $language
                 )
             ) {
                 return false;
@@ -327,6 +361,7 @@ class NotificationService
      * @param MailerService $mailerService
      * @param array<string, string> $fieldLabels
      * @param array<string, string> $exceptionStrings
+     * @param string|null $language
      * @return bool False when sender/receiver are invalid; true otherwise (send failure is logged)
      */
     private function dispatchNotificationEmail(
@@ -338,8 +373,11 @@ class NotificationService
         array $generalData,
         MailerService $mailerService,
         array $fieldLabels,
-        array $exceptionStrings
+        array $exceptionStrings,
+        ?string $language = null
     ): bool {
+        $this->applySubmissionTranslations($notification, $formId, $language);
+
         if (
             !$this->hydrateNotificationForSend(
                 $notification,
@@ -404,7 +442,7 @@ class NotificationService
             $this->resolveAddressList($contact->getBcc(), $fieldData, $generalData, $fieldLabels)
         );
         $notification->setSubject(
-            PlaceholderService::replacePlaceholders(
+            PlaceholderService::replacePlaceholdersAsSingleLine(
                 $notification->getSubject(),
                 $fieldData,
                 $generalData,
@@ -540,7 +578,7 @@ class NotificationService
             return '';
         }
 
-        $rawReplaced = PlaceholderService::replacePlaceholders(
+        $rawReplaced = PlaceholderService::replacePlaceholdersAsText(
             $template,
             $fieldData,
             $generalData,
@@ -622,5 +660,51 @@ class NotificationService
         );
 
         return HtmlSanitizer::sanitizeHtmlContent($message);
+    }
+
+    private function applySubmissionTranslations(
+        Notification $notification,
+        int $formId,
+        ?string $language
+    ): void {
+        $notification->setSubject(
+            $this->formTranslationApplier->translateNotificationSubject(
+                $formId,
+                $notification->getId(),
+                $notification->getSubject(),
+                $language
+            )
+        );
+        $notification->setMessage(
+            $this->formTranslationApplier->translateNotificationMessage(
+                $formId,
+                $notification->getId(),
+                $notification->getMessage(),
+                $language
+            )
+        );
+    }
+
+    /**
+     * @param Notification $notification
+     */
+    private function fireAfterPersist(
+        Notification $notification,
+        int $notificationId,
+        int $formId,
+        string $context
+    ): void {
+        /**
+         * After a notification is created, updated, or deleted.
+         *
+         * @since 1.6.0
+         *
+         * Arguments:
+         * - Notification $notification
+         * - int $notificationId
+         * - int $formId
+         * - string $context create|update|delete
+         */
+        do_action('ivyforms/notification/after_persist', $notification, $notificationId, $formId, $context);
     }
 }

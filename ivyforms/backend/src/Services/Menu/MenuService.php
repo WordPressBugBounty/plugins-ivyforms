@@ -2,6 +2,7 @@
 
 namespace IvyForms\Services\Menu;
 
+use IvyForms\Common\Features\Features;
 use IvyForms\Routes\Routes;
 use IvyForms\Services\Ai\AiAvailability;
 use IvyForms\Services\Payment\PaymentsFeature;
@@ -203,7 +204,9 @@ class MenuService
             BackendStrings::getPermissionsStrings(),
             BackendStrings::getProUpgradeDialogStrings(),
             BackendStrings::getChangelogStrings(),
-            BackendStrings::getPaymentStrings()
+            BackendStrings::getPaymentStrings(),
+            BackendStrings::getSlackStrings(),
+            BackendStrings::getWhatsNewStrings()
         );
 
         /**
@@ -246,6 +249,8 @@ class MenuService
                 'aiActionUrl'      => $aiAvailability['actionUrl'],
                 'aiConnectorsUrl'  => $aiAvailability['connectorsUrl'],
                 'paymentsEnabled'  => PaymentsFeature::isEnabled(),
+                'slackEnabled'     => Features::enabled('slack'),
+                'features'         => Features::all(),
             ]
         );
 

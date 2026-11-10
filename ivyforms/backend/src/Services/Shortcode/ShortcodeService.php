@@ -11,8 +11,9 @@ use IvyForms\Common\Exceptions\ValidationException;
 use IvyForms\Common\Helpers\FieldHelper;
 use IvyForms\Services\API\IvyFormsAPI;
 use IvyForms\Services\Form\Style\FormStyleService;
-use IvyForms\Services\Placeholder\PlaceholderLocalizationHelper;
+use IvyForms\Services\Shortcode\Helpers\ShortcodeFrontendAssets;
 use IvyForms\Services\Shortcode\Helpers\ShortcodeHelper;
+use IvyForms\Services\Shortcode\Helpers\ShortcodeTranslationHelper;
 
 /**
  * Class ShortcodeService
@@ -28,6 +29,18 @@ class ShortcodeService
      * @var array<string, array<string, mixed>>
      */
     public static array $formList = [];
+
+    private static ?ShortcodeTranslationHelper $translationHelper = null;
+
+    public static function setTranslationHelper(ShortcodeTranslationHelper $translationHelper): void
+    {
+        self::$translationHelper = $translationHelper;
+    }
+
+    /**
+     * Global skeleton rules are identical for every form; print them once per request.
+     */
+    private static bool $skeletonStylesPrinted = false;
 
     /**
      * Shortcode handler
@@ -90,11 +103,28 @@ class ShortcodeService
             echo '<style id="' . esc_attr($styleId) . '">' . "\n" . $formCSS . "\n" . '</style>' . "\n";
         }
 
+        // Skeleton CSS travels with the markup: the enqueued styles load in the footer.
+        self::printSkeletonStylesOnce();
+
         include IVYFORMS_PATH . '/view/frontend/view.php';
         $html = ob_get_contents();
         ob_end_clean();
 
         return $html;
+    }
+
+    /**
+     * Shared skeleton rules (not per-form CSS variables) — one copy is enough for
+     * every shortcode and editor preview on the request.
+     */
+    private static function printSkeletonStylesOnce(): void
+    {
+        if (self::$skeletonStylesPrinted) {
+            return;
+        }
+
+        self::$skeletonStylesPrinted = true;
+        echo '<style class="ivyforms-skeleton-styles">' . InlineStyleHelper::getSkeletonCss() . '</style>' . "\n";
     }
 
     /**
@@ -124,26 +154,17 @@ class ShortcodeService
                 : $confirmation;
         }
 
-        $form->setFields($fieldsMap);
-
-        $formArr = $form->toArray();
-
-        // Apply overrides for showTitle and showDescription (from Gutenberg block or shortcode)
-        if (array_key_exists('showTitle', $overrides)) {
-            $formArr['showTitle'] = $overrides['showTitle'];
-        }
-        if (array_key_exists('showDescription', $overrides)) {
-            $formArr['showDescription'] = $overrides['showDescription'];
-        }
-
-        self::$formList[$counter] = [
-            'form'    => $formArr,
+        $payload = [
+            'form'    => $form->toArray(),
             'fields'  => $fieldsMap,
             'id'      => $form->getId(),
             'counter' => $counter,
             'nonce'   =>  wp_create_nonce('ivyformsFrontSubmissionNonce_' .  $form->getId()),
             'confirmations' => $confirmationsMap,
         ];
+        self::$formList[$counter] = self::$translationHelper instanceof ShortcodeTranslationHelper
+            ? self::$translationHelper->localizePublicFormItem($payload, $overrides)
+            : ShortcodeTranslationHelper::applyDisplayOverrides($payload, $overrides);
     }
 
     /**
@@ -154,7 +175,6 @@ class ShortcodeService
      */
     private static function prepareFieldsMap(array $fields): array
     {
-        $generalData = PlaceholderLocalizationHelper::getGeneralData();
         $fieldsMap = [];
         foreach ($fields as $field) {
             $fieldArr = $field->toArray();
@@ -171,37 +191,28 @@ class ShortcodeService
                     }
                 }
             }
-            $fieldsMap[] = self::resolveFieldPlaceholders($fieldArr, $generalData);
+            $fieldsMap[] = $fieldArr;
         }
         return $fieldsMap;
     }
 
     /**
-     * @param array<string, mixed> $fieldArr
-     * @param array<string, string|int> $generalData
-     * @return array<string, mixed>
-     */
-    private static function resolveFieldPlaceholders(array $fieldArr, array $generalData): array
-    {
-        foreach (['placeholder', 'defaultValue'] as $key) {
-            if (!isset($fieldArr[$key]) || !is_string($fieldArr[$key])) {
-                continue;
-            }
-            $fieldArr[$key] = PlaceholderLocalizationHelper::resolveFieldString(
-                $fieldArr[$key],
-                $generalData
-            );
-        }
-
-        return $fieldArr;
-    }
-
-    /**
-     * Enqueue handler
+     * Enqueue the public bundle once per request.
+     *
+     * Form payloads stay in $formList until footer scripts print, where they are
+     * localized a single time. Sitemap, REST, feed, admin, AJAX, and cron skip this.
      */
     public static function enqueueScripts(): void
     {
-        ShortcodeHelper::registerFrontendAssets(self::$formList);
+        ShortcodeFrontendAssets::enqueue();
+    }
+
+    /**
+     * Block editor preview still needs the bundle inside wp-admin.
+     */
+    public static function enqueueEditorScripts(): void
+    {
+        ShortcodeFrontendAssets::enqueueForEditor();
     }
 
     /**

@@ -47,6 +47,13 @@ interface FieldOptionsRepositoryInterface extends BaseRepositoryInterface
     public function getByFieldId(int $fieldId): array;
 
     /**
+     * Get options for many fields in one query, grouped by field id.
+     * @param array<int> $fieldIds
+     * @return array<int, list<FieldOptions>>
+     */
+    public function getByFieldIds(array $fieldIds): array;
+
+    /**
      * Bulk delete all options for multiple field IDs.
      * @param array<int> $fieldIds
      * @return int Number of deleted rows

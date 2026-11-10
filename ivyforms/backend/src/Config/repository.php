@@ -22,13 +22,18 @@ use IvyForms\Repository\EntryField\EntryFieldRepository;
 use IvyForms\Repository\EntryField\EntryFieldRepositoryInterface;
 use IvyForms\Repository\GoogleSheets\GoogleSheetsRepository;
 use IvyForms\Repository\GoogleSheets\GoogleSheetsRepositoryInterface;
+use IvyForms\Repository\Multilingual\StringRegistrySnapshotRepository;
+use IvyForms\Repository\Multilingual\StringRegistrySnapshotRepositoryInterface;
 use IvyForms\Repository\Payment\OrderRepository;
 use IvyForms\Repository\Payment\OrderRepositoryInterface;
 use IvyForms\Repository\Payment\PaymentRepository;
 use IvyForms\Repository\Payment\PaymentRepositoryInterface;
+use IvyForms\Repository\Slack\SlackFeedRepository;
+use IvyForms\Repository\Slack\SlackFeedRepositoryInterface;
 
 use IvyForms\Services\InstallActions\DB\FieldOptions\FieldOptionsTable;
 use IvyForms\Services\InstallActions\DB\GoogleSheets\GoogleSheetsTable;
+use IvyForms\Services\InstallActions\DB\Slack\SlackFeedsTable;
 use IvyForms\Services\InstallActions\DB\Form\FormsTable;
 use IvyForms\Services\InstallActions\DB\Field\FieldsTable;
 use IvyForms\Services\InstallActions\DB\Notification\NotificationsTable;
@@ -82,5 +87,13 @@ return [
 
     OrderRepositoryInterface::class => function () {
         return new OrderRepository(OrdersTable::getTableName());
+    },
+
+    SlackFeedRepositoryInterface::class => function () {
+        return new SlackFeedRepository(SlackFeedsTable::getTableName());
+    },
+
+    StringRegistrySnapshotRepositoryInterface::class => function () {
+        return new StringRegistrySnapshotRepository();
     },
 ];

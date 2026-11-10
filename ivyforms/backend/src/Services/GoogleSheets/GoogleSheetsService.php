@@ -347,7 +347,7 @@ class GoogleSheetsService
             . '/values/' . rawurlencode($range) . ':append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS';
 
         $response = $this->apiRequest('POST', $url, [
-            'values' => [array_values($rowValues)],
+            'values' => [array_map([self::class, 'neutralizeFormula'], array_values($rowValues))],
         ]);
 
         if ($response['success']) {
@@ -363,6 +363,20 @@ class GoogleSheetsService
             'message'     => $response['message'],
             'status_code' => $response['status_code'],
         ];
+    }
+
+    /**
+     * The row is written with USER_ENTERED, so a cell that starts with = + - @ (or a tab / CR)
+     * would be parsed as a formula. Prefix it with an apostrophe: Sheets stores the rest as text
+     * and does not show the apostrophe. A plain number such as -5 stays a number.
+     */
+    private static function neutralizeFormula(string $value): string
+    {
+        if ($value === '' || is_numeric($value) || strpos("=+-@\t\r", $value[0]) === false) {
+            return $value;
+        }
+
+        return "'" . $value;
     }
 
     /**

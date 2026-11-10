@@ -7,6 +7,7 @@
 
 namespace IvyForms\Routes;
 
+use IvyForms\Common\Features\Features;
 use IvyForms\Vendor\DI\Container;
 use IvyForms\Vendor\DI\DependencyException;
 use IvyForms\Vendor\DI\NotFoundException;
@@ -19,11 +20,14 @@ use IvyForms\Routes\Notification\Notification;
 use IvyForms\Routes\Template\Template;
 use IvyForms\Routes\Settings\Settings;
 use IvyForms\Routes\Changelog\Changelog;
+use IvyForms\Routes\Integrations\Gutenberg;
 use IvyForms\Routes\Integrations\Integrations;
 use IvyForms\Routes\Payment\Payment;
+use IvyForms\Routes\Slack\Slack;
 use IvyForms\Routes\Permissions\Permissions;
 use IvyForms\Routes\PublicApi\PublicRoutes;
 use IvyForms\Routes\Square\Square;
+use IvyForms\Routes\WhatsNew\WhatsNew;
 
 /**
  * Class Routes
@@ -47,6 +51,9 @@ class Routes
         Template::registerRoutes($container, self::$routeNamespace);
         Settings::registerRoutes($container, self::$routeNamespace);
         Changelog::registerRoutes($container, self::$routeNamespace);
+        if (Features::enabled('whats-new-page')) {
+            WhatsNew::registerRoutes($container, self::$routeNamespace);
+        }
         AiRoutes::registerRoutes($container, self::$routeNamespace);
 
         /**
@@ -55,7 +62,11 @@ class Routes
          */
         do_action('ivyforms/rest/register_additional_routes', $container, self::$routeNamespace);
 
+        if (Features::enabled('slack')) {
+            Slack::registerRoutes($container, self::$routeNamespace);
+        }
         Integrations::registerRoutes($container, self::$routeNamespace);
+        Gutenberg::registerRoutes($container, self::$routeNamespace);
         Feedback::registerRoutes($container, self::$routeNamespace);
         Square::registerRoutes($container, self::$routeNamespace);
         Payment::registerRoutes($container, self::$routeNamespace);

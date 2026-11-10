@@ -3,7 +3,7 @@
  * Plugin Name: IvyForms - The innovative Contact Form Builder
  * Plugin URI: https://ivyforms.com
  * Description: Transform your WordPress site with IvyForms: a powerful, user-friendly plugin for creating and managing customizable forms effortlessly.
- * Version: 1.5.2
+ * Version: 1.5.3
  * Requires PHP: 7.4
  * Author: Melograno Ventures
  * Author URI: https://melograno.io/
@@ -81,7 +81,7 @@ if (!defined('IVYFORMS_SITE_URL')) {
 }
 
 if (!defined('IVYFORMS_VERSION')) {
-    define('IVYFORMS_VERSION', '1.5.2');
+    define('IVYFORMS_VERSION', '1.5.3');
 }
 
 // Stripe and PayPal are released. Square stays "Coming soon" on the Integrations page.
@@ -94,15 +94,17 @@ if (!defined('IVYFORMS_MCP_MIN_WP_VERSION')) {
     define('IVYFORMS_MCP_MIN_WP_VERSION', '6.9');
 }
 
-if (!defined('MELOGRANO_BI_GATE_URL')) {
-    define('MELOGRANO_BI_GATE_URL', 'https://bi.melograno.io');
-}
-
 if (!defined('IVYFORMS_MIDDLEWARE_URL')) {
     define(
         'IVYFORMS_MIDDLEWARE_URL',
         IVYFORMS_DEV ? 'https://middleware-dev.ivyforms.com' : 'https://middleware.ivyforms.com'
     );
+}
+
+// IVYFORMS_MIDDLEWARE_SHARED_SECRET comes from wp-config.php. Never define it here: it would ship in the zip.
+
+if (!defined('MELOGRANO_BI_GATE_URL')) {
+    define('MELOGRANO_BI_GATE_URL', 'https://bi.melograno.io');
 }
 
 require_once IVYFORMS_PATH . '/backend/scope-vendor/autoload.php';

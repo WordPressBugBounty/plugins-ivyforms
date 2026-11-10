@@ -20,10 +20,37 @@ class PaymentAmountCalculator
      */
     public function calculateTotal(array $formFields, array $submissionData, string $currency = 'USD'): float
     {
-        return MoneyMinorUnits::fromMinor(
+        $total = MoneyMinorUnits::fromMinor(
             $this->calculateTotalMinor($formFields, $submissionData, $currency),
             $currency
         );
+
+        /**
+         * Replace the server-calculated product×quantity cart sum.
+         *
+         * @since 1.6.0
+         *
+         * Arguments:
+         * - float $cartTotal
+         * - array $formFields
+         * - array $submissionData Values keyed by "{type}_{fieldIndex}"
+         *
+         * Example usage:
+         * add_filter('ivyforms/payment/calculate_total', function ($cartTotal, $formFields, $submissionData) {
+         *     return $cartTotal;
+         * }, 10, 3);
+         */
+        $filtered = apply_filters('ivyforms/payment/calculate_total', $total, $formFields, $submissionData);
+        if (!is_numeric($filtered)) {
+            return $total;
+        }
+
+        $amount = (float) $filtered;
+        if (!is_finite($amount) || $amount < 0) {
+            return $total;
+        }
+
+        return round($amount, 2);
     }
 
     /**

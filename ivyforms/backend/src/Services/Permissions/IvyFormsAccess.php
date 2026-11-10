@@ -69,6 +69,17 @@ final class IvyFormsAccess
             || current_user_can(self::CAP_ACCESS_PLUGIN);
     }
 
+    /**
+     * Whether the current user may load the IvyForms block editor data.
+     *
+     * Gated on being able to open a block editor (posts or the site editor) rather than on
+     * IvyForms capabilities: anyone who can edit a page can embed a form, as with the shortcode.
+     */
+    public static function canUseBlockEditor(): bool
+    {
+        return current_user_can('edit_posts') || current_user_can('edit_theme_options');
+    }
+
     public static function canAccessFormPreview(): bool
     {
         return self::hasImplicitElevatedAccess()

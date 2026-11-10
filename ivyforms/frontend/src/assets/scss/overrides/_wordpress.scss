@@ -19,6 +19,21 @@
       height: calc(100vh - 46px);
     }
 
+    // Keep the SPA (and its builder header) pinned below the admin bar.
+    // AdminHooks adds this body class only while `sticky-builder-header` is on.
+    body.ivyforms-sticky-builder-header & {
+      position: sticky;
+      top: 32px;
+
+      @media (max-width: 782px) {
+        top: 46px;
+      }
+    }
+
+    body.ivyforms-sticky-builder-header.ivyforms-fullscreen-mode & {
+      top: 0;
+    }
+
     // Admin Bar
     #wpadminbar {
       // Mobile Only

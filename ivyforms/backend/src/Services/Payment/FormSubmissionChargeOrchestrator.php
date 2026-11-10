@@ -4,6 +4,7 @@ namespace IvyForms\Services\Payment;
 
 use IvyForms\Entity\Form\Form;
 use IvyForms\Services\Translations\BackendStrings;
+use WP_Error;
 use WP_REST_Response;
 
 /**
@@ -54,6 +55,10 @@ class FormSubmissionChargeOrchestrator
             return $prepared;
         }
 
+        if (!empty($prepared['skipCharge'])) {
+            return $this->skippedChargeOutcome($prepared, $emptyResult);
+        }
+
         return $this->runGatewayCharge(
             $rawParams,
             $form,
@@ -83,6 +88,7 @@ class FormSubmissionChargeOrchestrator
             'requiresAction' => false,
             'clientSecret' => null,
             'paymentIntentId' => null,
+            'chargeContext' => [],
         ];
     }
 
@@ -106,17 +112,23 @@ class FormSubmissionChargeOrchestrator
             $currency = 'USD';
         }
 
+        $fieldArrays = array_map(static fn($field) => $field->toArray(), $formFields);
         $total = $this->paymentAmountCalculator->calculateTotal(
-            array_map(static fn($field) => $field->toArray(), $formFields),
+            $fieldArrays,
             $submissionByTypeIndex,
             $currency
         );
-        if (!MoneyMinorUnits::isChargeable($total, $currency)) {
-            return array_merge($emptyResult, [
-                'errorResponse' => $this->paymentErrorResponse(
-                    BackendStrings::getPaymentStrings()['invalid_payment_amount']
-                ),
-            ]);
+        $chargeContext = [
+            'formId' => (int) $form->getId(),
+            'formFields' => $fieldArrays,
+            'submissionData' => $submissionByTypeIndex,
+            'subtotal' => $total,
+            'total' => $total,
+            'currency' => $currency,
+            'rawParams' => $rawParams,
+        ];
+        if (MoneyMinorUnits::toMinor($total, $currency) < 0) {
+            return $this->failedAmountOutcome($emptyResult, $chargeContext);
         }
 
         $gatewayId = $this->resolveGatewayId($paymentField, $rawParams);
@@ -125,12 +137,39 @@ class FormSubmissionChargeOrchestrator
                 'errorResponse' => $this->paymentErrorResponse(
                     BackendStrings::getPaymentStrings()['payment_gateway_unavailable']
                 ),
+                'chargeContext' => $chargeContext,
             ]);
         }
 
+        $filtered = $this->filterChargePayload(
+            $rawParams,
+            $chargeContext,
+            $total,
+            $currency,
+            $gatewayId
+        );
+        if ($filtered instanceof WP_Error) {
+            return array_merge($emptyResult, [
+                'errorResponse' => $this->paymentErrorResponse(
+                    $filtered->get_error_message() !== ''
+                        ? $filtered->get_error_message()
+                        : BackendStrings::getPaymentStrings()['payment_failed']
+                ),
+                'chargeContext' => $chargeContext,
+            ]);
+        }
+
+        if (!$filtered['skipCharge'] && !MoneyMinorUnits::isChargeable($filtered['total'], $currency)) {
+            return $this->failedAmountOutcome($emptyResult, $filtered['chargeContext']);
+        }
+
         return array_merge($emptyResult, [
-            'total' => $total,
+            'total' => $filtered['total'],
             'gatewayId' => $gatewayId,
+            'currency' => $currency,
+            'skipCharge' => $filtered['skipCharge'],
+            'chargeContext' => $filtered['chargeContext'],
+            'errorResponse' => null,
         ]);
     }
 
@@ -154,6 +193,7 @@ class FormSubmissionChargeOrchestrator
         array $emptyResult
     ): array {
         $gatewayId = (string) $prepared['gatewayId'];
+        $chargeContext = is_array($prepared['chargeContext'] ?? null) ? $prepared['chargeContext'] : [];
         try {
             $gateway = $this->paymentGatewayRegistry->get($gatewayId);
         } catch (\Throwable $e) {
@@ -162,6 +202,7 @@ class FormSubmissionChargeOrchestrator
                 'errorResponse' => $this->paymentErrorResponse(
                     BackendStrings::getPaymentStrings()['payment_gateway_unavailable']
                 ),
+                'chargeContext' => $chargeContext,
             ]);
         }
 
@@ -174,7 +215,7 @@ class FormSubmissionChargeOrchestrator
             (float) $prepared['total']
         );
         if ($chargeResult->isFailed()) {
-            return $this->failedChargeOutcome($chargeResult, $form, $emptyResult);
+            return $this->failedChargeOutcome($chargeResult, $form, $emptyResult, $chargeContext);
         }
 
         return $this->successfulChargeOutcome(
@@ -184,18 +225,21 @@ class FormSubmissionChargeOrchestrator
             $formFields,
             $submissionData,
             $submissionByTypeIndex,
-            $emptyResult
+            $emptyResult,
+            $chargeContext
         );
     }
 
     /**
      * @param array<string, mixed> $emptyResult
+     * @param array<string, mixed> $chargeContext
      * @return array<string, mixed>
      */
     private function failedChargeOutcome(
         PaymentChargeResult $chargeResult,
         Form $form,
-        array $emptyResult
+        array $emptyResult,
+        array $chargeContext
     ): array {
         $this->paymentService->persistChargeFromResult($form, $chargeResult, $chargeResult->getStatus());
 
@@ -204,6 +248,7 @@ class FormSubmissionChargeOrchestrator
             'errorResponse' => $this->paymentErrorResponse(
                 (string) ($chargeResult->getMessage() ?? BackendStrings::getPaymentStrings()['payment_failed'])
             ),
+            'chargeContext' => $chargeContext,
         ]);
     }
 
@@ -212,6 +257,7 @@ class FormSubmissionChargeOrchestrator
      * @param array<string, mixed> $submissionData
      * @param array<string, mixed> $submissionByTypeIndex
      * @param array<string, mixed> $emptyResult
+     * @param array<string, mixed> $chargeContext
      * @return array<string, mixed>
      */
     private function successfulChargeOutcome(
@@ -221,7 +267,8 @@ class FormSubmissionChargeOrchestrator
         array $formFields,
         array $submissionData,
         array $submissionByTypeIndex,
-        array $emptyResult
+        array $emptyResult,
+        array $chargeContext
     ): array {
         $customerName = SubmissionPaymentCustomerName::resolve(
             $chargeResult->getCustomerName(),
@@ -247,6 +294,7 @@ class FormSubmissionChargeOrchestrator
                 'requiresAction' => true,
                 'clientSecret' => $chargeResult->getClientSecret(),
                 'paymentIntentId' => $chargeResult->getPaymentIntentId(),
+                'chargeContext' => $chargeContext,
                 'paymentResult' => [
                     'transactionId' => (string) ($chargeResult->getTransactionId() ?? ''),
                     'paymentMethod' => $chargeResult->getPaymentMethod(),
@@ -267,6 +315,7 @@ class FormSubmissionChargeOrchestrator
             'requiresAction' => false,
             'clientSecret' => null,
             'paymentIntentId' => null,
+            'chargeContext' => $chargeContext,
         ];
     }
 
@@ -314,6 +363,117 @@ class FormSubmissionChargeOrchestrator
         }
 
         return $mapped;
+    }
+
+    /**
+     * Let add-ons adjust the charge amount, skip a $0 charge, or reject it.
+     *
+     * @param array<string, mixed> $rawParams
+     * @param array<string, mixed> $chargeContext
+     * @return array{skipCharge: bool, total: float, chargeContext: array<string, mixed>}|WP_Error
+     */
+    private function filterChargePayload(
+        array $rawParams,
+        array $chargeContext,
+        float $total,
+        string $currency,
+        string $gatewayId
+    ) {
+        $amountMinor = MoneyMinorUnits::toMinor($total, $currency);
+        $chargePayload = [
+            'amountCents' => $amountMinor,
+            'currency' => $currency,
+            'gatewayId' => $gatewayId,
+            'skipCharge' => false,
+            'sourceId' => (string) ($rawParams['sourceId'] ?? ''),
+            'idempotencyKey' => (string) ($rawParams['idempotencyKey'] ?? ''),
+        ];
+
+        /**
+         * Allow to hook into the charge payload before the gateway call.
+         *
+         * @since 1.6.0
+         *
+         * Arguments:
+         * - array|WP_Error $payload amountCents, currency, gatewayId, sourceId, idempotencyKey.
+         *   A numeric amountCents of 0 skips the gateway. Non-numeric amounts are ignored.
+         *   Additive keys are copied onto the charge context.
+         * - array $context formId, formFields, submissionData, subtotal, total, currency, rawParams
+         *
+         * Example usage:
+         * add_filter('ivyforms/payment/before_charge', function ($payload, $context) {
+         *     return $payload;
+         * }, 10, 2);
+         */
+        $filteredPayload = apply_filters('ivyforms/payment/before_charge', $chargePayload, $chargeContext);
+        if ($filteredPayload instanceof WP_Error) {
+            return $filteredPayload;
+        }
+
+        if (!is_array($filteredPayload)) {
+            $filteredPayload = $chargePayload;
+        }
+
+        $rawAmount = $filteredPayload['amountCents'] ?? $amountMinor;
+        $amountMinor = is_numeric($rawAmount) ? (int) round((float) $rawAmount) : $amountMinor;
+        if ($amountMinor < 0) {
+            $amountMinor = 0;
+        }
+
+        $adjustedTotal = MoneyMinorUnits::fromMinor($amountMinor, $currency);
+        $skipCharge = $amountMinor === 0;
+        $chargeContext['total'] = $adjustedTotal;
+        $chargeContext['amountCents'] = $amountMinor;
+        $chargeContext['skipCharge'] = $skipCharge;
+        $chargeContext = array_merge(
+            $chargeContext,
+            array_diff_key($filteredPayload, $chargePayload, $chargeContext)
+        );
+
+        return [
+            'skipCharge' => $skipCharge,
+            'total' => $adjustedTotal,
+            'chargeContext' => $chargeContext,
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $prepared
+     * @param array<string, mixed> $emptyResult
+     * @return array<string, mixed>
+     */
+    private function skippedChargeOutcome(array $prepared, array $emptyResult): array
+    {
+        $chargeContext = is_array($prepared['chargeContext'] ?? null) ? $prepared['chargeContext'] : [];
+
+        return array_merge($emptyResult, [
+            'errorResponse' => null,
+            'paymentResult' => [
+                'success' => true,
+                'transactionId' => 'ivyforms_zero_' . wp_generate_uuid4(),
+                'receiptUrl' => null,
+                'skipped' => true,
+            ],
+            'paymentTotal' => 0.0,
+            'paymentCurrency' => (string) ($prepared['currency'] ?? 'USD'),
+            'paymentMethod' => (string) ($prepared['gatewayId'] ?? ''),
+            'chargeContext' => $chargeContext,
+        ]);
+    }
+
+    /**
+     * @param array<string, mixed> $emptyResult
+     * @param array<string, mixed> $chargeContext
+     * @return array<string, mixed>
+     */
+    private function failedAmountOutcome(array $emptyResult, array $chargeContext): array
+    {
+        return array_merge($emptyResult, [
+            'errorResponse' => $this->paymentErrorResponse(
+                BackendStrings::getPaymentStrings()['invalid_payment_amount']
+            ),
+            'chargeContext' => $chargeContext,
+        ]);
     }
 
     private function paymentErrorResponse(string $message): WP_REST_Response

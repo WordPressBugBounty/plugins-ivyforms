@@ -37,7 +37,7 @@ class EnsureUniquePaymentTransactionId
             return true;
         }
 
-        return self::enforceUniqueTransactionId($tableName, $indexes);
+        return self::enforceUniqueTransactionId($tableName);
     }
 
     /**
@@ -48,7 +48,7 @@ class EnsureUniquePaymentTransactionId
         global $wpdb;
 
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-        $indexes = $wpdb->get_results("SHOW INDEX FROM `{$tableName}` WHERE Column_name = 'transactionId'", ARRAY_A);
+        $indexes = $wpdb->get_results("SHOW INDEX FROM `{$tableName}`", ARRAY_A);
 
         return is_array($indexes) ? $indexes : null;
     }
@@ -58,8 +58,21 @@ class EnsureUniquePaymentTransactionId
      */
     private static function hasUniqueTransactionIdIndex(array $indexes): bool
     {
+        $indexesByName = [];
+
         foreach ($indexes as $index) {
-            if (isset($index['Non_unique']) && (int) $index['Non_unique'] === 0) {
+            $keyName = (string) ($index['Key_name'] ?? '');
+            if ($keyName !== '') {
+                $indexesByName[$keyName][] = $index;
+            }
+        }
+
+        foreach ($indexesByName as $indexColumns) {
+            if (
+                count($indexColumns) === 1
+                && (int) ($indexColumns[0]['Non_unique'] ?? 1) === 0
+                && (string) ($indexColumns[0]['Column_name'] ?? '') === 'transactionId'
+            ) {
                 return true;
             }
         }
@@ -68,25 +81,32 @@ class EnsureUniquePaymentTransactionId
     }
 
     /**
-     * @param array<int, array<string, mixed>> $indexes
+     * Add the unique transaction index when existing records are conflict-free.
      */
-    private static function enforceUniqueTransactionId(string $tableName, array $indexes): bool
+    private static function enforceUniqueTransactionId(string $tableName): bool
     {
         global $wpdb;
 
-        // Keep the earliest row per transactionId so UNIQUE can be applied safely.
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-        $wpdb->query(
-            "DELETE p1 FROM `{$tableName}` p1
-             INNER JOIN `{$tableName}` p2
-               ON p1.transactionId = p2.transactionId AND p1.id > p2.id"
+        $duplicateTransactionId = $wpdb->get_var(
+            "SELECT transactionId
+             FROM `{$tableName}`
+             GROUP BY transactionId
+             HAVING COUNT(*) > 1
+             LIMIT 1"
         );
 
-        self::dropNonPrimaryIndexes($tableName, $indexes);
+        if ($duplicateTransactionId !== null) {
+            error_log(
+                'IvyForms migration error: duplicate payment transactionIds require manual reconciliation'
+            );
+
+            return false;
+        }
 
         // phpcs:ignore WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.DirectDatabaseQuery.SchemaChange
         $result = $wpdb->query(
-            "ALTER TABLE `{$tableName}` ADD UNIQUE KEY `transactionId` (`transactionId`)"
+            "ALTER TABLE `{$tableName}` ADD UNIQUE KEY `uniqueTransactionId` (`transactionId`)"
         );
 
         if ($result === false) {
@@ -96,23 +116,5 @@ class EnsureUniquePaymentTransactionId
         }
 
         return true;
-    }
-
-    /**
-     * @param array<int, array<string, mixed>> $indexes
-     */
-    private static function dropNonPrimaryIndexes(string $tableName, array $indexes): void
-    {
-        global $wpdb;
-
-        foreach ($indexes as $index) {
-            $keyName = (string) ($index['Key_name'] ?? '');
-            if ($keyName === '' || $keyName === 'PRIMARY') {
-                continue;
-            }
-
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-            $wpdb->query("ALTER TABLE `{$tableName}` DROP INDEX `{$keyName}`");
-        }
     }
 }

@@ -178,6 +178,58 @@ class FieldOptionsRepository extends AbstractRepository implements FieldOptionsR
     }
 
     /**
+     * Get options for many fields in one query, grouped by field id and ordered by position.
+     *
+     * @param array<int> $fieldIds
+     * @return array<int, list<FieldOptions>>
+     * @throws ValidationException
+     * @throws QueryExecutionException
+     */
+    public function getByFieldIds(array $fieldIds): array
+    {
+        $fieldIds = array_values(array_unique(array_filter(
+            array_map('intval', $fieldIds),
+            static function (int $id): bool {
+                return $id > 0;
+            }
+        )));
+        if ($fieldIds === []) {
+            return [];
+        }
+
+        $placeholders = implode(',', array_fill(0, count($fieldIds), '%d'));
+        $rows = $this->wpdb->get_results(
+            $this->wpdb->prepare(
+                "SELECT * FROM {$this->table} WHERE fieldId IN ($placeholders) ORDER BY position ASC",
+                ...$fieldIds
+            ),
+            ARRAY_A
+        );
+        if ($rows === false || $rows === null) {
+            throw new QueryExecutionException(
+                BackendStrings::getExceptionStrings()['unable_find_by_id'] . __CLASS__
+            );
+        }
+        if ($rows === []) {
+            return [];
+        }
+
+        $grouped = [];
+        foreach ($rows as $row) {
+            if (!is_array($row)) {
+                continue;
+            }
+            $option = call_user_func([static::FACTORY, 'create'], $row);
+            if (!$option instanceof FieldOptions) {
+                continue;
+            }
+            $grouped[$option->getFieldId()][] = $option;
+        }
+
+        return $grouped;
+    }
+
+    /**
      * Batch add FieldOptions entities.
      * @param array<object> $entities
      * @return array<int> Inserted IDs

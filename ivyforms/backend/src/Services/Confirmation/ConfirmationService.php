@@ -12,6 +12,7 @@ use IvyForms\Factory\Confirmation\ConfirmationFactory;
 use IvyForms\Repository\Confirmation\ConfirmationRepositoryInterface;
 use IvyForms\Services\Media\ImageService;
 use IvyForms\Services\Placeholder\PlaceholderService;
+use IvyForms\Services\Multilingual\FormTranslationApplier;
 use IvyForms\Services\Translations\BackendStrings;
 
 /**
@@ -24,19 +25,22 @@ class ConfirmationService
     private ConfirmationAccessPolicy $accessPolicy;
     private ConfirmationResolver $confirmationResolver;
     private ConfirmationOrderService $confirmationOrderService;
+    private FormTranslationApplier $formTranslationApplier;
 
     public function __construct(
         ConfirmationRepositoryInterface $confirmationRepository,
         ImageService $imageService,
         ConfirmationAccessPolicy $accessPolicy,
         ConfirmationResolver $confirmationResolver,
-        ConfirmationOrderService $confirmationOrderService
+        ConfirmationOrderService $confirmationOrderService,
+        FormTranslationApplier $formTranslationApplier
     ) {
         $this->confirmationRepository = $confirmationRepository;
         $this->imageService = $imageService;
         $this->accessPolicy = $accessPolicy;
         $this->confirmationResolver = $confirmationResolver;
         $this->confirmationOrderService = $confirmationOrderService;
+        $this->formTranslationApplier = $formTranslationApplier;
     }
 
     /**
@@ -59,7 +63,11 @@ class ConfirmationService
 
         $this->processMessageImages($confirmationData);
 
-        return $this->confirmationRepository->add($confirmationData);
+        $confirmationId = $this->confirmationRepository->add($confirmationData);
+        $confirmationData->setId($confirmationId);
+        $this->fireAfterPersist($confirmationData, $confirmationId, $formId, 'create');
+
+        return $confirmationId;
     }
 
     /**
@@ -84,7 +92,12 @@ class ConfirmationService
 
         $this->processMessageImages($confirmationData);
 
-        return $this->confirmationRepository->update($confirmationId, $confirmationData);
+        $updated = $this->confirmationRepository->update($confirmationId, $confirmationData);
+        if ($updated) {
+            $this->fireAfterPersist($confirmationData, $confirmationId, $formId, 'update');
+        }
+
+        return $updated;
     }
 
     /**
@@ -172,6 +185,9 @@ class ConfirmationService
         }
 
         $this->confirmationRepository->delete($confirmationId);
+        if ($confirmation instanceof Confirmation) {
+            $this->fireAfterPersist($confirmation, $confirmationId, $formId, 'delete');
+        }
 
         $remaining = $this->confirmationRepository->getAllById($formId);
         if (!empty($remaining)) {
@@ -430,6 +446,7 @@ class ConfirmationService
      * @param array<string, mixed> $fieldData
      * @param array<string, mixed> $generalData
      * @param array<string, string> $fieldLabels
+     * @param string|null $language Submission language code, or null for the provider default
      * @return array<string, mixed>
      * @throws NotFoundException
      */
@@ -439,7 +456,8 @@ class ConfirmationService
         array $formFields,
         array $fieldData,
         array $generalData,
-        array $fieldLabels = []
+        array $fieldLabels = [],
+        ?string $language = null
     ): array {
         $confirmation = $this->resolveActiveConfirmation($formId, $submissionData, $formFields);
         if ($confirmation === null) {
@@ -450,6 +468,17 @@ class ConfirmationService
                 'message' => '',
                 'result' => null,
             ];
+        }
+
+        if ($confirmation instanceof Confirmation) {
+            $confirmation->setMessage(
+                $this->formTranslationApplier->translateConfirmationMessage(
+                    $formId,
+                    $confirmation->getId(),
+                    $confirmation->getMessage(),
+                    $language
+                )
+            );
         }
 
         $result = $this->buildConfirmationResult($confirmation, $fieldData, $generalData, $fieldLabels);
@@ -504,5 +533,25 @@ class ConfirmationService
         $confirmationData->setMessage(
             $this->imageService->processImagesInContent($message, 'confirmation')
         );
+    }
+
+    private function fireAfterPersist(
+        Confirmation $confirmation,
+        int $confirmationId,
+        int $formId,
+        string $context
+    ): void {
+        /**
+         * After a confirmation is created, updated, or deleted.
+         *
+         * @since 1.6.0
+         *
+         * Arguments:
+         * - Confirmation $confirmation
+         * - int $confirmationId
+         * - int $formId
+         * - string $context create|update|delete
+         */
+        do_action('ivyforms/confirmation/after_persist', $confirmation, $confirmationId, $formId, $context);
     }
 }

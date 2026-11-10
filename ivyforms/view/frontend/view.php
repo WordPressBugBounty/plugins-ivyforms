@@ -1,7 +1,7 @@
 <?php if (!defined('ABSPATH')) exit; // Exit if accessed directly
 
-use IvyForms\Services\Field\FieldType;
 use IvyForms\Services\Shortcode\ShortcodeService;
+use IvyForms\Services\Shortcode\Skeleton\FormSkeletonRenderer;
 
 /** @var int $counter */
 $form = ShortcodeService::$formList[$counter];
@@ -20,17 +20,6 @@ if (!empty($form['form']['styleSettings']['customCssClass'])) {
 >
     <form-render id="ivyforms-form-<?php echo esc_attr($counter) ?>"></form-render>
 </div>
-<!-- Wrapper for skeleton -->
-<div class="ivyforms-skeleton ivyforms-skeleton-<?php echo esc_attr($counter)?>" >
-    <div class="ivyforms-skeleton-title ivyforms-skeleton-animate"></div>
-
-    <?php for ($i = 0; $i < count($form['fields']); $i++): ?>
-        <?php $type = FieldType::isValid($form['fields'][$i]['type']) ? $form['fields'][$i]['type'] : '' ?>
-        <div class="ivyforms-skeleton-field">
-            <div class="ivyforms-skeleton-label ivyforms-skeleton-animate"></div>
-            <div class="ivyforms-skeleton-input ivyforms-skeleton-<?php echo esc_attr($type) ?> ivyforms-skeleton-animate"></div>
-        </div>
-    <?php endfor; ?>
-
-    <div class="ivyforms-skeleton-button ivyforms-skeleton-animate"></div>
-</div>
+<?php
+// Reserves the exact space of the form until FormRender mounts and removes it.
+echo FormSkeletonRenderer::render($form, (string) $counter);

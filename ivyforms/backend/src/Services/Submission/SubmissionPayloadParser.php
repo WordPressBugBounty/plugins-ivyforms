@@ -37,6 +37,7 @@ final class SubmissionPayloadParser
         'paymentIntentId' => self::SCALAR_TYPE_STRING,
         'paypalOrderId'  => self::SCALAR_TYPE_STRING,
         'idempotencyKey' => self::SCALAR_TYPE_STRING,
+        'language'       => self::SCALAR_TYPE_STRING,
     ];
 
     /**
@@ -85,7 +86,7 @@ final class SubmissionPayloadParser
         $values = [];
         $reservedKeys = array_merge(
             array_keys(self::SCALAR_KEY_TYPES),
-            ['ivyforms_fm', 'values']
+            ['queryVars', 'ivyforms_fm', 'values']
         );
         foreach ($body as $key => $value) {
             if (!in_array($key, $reservedKeys, true)) {
@@ -93,6 +94,10 @@ final class SubmissionPayloadParser
             }
         }
         $params['values'] = $values;
+
+        if (isset($body['queryVars']) && is_array($body['queryVars'])) {
+            $params['queryVars'] = $body['queryVars'];
+        }
 
         if (isset($body['ivyforms_fm'])) {
             $params['ivyforms_fm'] = is_string($body['ivyforms_fm']) ? wp_unslash($body['ivyforms_fm']) : '';
@@ -137,6 +142,15 @@ final class SubmissionPayloadParser
 
         $params = self::extractSubmissionScalars($body);
         $params['values'] = self::decodeSubmissionValues($body);
+
+        if (isset($body['queryVars'])) {
+            $decoded = is_string($body['queryVars'])
+                ? json_decode(wp_unslash($body['queryVars']), true)
+                : $body['queryVars'];
+            if (is_array($decoded)) {
+                $params['queryVars'] = $decoded;
+            }
+        }
 
         if (isset($body['ivyforms_fm'])) {
             $params['ivyforms_fm'] = is_string($body['ivyforms_fm']) ? wp_unslash($body['ivyforms_fm']) : '';

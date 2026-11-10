@@ -9,6 +9,8 @@
 
 namespace IvyForms\Services\Integrations\Gutenberg\Blocks;
 
+use stdClass;
+
 /**
  * Class BlockAttributes
  *
@@ -43,6 +45,11 @@ class BlockAttributes
             'className' => [
                 'type' => 'string',
                 'default' => '',
+            ],
+            // Object attribute: the default encodes as `{}`, matching the one in `block.json`.
+            'styleOverrides' => [
+                'type' => 'object',
+                'default' => new stdClass(),
             ],
         ];
     }

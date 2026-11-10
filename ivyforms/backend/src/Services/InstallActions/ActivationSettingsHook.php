@@ -97,6 +97,10 @@ class ActivationSettingsHook
             'square' => [
                 'enabled' => false,
             ],
+            'slack' => [
+                'enabled'   => false,
+                'connected' => false,
+            ],
             // Google Sheets last — matches integration list/menu ordering
             'google_sheets' => [
                 'enabled'        => false,

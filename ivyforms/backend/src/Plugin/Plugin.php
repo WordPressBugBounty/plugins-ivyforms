@@ -123,6 +123,7 @@ class Plugin
 
         add_action('init', [PluginInstallLifecycle::class, 'maybeEnsureAdministratorCapabilities'], 0);
         add_action('init', [SubmissionUploadDirectoryFilter::class, 'ensureEntryScriptGuard'], 20);
+        FeatureHooks::registerBootHooks();
 
         /** Load translations at init action (WordPress 6.7+ requirement) */
         add_action('init', [ $this, 'loadTranslations' ]);
@@ -138,6 +139,14 @@ class Plugin
         add_action('wpmu_new_blog', [ PluginInstallLifecycle::class, 'initNewSite' ]);
 
         add_filter('wp_script_attributes', ['IvyForms\Services\Shortcode\ShortcodeService', 'addScriptAttribute']);
+
+        /** Default per-type submission value sanitization used by add-ons */
+        add_filter(
+            'ivyforms/sanitizer/field_value_by_type',
+            ['IvyForms\Common\Sanitizer\Sanitizer', 'filterFieldValueByType'],
+            10,
+            3
+        );
 
         // Register admin hooks via AdminHooks class
         $adminHooks = new AdminHooks($this->settingsService);
@@ -161,14 +170,18 @@ class Plugin
      */
     public function init(): void
     {
+        $featureHooks = new FeatureHooks($this->container);
+
         new PreviewService();
         $this->initIntegrationService();
+        $featureHooks->registerSlack();
         $this->initMenuManager();
         $this->registerShortcode();
         PaymentCspHeaders::register();
         $this->registerGutenbergBlock();
         $this->registerElementorWidget();
         $this->initUsageTrackingService();
+        $featureHooks->registerMultilingual();
     }
 
     /**

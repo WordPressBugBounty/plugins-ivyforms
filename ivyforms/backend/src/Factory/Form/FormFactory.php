@@ -42,6 +42,7 @@ class FormFactory
         'fields',
         'description',
         'formType',
+        'templateCategory',
         'showTitle',
         'showDescription',
         'storeEntries',
@@ -86,6 +87,9 @@ class FormFactory
             $data['showTitle']       = $settings['showTitle'] ?? true;
             $data['showDescription'] = $settings['showDescription'] ?? false;
             $data['storeEntries']    = !isset($settings['storeEntries']) || (bool)$settings['storeEntries'];
+            $data['templateCategory'] = array_key_exists('templateCategory', $settings)
+                ? $settings['templateCategory']
+                : ($data['templateCategory'] ?? null);
             $data['formActionButtons'] = $settings['formActionButtons'] ?? [
                 'submitButtonSettings' => [
                     'label'    => BackendStrings::getCommonStrings()['submit'],
@@ -153,6 +157,10 @@ class FormFactory
         }
 
         $resolvedFormType = Sanitizer::sanitizeFormType($data['formType'] ?? Sanitizer::FORM_TYPE_CLASSIC);
+        $resolvedTemplateCategory = isset($data['templateCategory'])
+            && is_string($data['templateCategory']) && trim($data['templateCategory']) !== ''
+            ? sanitize_text_field($data['templateCategory'])
+            : null;
 
         $formObject = new Form(
             $data['id'] ?? 0,
@@ -177,6 +185,7 @@ class FormFactory
             $styleSettings,
             $data['formActionButtons'] ?? null,
             $resolvedFormType,
+            $resolvedTemplateCategory,
             new PaymentSettings($paymentRaw)
         );
 

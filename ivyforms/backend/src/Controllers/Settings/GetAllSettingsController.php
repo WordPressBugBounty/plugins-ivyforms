@@ -8,10 +8,12 @@
 namespace IvyForms\Controllers\Settings;
 
 use IvyForms\Common\Exceptions\ForbiddenException;
+use IvyForms\Common\Features\Features;
 use IvyForms\Common\Sanitizer\Sanitizer;
 use IvyForms\Controllers\Controller;
 use IvyForms\Infrastructure\WP\MCP\McpFeatureGate;
 use IvyForms\Services\Settings\SettingsService;
+use IvyForms\Services\Slack\SlackOAuthService;
 use IvyForms\Services\Translations\BackendStrings;
 use IvyForms\Services\Usage\UsageTrackingService;
 use WP_REST_Request;
@@ -26,13 +28,16 @@ class GetAllSettingsController extends Controller
 {
     private SettingsService $settingsService;
     private UsageTrackingService $usageTrackingService;
+    private SlackOAuthService $slackOAuthService;
 
     public function __construct(
         SettingsService $settingsService,
-        UsageTrackingService $usageTrackingService
+        UsageTrackingService $usageTrackingService,
+        SlackOAuthService $slackOAuthService
     ) {
         $this->settingsService = $settingsService;
         $this->usageTrackingService = $usageTrackingService;
+        $this->slackOAuthService = $slackOAuthService;
     }
 
     /**
@@ -102,6 +107,10 @@ class GetAllSettingsController extends Controller
                 ),
             ],
         ];
+
+        if (Features::enabled('slack')) {
+            $organizedSettings['integrations']['slack'] = $this->slackOAuthService->getPublicConnectionState();
+        }
 
         /**
          * Filter to allow Pro plugin to add additional settings data

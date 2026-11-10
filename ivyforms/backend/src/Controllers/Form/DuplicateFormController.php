@@ -85,9 +85,12 @@ class DuplicateFormController extends Controller
 
         $this->accessRulesFormScopeExtender->appendCreatedFormToCurrentUserScope($newFormId);
 
+        $duplicatedForm = $this->formService->getFormById($newFormId);
+        do_action('ivyforms/form/after_persist', $duplicatedForm, $newFormId, 'duplicate');
+
         return new WP_REST_Response([
             'message' => BackendStrings::getCommonStrings()['ok'],
-            'data'    => $this->formService->getFormById($newFormId)->toArray()
+            'data'    => $duplicatedForm->toArray()
         ], 200);
     }
 }

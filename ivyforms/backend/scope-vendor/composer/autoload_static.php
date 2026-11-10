@@ -4,7 +4,7 @@
 
 namespace IvyForms\Vendor\Composer\Autoload;
 
-class ComposerStaticInit4a566c226052c946e02a7a1675e5f168
+class ComposerStaticInit56648b9861282fa9be7bb20390b49723
 {
     public static $files = array (
         'a10106f9fc92eb44cc2a66bdeb66c2a6' => __DIR__ . '/..' . '/php-di/php-di/src/functions.php',
@@ -146,6 +146,7 @@ class ComposerStaticInit4a566c226052c946e02a7a1675e5f168
         'IvyForms\\Vendor\\Melograno\\UsageTracker\\Collectors\\Plugin\\AmeliaCollector' => __DIR__ . '/..' . '/melograno/usage-tracker/src/Collectors/Plugin/AmeliaCollector.php',
         'IvyForms\\Vendor\\Melograno\\UsageTracker\\Collectors\\Plugin\\AmeliaFeatureTelemetry' => __DIR__ . '/..' . '/melograno/usage-tracker/src/Collectors/Plugin/AmeliaFeatureTelemetry.php',
         'IvyForms\\Vendor\\Melograno\\UsageTracker\\Collectors\\Plugin\\IvyFormsCollector' => __DIR__ . '/..' . '/melograno/usage-tracker/src/Collectors/Plugin/IvyFormsCollector.php',
+        'IvyForms\\Vendor\\Melograno\\UsageTracker\\Collectors\\Plugin\\IvyFormsFeatureTelemetry' => __DIR__ . '/..' . '/melograno/usage-tracker/src/Collectors/Plugin/IvyFormsFeatureTelemetry.php',
         'IvyForms\\Vendor\\Melograno\\UsageTracker\\Collectors\\Plugin\\WpDataTablesCollector' => __DIR__ . '/..' . '/melograno/usage-tracker/src/Collectors/Plugin/WpDataTablesCollector.php',
         'IvyForms\\Vendor\\Melograno\\UsageTracker\\Collectors\\Plugin\\WpDataTablesFeatureTelemetry' => __DIR__ . '/..' . '/melograno/usage-tracker/src/Collectors/Plugin/WpDataTablesFeatureTelemetry.php',
         'IvyForms\\Vendor\\Melograno\\UsageTracker\\Core\\Anonymizer' => __DIR__ . '/..' . '/melograno/usage-tracker/src/Core/Anonymizer.php',
@@ -166,9 +167,9 @@ class ComposerStaticInit4a566c226052c946e02a7a1675e5f168
     public static function getInitializer(ClassLoader $loader)
     {
         return \Closure::bind(function () use ($loader) {
-            $loader->prefixLengthsPsr4 = ComposerStaticInit4a566c226052c946e02a7a1675e5f168::$prefixLengthsPsr4;
-            $loader->prefixDirsPsr4 = ComposerStaticInit4a566c226052c946e02a7a1675e5f168::$prefixDirsPsr4;
-            $loader->classMap = ComposerStaticInit4a566c226052c946e02a7a1675e5f168::$classMap;
+            $loader->prefixLengthsPsr4 = ComposerStaticInit56648b9861282fa9be7bb20390b49723::$prefixLengthsPsr4;
+            $loader->prefixDirsPsr4 = ComposerStaticInit56648b9861282fa9be7bb20390b49723::$prefixDirsPsr4;
+            $loader->classMap = ComposerStaticInit56648b9861282fa9be7bb20390b49723::$classMap;
 
         }, null, ClassLoader::class);
     }

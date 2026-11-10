@@ -2,6 +2,7 @@
 
 namespace IvyForms\Services\Menu;
 
+use IvyForms\Common\Features\Features;
 use IvyForms\Services\API\IvyFormsAPI;
 use IvyForms\Services\Payment\PaymentsFeature;
 use IvyForms\Services\Permissions\IvyFormsAccess;
@@ -78,6 +79,13 @@ class MenuMapper
                     'capability' => IvyFormsAccess::CAP_ACCESS_PLUGIN,
                     'menuSlug'   => 'ivyforms-integrations',
                 ],
+                [
+                    'parentSlug' => 'ivyforms',
+                    'pageTitle'  => BackendStrings::getWhatsNewStrings()['whats_new'],
+                    'menuTitle'  => BackendStrings::getWhatsNewStrings()['whats_new'],
+                    'capability' => IvyFormsAccess::CAP_ACCESS_PLUGIN,
+                    'menuSlug'   => 'ivyforms-whats-new',
+                ],
             ];
 
         // Payments page stays hidden while Stripe and PayPal are turned off
@@ -85,6 +93,13 @@ class MenuMapper
             $menus = array_values(array_filter(
                 $menus,
                 static fn(array $menu): bool => $menu['menuSlug'] !== 'ivyforms-payments'
+            ));
+        }
+
+        if (!Features::enabled('whats-new-page')) {
+            $menus = array_values(array_filter(
+                $menus,
+                static fn(array $menu): bool => $menu['menuSlug'] !== 'ivyforms-whats-new'
             ));
         }
 

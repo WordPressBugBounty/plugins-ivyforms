@@ -20,9 +20,9 @@
             'dev_requirement' => false,
         ),
         'melograno/usage-tracker' => array(
-            'pretty_version' => '1.3.12',
-            'version' => '1.3.12.0',
-            'reference' => '48c057992d777748eb883a2c39cf4dab2d2c3683',
+            'pretty_version' => '1.3.24',
+            'version' => '1.3.24.0',
+            'reference' => '21ed064f3b045af73d68304791b962f18dd2a2af',
             'type' => 'library',
             'install_path' => __DIR__ . '/../melograno/usage-tracker',
             'aliases' => array(),

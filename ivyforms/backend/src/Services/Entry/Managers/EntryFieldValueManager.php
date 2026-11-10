@@ -11,6 +11,7 @@ use IvyForms\Common\Helpers\DateTimeHelper\DateHelper;
 use IvyForms\Common\Helpers\DateTimeHelper\TimeHelper;
 use IvyForms\Common\Helpers\EntryHelper;
 use IvyForms\Services\Field\FieldService;
+use IvyForms\Services\Field\HiddenFieldValueResolver;
 
 /**
  * Handles field value formatting and resolution.
@@ -125,6 +126,10 @@ class EntryFieldValueManager
 
         if ($customValue !== null) {
             return $customValue;
+        }
+
+        if ($fieldType === 'hidden') {
+            return HiddenFieldValueResolver::resolve($field, $submissionData);
         }
 
         return $this->resolveByType(
@@ -277,9 +282,10 @@ class EntryFieldValueManager
          *
          * @param mixed $value The field value to format.
          * @param string $fieldType The field type (lowercase).
+         * @param object|null $field The field entity object.
          * @return mixed The formatted field value.
          */
-        $value = apply_filters('ivyforms/entry/field/format_value', $value, $fieldType);
+        $value = apply_filters('ivyforms/entry/field/format_value', $value, $fieldType, $field);
 
         /**
          * Filters the formatted field value for a specific field type.

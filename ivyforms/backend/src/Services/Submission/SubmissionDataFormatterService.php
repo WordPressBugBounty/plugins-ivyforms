@@ -124,7 +124,11 @@ class SubmissionDataFormatterService
         }
 
         $fieldIndex = $field->getIndex();
-        return ($fieldIndex !== null && $fieldIndex > 0) ? $fieldIndex - 1 : null;
+        if ($fieldIndex <= 0) {
+            return null;
+        }
+
+        return $fieldIndex - 1;
     }
 
     /**
@@ -145,10 +149,8 @@ class SubmissionDataFormatterService
         array &$typeCounters
     ): ?array {
         $fieldType = $field->getType();
-        $parentId = method_exists($field, 'getParentId') ? $field->getParentId() : null;
 
-        // Skip security/CAPTCHA fields and subfields
-        if (FieldHelper::isSecurityField($fieldType) || ($parentId !== null && $parentId > 0)) {
+        if ($this->shouldSkipFieldForIntegration($field, $fieldType)) {
             return null;
         }
 
@@ -159,8 +161,7 @@ class SubmissionDataFormatterService
             $fieldIdToIndex
         );
 
-        // Skip empty values
-        if ($value === null || $value === '' || (is_array($value) && empty($value))) {
+        if ($this->isEmptyIntegrationValue($value)) {
             return null;
         }
 
@@ -169,13 +170,120 @@ class SubmissionDataFormatterService
         return [
             'key' => $fieldKey,
             'value' => $this->formatFieldValueByType($value, $fieldType, $field),
-            'userInput' => $this->formatter->formatForDisplay($value, $fieldType),
+            'userInput' => $this->resolveIntegrationUserInput($value, $fieldType, $field),
             'metadata' => [
                 'id' => $field->getId(),
                 'type' => $fieldType,
                 'label' => $this->getFieldLabel($field),
             ],
         ];
+    }
+
+    /**
+     * Whether a field should be omitted from integration payloads.
+     *
+     * @param object $field
+     * @param string $fieldType
+     * @return bool
+     */
+    private function shouldSkipFieldForIntegration(object $field, string $fieldType): bool
+    {
+        $parentId = method_exists($field, 'getParentId') ? $field->getParentId() : null;
+
+        /**
+         * Whether a child field (parentId > 0) should be omitted from integration payloads.
+         * Add-ons may return false for fields they still want exported (e.g. repeater children).
+         *
+         * @since 1.4.0
+         *
+         * @param bool $skipSubfield Default true — skip all subfields.
+         * @param object $field
+         * @param int|null $parentId
+         */
+        $skipSubfield = (bool) apply_filters(
+            'ivyforms/submission/integration/skip_subfield',
+            true,
+            $field,
+            $parentId
+        );
+
+        return FieldHelper::isSecurityField($fieldType)
+            || ($parentId !== null && $parentId > 0 && $skipSubfield);
+    }
+
+    /**
+     * @param mixed $value
+     */
+    private function isEmptyIntegrationValue($value): bool
+    {
+        return $value === null || $value === '' || (is_array($value) && empty($value));
+    }
+
+    /**
+     * @param mixed $value
+     * @param object $field
+     */
+    private function resolveIntegrationUserInput($value, string $fieldType, object $field): string
+    {
+        /**
+         * Filters the human-readable integration value for a field.
+         *
+         * @since 1.4.0
+         *
+         * @param string $userInput Display string from the default formatter.
+         * @param mixed $value Raw resolved submission value.
+         * @param object $field
+         */
+        return apply_filters(
+            'ivyforms/submission/integration/user_input',
+            $this->formatIntegrationDisplayValue($value, $fieldType),
+            $value,
+            $field
+        );
+    }
+
+    /**
+     * Format a display string without casting nested repeater groups to "Array".
+     *
+     * The raw value stays on the integration filter so add-ons can still format it.
+     *
+     * @param mixed $value
+     */
+    private function formatIntegrationDisplayValue($value, string $fieldType): string
+    {
+        if (!is_array($value) || !$this->isNestedGroupList($value)) {
+            return $this->formatter->formatForDisplay($value, $fieldType);
+        }
+
+        $lines = [];
+        foreach ($value as $groupValue) {
+            $formatted = $this->formatter->formatForDisplay($groupValue, $fieldType);
+            if ($formatted !== '') {
+                $lines[] = $formatted;
+            }
+        }
+
+        return implode("\n", $lines);
+    }
+
+    /**
+     * A sequential list whose items are themselves arrays (one repeater group each).
+     *
+     * @param array<mixed> $value
+     */
+    private function isNestedGroupList(array $value): bool
+    {
+        if ($value === [] || array_keys($value) !== range(0, count($value) - 1)) {
+            return false;
+        }
+
+        foreach ($value as $item) {
+            if (is_array($item)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

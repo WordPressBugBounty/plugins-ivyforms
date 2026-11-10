@@ -265,6 +265,17 @@ namespace IvyForms\Vendor {
       0 => 'Melograno\\UsageTracker\\Collectors\\ConsentNoticeCollectorInterface',
     ),
   ),
+  'Melograno\\UsageTracker\\Collectors\\Plugin\\IvyFormsFeatureTelemetry' => 
+  array (
+    'type' => 'class',
+    'classname' => 'IvyFormsFeatureTelemetry',
+    'isabstract' => false,
+    'namespace' => 'Melograno\\UsageTracker\\Collectors\\Plugin',
+    'extends' => 'IvyForms\\Vendor\\Melograno\\UsageTracker\\Collectors\\Plugin\\IvyFormsFeatureTelemetry',
+    'implements' => 
+    array (
+    ),
+  ),
   'Melograno\\UsageTracker\\Collectors\\Plugin\\WpDataTablesCollector' => 
   array (
     'type' => 'class',
@@ -416,6 +427,17 @@ namespace IvyForms\Vendor {
     'isabstract' => false,
     'namespace' => 'Melograno\\UsageTracker\\Tests',
     'extends' => 'IvyForms\\Vendor\\Melograno\\UsageTracker\\Tests\\IvyFormsCollectorTest',
+    'implements' => 
+    array (
+    ),
+  ),
+  'Melograno\\UsageTracker\\Tests\\IvyFormsFeatureTelemetryTest' => 
+  array (
+    'type' => 'class',
+    'classname' => 'IvyFormsFeatureTelemetryTest',
+    'isabstract' => false,
+    'namespace' => 'Melograno\\UsageTracker\\Tests',
+    'extends' => 'IvyForms\\Vendor\\Melograno\\UsageTracker\\Tests\\IvyFormsFeatureTelemetryTest',
     'implements' => 
     array (
     ),

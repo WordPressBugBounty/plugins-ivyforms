@@ -76,15 +76,24 @@ class GutenbergBlockHtmlBuilder
     }
 
     /**
-     * Build custom styles for hiding title/description
+     * Build the instance style block (title/description hide rules plus style overrides)
      *
      * @param array<string, mixed> $attributes
      * @param string $blockInstanceId
+     * @param string $instanceStyleCss Already scoped CSS for this instance's style overrides
      * @return string
      */
-    public static function buildCustomStyles(array $attributes, string $blockInstanceId): string
-    {
-        $rules = self::buildHideRules($attributes, $blockInstanceId);
+    public static function buildCustomStyles(
+        array $attributes,
+        string $blockInstanceId,
+        string $instanceStyleCss = ''
+    ): string {
+        $rules = self::buildHideRules($attributes, $blockInstanceId) . $instanceStyleCss;
+
+        // A closing style tag is never valid CSS, but the instance layer also carries rules added
+        // through `ivyforms/style/filter/css_rules`, so strip the sequence before wrapping.
+        $rules = (string) preg_replace('#</\s*style#i', '', $rules);
+
         return $rules !== '' ? '<style>' . $rules . '</style>' : '';
     }
 

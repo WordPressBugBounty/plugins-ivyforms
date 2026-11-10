@@ -202,7 +202,7 @@ final class SubmissionUploadFileValidator
      */
     public static function findFieldForUploadKey(array $formFields, string $logicalKey): ?FieldEntity
     {
-        if (!preg_match('/^file-upload_(\d+)$/', $logicalKey, $matches)) {
+        if (!preg_match('/^file-upload_(\d+)(?:_r\d+)?$/', $logicalKey, $matches)) {
             return null;
         }
         $idx = (int) $matches[1];

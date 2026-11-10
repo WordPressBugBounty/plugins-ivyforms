@@ -2,8 +2,8 @@
 
 namespace IvyForms\Controllers\Square;
 
-use IvyForms\Services\Integrations\MiddlewareSignatureService;
 use IvyForms\Services\Payment\SquareOAuthService;
+use IvyForms\Services\Payment\SquareOAuthStateService;
 use IvyForms\Services\Translations\BackendStrings;
 use WP_REST_Request;
 use WP_REST_Response;
@@ -14,14 +14,14 @@ use WP_REST_Response;
 class SquareAuthTokenController
 {
     private SquareOAuthService $squareOAuthService;
-    private MiddlewareSignatureService $middlewareSignatureService;
+    private SquareOAuthStateService $squareOAuthStateService;
 
     public function __construct(
         SquareOAuthService $squareOAuthService,
-        MiddlewareSignatureService $middlewareSignatureService
+        SquareOAuthStateService $squareOAuthStateService
     ) {
         $this->squareOAuthService = $squareOAuthService;
-        $this->middlewareSignatureService = $middlewareSignatureService;
+        $this->squareOAuthStateService = $squareOAuthStateService;
     }
 
     public function __invoke(WP_REST_Request $data): WP_REST_Response
@@ -36,7 +36,7 @@ class SquareAuthTokenController
             $params = $data->get_params();
         }
 
-        if (!$this->middlewareSignatureService->verifyTokenDeliverySignature($params)) {
+        if (!$this->squareOAuthStateService->consumeDelivery($params)) {
             return new WP_REST_Response(
                 [
                     'message' => BackendStrings::getCommonStrings()['invalid_request_data'],

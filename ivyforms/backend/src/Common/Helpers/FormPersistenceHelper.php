@@ -27,6 +27,7 @@ class FormPersistenceHelper
             'showTitle'           => (int) $data['showTitle'],
             'showDescription'     => (int) $data['showDescription'],
             'storeEntries'        => (int) $data['storeEntries'],
+            'templateCategory'    => $data['templateCategory'] ?? null,
             'pages'               => $data['pages'] ?? [],
             'progressIndicator'   => $data['progressIndicator'] ?? [],
             'formActionButtons'   => $data['formActionButtons'] ?? self::defaultFormActionButtons(),

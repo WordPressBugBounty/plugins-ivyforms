@@ -78,6 +78,13 @@ final class Form
     public string $formType;
 
     /**
+     * Catalog template category used at create time (null when unknown / blank form).
+     *
+     * @var string|null
+     */
+    private ?string $templateCategory;
+
+    /**
      * @var PaymentSettings
      */
     public PaymentSettings $paymentSettings;
@@ -97,6 +104,7 @@ final class Form
      * @param StyleSettings|null $styleSettings
      * @param array<string, mixed>|null $formActionButtons
      * @param string $formType presentation type (sanitized to the allowed allowlist)
+     * @param string|null $templateCategory catalog template category, or null
      * @param PaymentSettings|array<string, mixed>|null $paymentSettings
      * @SuppressWarnings("ExcessiveParameterList")
      * @throws ValidationException
@@ -114,6 +122,7 @@ final class Form
         ?StyleSettings $styleSettings = null,
         ?array $formActionButtons = null,
         string $formType = Sanitizer::FORM_TYPE_CLASSIC,
+        ?string $templateCategory = null,
         $paymentSettings = null
     ) {
         $this->id = $this->validateId($id);
@@ -133,6 +142,7 @@ final class Form
         ];
         $this->styleSettings = $styleSettings;
         $this->formType = $this->normalizeStoredFormType($formType);
+        $this->templateCategory = $this->normalizeTemplateCategory($templateCategory);
 
         $this->paymentSettings = $paymentSettings instanceof PaymentSettings
             ? $paymentSettings
@@ -146,6 +156,21 @@ final class Form
     private function normalizeStoredFormType(string $formType): string
     {
         return Sanitizer::sanitizeFormType($formType);
+    }
+
+    /**
+     * @param string|null $templateCategory
+     * @return string|null
+     */
+    private function normalizeTemplateCategory(?string $templateCategory): ?string
+    {
+        if ($templateCategory === null) {
+            return null;
+        }
+
+        $trimmed = trim($templateCategory);
+
+        return $trimmed === '' ? null : $this->validateString($trimmed, 128, 'templateCategory');
     }
 
     /**
@@ -225,6 +250,14 @@ final class Form
     public function setFormType(string $formType): void
     {
         $this->formType = $this->normalizeStoredFormType($formType);
+    }
+
+    /**
+     * @return string|null
+     */
+    public function getTemplateCategory(): ?string
+    {
+        return $this->templateCategory;
     }
 
     /**
@@ -316,6 +349,7 @@ final class Form
                 'name'              => $this->getName(),
                 'description'       => $this->getDescription(),
                 'formType'          => $this->getFormType(),
+                'templateCategory'  => $this->getTemplateCategory(),
                 'fields'            => $this->getFields(),
                 'pages'             => $this->pages,
                 'progressIndicator' => $this->progressIndicator,

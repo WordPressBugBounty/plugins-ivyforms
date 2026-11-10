@@ -13,6 +13,22 @@ namespace IvyForms\Services\Settings;
  */
 class SettingsService
 {
+    /**
+     * Server-managed integration keys that clients must not overwrite.
+     *
+     * @var array<string, array<int, string>>
+     */
+    private const INTEGRATION_PROTECTED_KEYS = [
+        'slack' => [
+            'accessToken',
+            'connected',
+            'teamId',
+            'teamName',
+            'botUserId',
+            'disconnectedRemotely',
+        ],
+    ];
+
     /** @var array|mixed */
     private $settingsCache;
 
@@ -162,6 +178,126 @@ class SettingsService
         $this->settingsCache = $stored;
         $this->refreshWordPressSettingsCache();
         $this->writeStoredSettings($stored);
+    }
+
+    /**
+     * Atomically merge fields when selected current values still match.
+     *
+     * @param string $settingCategoryKey
+     * @param string $settingKey
+     * @param array<string, mixed> $expectedFields
+     * @param array<string, mixed> $updatedFields
+     * @return bool
+     */
+    public function mergeSettingFieldsIfCurrent(
+        string $settingCategoryKey,
+        string $settingKey,
+        array $expectedFields,
+        array $updatedFields
+    ): bool {
+        global $wpdb;
+
+        for ($attempt = 0; $attempt < 3; $attempt++) {
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.DirectQuery
+            $storedOption = $wpdb->get_var(
+                $wpdb->prepare(
+                    "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s LIMIT 1",
+                    'ivyforms_settings'
+                )
+            );
+            if (!is_string($storedOption)) {
+                return false;
+            }
+
+            $settings = json_decode($storedOption, true);
+            if (!is_array($settings)) {
+                return false;
+            }
+
+            $currentSetting = $settings[$settingCategoryKey][$settingKey] ?? null;
+            if (!is_array($currentSetting)) {
+                return false;
+            }
+
+            if (!$this->settingFieldsMatch($currentSetting, $expectedFields)) {
+                return false;
+            }
+
+            $settings[$settingCategoryKey][$settingKey] = array_merge($currentSetting, $updatedFields);
+            $updatedOption = wp_json_encode($settings);
+            if (!is_string($updatedOption)) {
+                return false;
+            }
+
+            // Compare-and-swap prevents concurrent disconnects or revocations from being overwritten.
+            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.DirectQuery
+            $updated = $wpdb->query(
+                $wpdb->prepare(
+                    "UPDATE {$wpdb->options}
+                     SET option_value = %s
+                     WHERE option_name = %s AND option_value = %s",
+                    $updatedOption,
+                    'ivyforms_settings',
+                    $storedOption
+                )
+            );
+
+            if ($updated === 1) {
+                wp_cache_delete('ivyforms_settings', 'options');
+                wp_cache_delete('alloptions', 'options');
+                $this->settingsCache = $settings;
+                foreach (self::$wpSettings as $setting => $wpSetting) {
+                    $this->settingsCache['wordpress'][$setting] = get_option($wpSetting);
+                }
+
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * @param array<string, mixed> $currentSetting
+     * @param array<string, mixed> $expectedFields
+     */
+    private function settingFieldsMatch(array $currentSetting, array $expectedFields): bool
+    {
+        foreach ($expectedFields as $field => $expectedValue) {
+            $currentValue = $currentSetting[$field] ?? null;
+            if (is_bool($expectedValue)) {
+                $currentValue = filter_var($currentValue, FILTER_VALIDATE_BOOLEAN);
+            }
+
+            if ($currentValue !== $expectedValue) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Update a client-provided setting without allowing server-managed
+     * integration values to be overwritten or removed.
+     *
+     * @param mixed $settingValue
+     */
+    public function setClientSetting(string $settingCategoryKey, string $settingKey, $settingValue): void
+    {
+        if ($settingCategoryKey === 'integrations' && is_array($settingValue)) {
+            $protectedKeys = self::INTEGRATION_PROTECTED_KEYS[$settingKey] ?? [];
+            foreach ($protectedKeys as $protectedKey) {
+                unset($settingValue[$protectedKey]);
+            }
+
+            $persistedValue = $this->readStoredSettings()[$settingCategoryKey][$settingKey] ?? null;
+            if (is_array($persistedValue)) {
+                $settingValue = array_merge($persistedValue, $settingValue);
+            }
+        }
+
+        $this->setSetting($settingCategoryKey, $settingKey, $settingValue);
     }
 
     /**

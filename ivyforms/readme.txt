@@ -4,9 +4,9 @@ Author URI: https://melograno.io
 Plugin URI: https://ivyforms.com/
 Tags: form, contact form, custom form, form builder, wp forms
 Requires at least: 5.0
-Tested up to: 7.1.3
+Tested up to: 7.1.4
 Requires PHP: 7.4
-Stable tag: 1.5.2
+Stable tag: 1.5.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -203,7 +203,7 @@ Once both are active, the Pro tools appear right inside your form builder. From 
 
 ## Coming Soon
 
-Square payments (Lite), Slack integration (Lite), Repeater field (Pro), Save & continue later (Pro), Surveys (Pro), and email integrations.
+Square payments (Lite), Repeater field (Pro), Save & continue later (Pro), Surveys (Pro), and email integrations.
 
 ## USEFUL LINKS FOR OUR FORMS
 
@@ -260,6 +260,15 @@ This service is provided by "https://ipwhois.io":
 - Privacy policy: https://ipwhois.io/privacy
 
 == Changelog ==
+= 1.5.3 =
+* Added a Slack integration that sends new form submissions to Slack.
+* Added a What's New page with the latest IvyForms updates, tutorials, and blog posts.
+* Added WPML and Polylang support for multilingual forms.
+* Fixed a security issue in the payment integration connection flow.
+* Fixed the Gutenberg block preview staying on the loading skeleton after switching forms.
+* Fixed sitemaps failing with a memory error on sites with many forms.
+* Fixed CC and BCC recipients not being saved in notification settings.
+
 = 1.5.2 =
 * Fixed arbitrary file uploads via allowed extensions on public submissions.
 * Fixed status filter counts when the form and date filters are used together.

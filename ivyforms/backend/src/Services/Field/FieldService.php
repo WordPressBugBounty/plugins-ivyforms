@@ -16,6 +16,7 @@ use IvyForms\Services\Media\ImageService;
 
 /**
  * @SuppressWarnings("TooManyPublicMethods")
+ * @SuppressWarnings("ExcessiveClassComplexity")
  */
 class FieldService
 {

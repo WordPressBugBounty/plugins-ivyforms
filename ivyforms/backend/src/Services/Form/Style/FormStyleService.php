@@ -40,6 +40,42 @@ class FormStyleService
     }
 
     /**
+     * Generate the CSS layer of one embed instance that renders with its own style settings on
+     * top of the form's per-form CSS.
+     *
+     * Only classic forms with styles enabled get a layer: a styles-off form, an extension-owned
+     * stylesheet and a non-classic form type do not use the classic generator, so their
+     * selectors are not guaranteed to live inside the instance wrapper.
+     *
+     * @param int $formId
+     * @param array<string, mixed>|null $formStyleSettings The form's own settings (per-form layer)
+     * @param array<string, mixed> $instanceStyleSettings The settings this instance renders with
+     * @param string|null $formType
+     * @param string $scopePrefix Selector of the instance wrapper
+     * @param string $teleportScopeClass Class the instance adds to its popper/portal roots
+     * @return string
+     */
+    public static function generateInstanceCSS(
+        int $formId,
+        ?array $formStyleSettings,
+        array $instanceStyleSettings,
+        ?string $formType,
+        string $scopePrefix,
+        string $teleportScopeClass
+    ): string {
+        if (self::resolveFormCssOutput($formId, $instanceStyleSettings, $formType) !== null) {
+            return '';
+        }
+
+        return InstanceCssLayer::build(
+            self::generateFormCSS($formId, $formStyleSettings, $formType),
+            self::buildClassicFormCss($formId, $instanceStyleSettings),
+            $scopePrefix,
+            $teleportScopeClass
+        );
+    }
+
+    /**
      * @param array<string, mixed>|null $styleSettings
      */
     private static function resolveFormCssOutput(int $formId, ?array $styleSettings, ?string $formType): ?string

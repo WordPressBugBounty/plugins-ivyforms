@@ -55,6 +55,9 @@ class FormSubmissionController extends Controller
         }
 
         $params = SubmissionPayloadParser::parseRequestPayload($data);
+        if (isset($params['language'])) {
+            $params['language'] = is_string($params['language']) ? Sanitizer::sanitizeText($params['language']) : '';
+        }
         $formId = Sanitizer::sanitizeId((int) ($params['formId'] ?? 0));
         Sanitizer::verifySubmissionNonce(isset($params['nonce']) ? (string) $params['nonce'] : null, $formId);
 

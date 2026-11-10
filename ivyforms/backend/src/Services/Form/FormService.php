@@ -126,7 +126,10 @@ class FormService
      */
     public function withPreservedFormType(array $rawParams, int $formId): array
     {
-        if (array_key_exists('formType', $rawParams)) {
+        $needsFormType = !array_key_exists('formType', $rawParams);
+        $needsTemplateCategory = !array_key_exists('templateCategory', $rawParams);
+
+        if (!$needsFormType && !$needsTemplateCategory) {
             return $rawParams;
         }
 
@@ -135,8 +138,13 @@ class FormService
         }
 
         $existing = $this->getFormById($formId);
-        if (method_exists($existing, 'getFormType')) {
+
+        if ($needsFormType && method_exists($existing, 'getFormType')) {
             $rawParams['formType'] = $existing->getFormType();
+        }
+
+        if ($needsTemplateCategory && method_exists($existing, 'getTemplateCategory')) {
+            $rawParams['templateCategory'] = $existing->getTemplateCategory();
         }
 
         return $rawParams;

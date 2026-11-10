@@ -102,6 +102,7 @@ return array(
     'IvyForms\\Vendor\\Melograno\\UsageTracker\\Collectors\\Plugin\\AmeliaCollector' => $vendorDir . '/melograno/usage-tracker/src/Collectors/Plugin/AmeliaCollector.php',
     'IvyForms\\Vendor\\Melograno\\UsageTracker\\Collectors\\Plugin\\AmeliaFeatureTelemetry' => $vendorDir . '/melograno/usage-tracker/src/Collectors/Plugin/AmeliaFeatureTelemetry.php',
     'IvyForms\\Vendor\\Melograno\\UsageTracker\\Collectors\\Plugin\\IvyFormsCollector' => $vendorDir . '/melograno/usage-tracker/src/Collectors/Plugin/IvyFormsCollector.php',
+    'IvyForms\\Vendor\\Melograno\\UsageTracker\\Collectors\\Plugin\\IvyFormsFeatureTelemetry' => $vendorDir . '/melograno/usage-tracker/src/Collectors/Plugin/IvyFormsFeatureTelemetry.php',
     'IvyForms\\Vendor\\Melograno\\UsageTracker\\Collectors\\Plugin\\WpDataTablesCollector' => $vendorDir . '/melograno/usage-tracker/src/Collectors/Plugin/WpDataTablesCollector.php',
     'IvyForms\\Vendor\\Melograno\\UsageTracker\\Collectors\\Plugin\\WpDataTablesFeatureTelemetry' => $vendorDir . '/melograno/usage-tracker/src/Collectors/Plugin/WpDataTablesFeatureTelemetry.php',
     'IvyForms\\Vendor\\Melograno\\UsageTracker\\Core\\Anonymizer' => $vendorDir . '/melograno/usage-tracker/src/Core/Anonymizer.php',

@@ -15,6 +15,7 @@ use IvyForms\Services\Field\FieldType;
 use IvyForms\Services\Form\Style\StyleConstants;
 use IvyForms\Services\Template\TemplateDefaults;
 use IvyForms\Services\Translations\BackendStrings;
+use IvyForms\Services\WhatsNew\WhatsNewService;
 
 class Sanitizer
 {
@@ -181,6 +182,31 @@ class Sanitizer
     }
 
     /**
+     * Sanitize a catalog template category for persistence.
+     *
+     * @param mixed $raw
+     * @return string|null
+     */
+    public static function sanitizeTemplateCategory($raw): ?string
+    {
+        if ($raw === null || $raw === '') {
+            return null;
+        }
+
+        if (!is_scalar($raw)) {
+            return null;
+        }
+
+        $value = sanitize_text_field((string) $raw);
+
+        if ($value === '' || strlen($value) > 128) {
+            return null;
+        }
+
+        return $value;
+    }
+
+    /**
      * Build the allowlist of form types accepted by sanitizeFormType().
      *
      * @return string[]
@@ -230,6 +256,7 @@ class Sanitizer
             'name'                  => sanitize_text_field($data['name'] ?? ''),
             'description'           => sanitize_text_field($data['description'] ?? ''),
             'formType'              => self::sanitizeFormType($formTypeRaw),
+            'templateCategory'      => self::sanitizeTemplateCategory($data['templateCategory'] ?? null),
             'showTitle'             => (bool)($data['showTitle'] ?? false),
             'published'             => (bool)($data['published'] ?? false),
             'showDescription'       => (bool)($data['showDescription'] ?? false),
@@ -899,6 +926,47 @@ class Sanitizer
     }
 
     /**
+     * Validate a raw positive integer ID before casting (rejects values like "1abc").
+     *
+     * @param mixed $value
+     *
+     * @throws InvalidArgumentException
+     */
+    public static function sanitizePositiveIntParam($value): int
+    {
+        if ((is_int($value) || is_string($value)) && ctype_digit((string) $value)) {
+            return self::sanitizeId((int) $value);
+        }
+
+        throw new InvalidArgumentException(
+            BackendStrings::getExceptionStrings()['invalid_id']
+        );
+    }
+
+    /**
+     * Strict boolean sanitization — rejects unrecognized values instead of coercing them to false.
+     *
+     * @param mixed $value
+     *
+     * @throws InvalidArgumentException
+     */
+    public static function sanitizeBool($value): bool
+    {
+        if (is_bool($value)) {
+            return $value;
+        }
+
+        $parsed = filter_var($value, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+        if ($parsed === null) {
+            throw new InvalidArgumentException(
+                BackendStrings::getCommonStrings()['invalid_request_data']
+            );
+        }
+
+        return $parsed;
+    }
+
+    /**
      * Sanitize multiple IDs
      *
      * @param int[] $ids
@@ -957,6 +1025,46 @@ class Sanitizer
     }
 
     /**
+     * Sanitize What's New list parameters.
+     *
+     * @param array<string, mixed> $params
+     * @return array{page: int, limit: int, category: string, search: string}
+     * @throws InvalidArgumentException
+     */
+    public static function sanitizeWhatsNewParams(array $params): array
+    {
+        $page = max(1, absint($params['page'] ?? 1));
+        $limit = absint($params['limit'] ?? 0);
+        if ($limit < 1) {
+            $limit = WhatsNewService::DEFAULT_LIMIT;
+        }
+        $limit = min(WhatsNewService::MAX_LIMIT, $limit);
+
+        $category = self::sanitizeText((string) ($params['category'] ?? 'all'));
+        if ($category === '') {
+            $category = 'all';
+        }
+        $allowed = ['all', 'blog', 'tutorial', 'update'];
+        if (!in_array($category, $allowed, true)) {
+            throw new InvalidArgumentException(
+                BackendStrings::getWhatsNewStrings()['invalid_category']
+            );
+        }
+
+        $search = self::sanitizeText((string) ($params['search'] ?? ''));
+        if (strlen($search) > 80) {
+            $search = mb_strcut($search, 0, 80, 'UTF-8');
+        }
+
+        return [
+            'page' => $page,
+            'limit' => $limit,
+            'category' => $category,
+            'search' => $search,
+        ];
+    }
+
+    /**
      * Sanitize form submission data based on field types and IDs.
      *
      * Extensions may post-process the result via `ivyforms/sanitizer/form_submission_data`.
@@ -977,13 +1085,24 @@ class Sanitizer
                 continue;
             }
             if (isset($fieldIdMap[$key])) {
-                $sanitizedData[$key] = self::sanitizeByFieldType($fieldIdMap[$key], $value);
+                $fieldType = $fieldIdMap[$key];
+                $sanitizedData[$key] = apply_filters(
+                    'ivyforms/sanitizer/field_value_by_type',
+                    self::sanitizeByFieldType($fieldType, $value),
+                    $fieldType,
+                    $value
+                );
                 continue;
             }
             if (isset($typeIndexMap[$key])) {
                 $fieldId = $typeIndexMap[$key]['id'];
                 $fieldType = $typeIndexMap[$key]['type'];
-                $sanitizedData[$fieldId] = self::sanitizeByFieldType($fieldType, $value);
+                $sanitizedData[$fieldId] = apply_filters(
+                    'ivyforms/sanitizer/field_value_by_type',
+                    self::sanitizeByFieldType($fieldType, $value),
+                    $fieldType,
+                    $value
+                );
             }
         }
 
@@ -1000,9 +1119,52 @@ class Sanitizer
             $sanitizedData['referer'] = sanitize_text_field($data['referer']);
         }
 
+        if (isset($data['queryVars']) && is_array($data['queryVars'])) {
+            $sanitizedData['queryVars'] = self::sanitizeQueryVarsPayload($data['queryVars']);
+        }
+
+        /**
+         * Filters sanitized submission data after type/index mapping.
+         * Allows add-ons to reshape sanitized submission data after field ID mapping.
+         *
+         * @since 1.4.0
+         *
+         * @param mixed[] $sanitizedData Sanitized submission data keyed by field ID.
+         * @param mixed[] $data          Raw request payload (includes `values`).
+         * @param mixed[] $formFields    Form field entities.
+         */
+        /** @var mixed $filtered */
         $filtered = apply_filters('ivyforms/sanitizer/form_submission_data', $sanitizedData, $data, $formFields);
 
-        return is_array($filtered) ? $filtered : $sanitizedData;
+        if (!is_array($filtered)) {
+            return $sanitizedData;
+        }
+
+        return $filtered;
+    }
+
+    /**
+     * @param mixed[] $queryVars
+     *
+     * @return array<string, string>
+     */
+    private static function sanitizeQueryVarsPayload(array $queryVars): array
+    {
+        $sanitized = [];
+        foreach ($queryVars as $key => $value) {
+            if (!is_string($key) || $key === '' || !is_scalar($value)) {
+                continue;
+            }
+
+            $safeKey = preg_replace('/[^a-zA-Z0-9_.-]/', '', $key);
+            if (!is_string($safeKey) || $safeKey === '') {
+                continue;
+            }
+
+            $sanitized[$safeKey] = sanitize_text_field((string) $value);
+        }
+
+        return $sanitized;
     }
 
     /**
@@ -1044,14 +1206,34 @@ class Sanitizer
     }
 
     /**
-     * Sanitize a value based on its field type
+     * Default handler for ivyforms/sanitizer/field_value_by_type (registered in Plugin.php).
+     *
+     * Callers sanitize first, then run this filter. A leftover null first argument
+     * (legacy callers) still falls back to sanitizeByFieldType.
+     *
+     * @param mixed|null $sanitized
+     * @param string $fieldType
+     * @param mixed $value
+     * @return mixed
+     */
+    public static function filterFieldValueByType($sanitized, string $fieldType, $value)
+    {
+        if ($sanitized !== null) {
+            return $sanitized;
+        }
+
+        return self::sanitizeByFieldType($fieldType, $value);
+    }
+
+    /**
+     * Sanitize a value based on its field type.
      *
      * @param string $fieldType The type of field
      * @param mixed $value The value to sanitize
      *
      * @return mixed Sanitized value
      */
-    private static function sanitizeByFieldType(string $fieldType, $value)
+    public static function sanitizeByFieldType(string $fieldType, $value)
     {
         // File-upload values can arrive as arrays (JSON submit with zero/one/many files),
         // JSON-encoded strings, or single URL strings. Normalize them before the generic
@@ -1118,6 +1300,7 @@ class Sanitizer
                 return (bool)$value ? 'Yes' : 'No';
 
             case 'text':
+            case 'hidden':
                 return self::sanitizeText($value);
 
             default:
@@ -1374,12 +1557,16 @@ class Sanitizer
     /**
      * Sanitize email or placeholder
      *
-     * @param string $value
+     * @param mixed $value
      *
      * @return string
      */
     public static function sanitizeEmailOrPlaceholder($value): string
     {
+        if (!is_scalar($value)) {
+            return '';
+        }
+
         $value = trim((string) $value);
         if ($value === '') {
             return '';
@@ -1400,6 +1587,10 @@ class Sanitizer
      */
     public static function sanitizeEmailListOrPlaceholders($value): string
     {
+        if (!is_scalar($value)) {
+            return '';
+        }
+
         $value = trim((string) $value);
         if ($value === '') {
             return '';

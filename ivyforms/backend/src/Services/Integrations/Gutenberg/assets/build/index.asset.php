@@ -15,6 +15,7 @@ return [
         'wp-block-editor',
         'wp-server-side-render',
         'wp-data',
+        'wp-api-fetch',
     ],
     'version' => IVYFORMS_VERSION,
 ];

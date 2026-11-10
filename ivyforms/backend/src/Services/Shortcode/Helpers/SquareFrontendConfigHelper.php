@@ -10,6 +10,8 @@ use IvyForms\Services\Settings\SettingsService;
 
 class SquareFrontendConfigHelper
 {
+    private const LOCATION_LOOKUP_FAILED_TRANSIENT = 'ivyforms_square_location_lookup_failed';
+
     /**
      * @param array<string, array<string, mixed>> $formList
      */
@@ -75,12 +77,19 @@ class SquareFrontendConfigHelper
             return [$locationId, $squareSettings];
         }
 
-        $location = self::fetchPrimarySquareLocation();
-        $locationId = (string) ($location['id'] ?? '');
-        if ($locationId === '') {
+        if (get_transient(self::LOCATION_LOOKUP_FAILED_TRANSIENT)) {
             return ['', $squareSettings];
         }
 
+        $location = self::fetchPrimarySquareLocation();
+        $locationId = (string) ($location['id'] ?? '');
+        if ($locationId === '') {
+            set_transient(self::LOCATION_LOOKUP_FAILED_TRANSIENT, 1, 5 * MINUTE_IN_SECONDS);
+
+            return ['', $squareSettings];
+        }
+
+        delete_transient(self::LOCATION_LOOKUP_FAILED_TRANSIENT);
         $squareSettings['locationId'] = $locationId;
         $squareSettings['locationName'] = (string) ($location['name'] ?? ($squareSettings['locationName'] ?? ''));
         $squareSettings['currency'] = (string) ($location['currency'] ?? ($squareSettings['currency'] ?? 'USD'));

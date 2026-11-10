@@ -40,7 +40,7 @@ class SquareMiddlewareClient
         ];
     }
 
-    public function fetchAuthorizationUrl(string $callbackUrl): ?string
+    public function fetchAuthorizationUrl(string $callbackUrl, string $siteState): ?string
     {
         $middlewareUrl = MiddlewareUrl::getBaseUrl();
         if ($middlewareUrl === '') {
@@ -49,7 +49,10 @@ class SquareMiddlewareClient
 
         $response = wp_remote_get(
             $middlewareUrl . '/square/authorization/url?' . http_build_query(
-                ['callback_url' => $callbackUrl],
+                [
+                    'callback_url' => $callbackUrl,
+                    'site_state' => $siteState,
+                ],
                 '',
                 '&',
                 PHP_QUERY_RFC3986
@@ -81,7 +84,8 @@ class SquareMiddlewareClient
             return false;
         }
 
-        $host = (string) wp_parse_url($url, PHP_URL_HOST);
+        $scheme = strtolower((string) wp_parse_url($url, PHP_URL_SCHEME));
+        $host = strtolower((string) wp_parse_url($url, PHP_URL_HOST));
         $query = [];
         parse_str((string) wp_parse_url($url, PHP_URL_QUERY), $query);
         $clientId = trim((string) ($query['client_id'] ?? ''));
@@ -90,9 +94,10 @@ class SquareMiddlewareClient
             return false;
         }
 
-        return $host !== '' && (
-            str_contains($host, 'squareup.com')
-            || str_contains($host, 'squareupsandbox.com')
+        return $scheme === 'https' && in_array(
+            $host,
+            ['connect.squareup.com', 'connect.squareupsandbox.com'],
+            true
         );
     }
 

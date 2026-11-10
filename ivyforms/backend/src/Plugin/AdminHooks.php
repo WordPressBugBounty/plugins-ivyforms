@@ -9,6 +9,7 @@
 
 namespace IvyForms\Plugin;
 
+use IvyForms\Common\Features\Features;
 use IvyForms\Infrastructure\WP\MCP\McpFeatureGate;
 use IvyForms\Services\Ai\AiAvailability;
 use IvyForms\Services\Settings\SettingsService;
@@ -204,6 +205,11 @@ class AdminHooks
      */
     public function addAdminBodyClass(string $classes): string
     {
+        // Scopes the sticky SPA rules in overrides/_wordpress.scss
+        if ($this->isIvyFormsAdminPage() && Features::enabled('sticky-builder-header')) {
+            $classes .= ' ivyforms-sticky-builder-header ';
+        }
+
         if ($this->settingsService === null) {
             return $classes;
         }

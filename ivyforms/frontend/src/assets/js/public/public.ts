@@ -12,6 +12,7 @@ import { useLabelsStore } from '@/stores/labels'
 import api, { installIvyGlobals, dispatchIvyReady } from '@/composables/IvyFormAPI'
 import { registerLiteComponents } from '@/composables/registerLiteComponents'
 import { useApiClient } from '@/composables/useApiClient'
+import { registerHiddenFieldValueInit } from '@/composables/useHiddenFieldValue'
 import * as LiteTypes from '@/types/index'
 
 // Check if we're in an editor preview context (Gutenberg or Elementor)
@@ -50,6 +51,7 @@ const isEditorContext =
   w.IvyForms.hooks = api.hooks
   w.IvyForms.fields = api.fields
   w.IvyForms.useApiClient = useApiClient
+  registerHiddenFieldValueInit()
 })()
 
 /**
@@ -394,8 +396,10 @@ if (typeof window !== 'undefined' && typeof MutationObserver !== 'undefined' && 
     }
   })
 
-  // Observe the entire document for changes
-  observer.observe(document.body, {
+  // Observe the entire document for changes. Not document.body: in the block editor canvas iframe this
+  // script runs from <head> before <body> exists, and observe(null) throws, so no form would mount after
+  // the first render (e.g. when a different form is selected in the block).
+  observer.observe(document.documentElement, {
     childList: true,
     subtree: true,
   })

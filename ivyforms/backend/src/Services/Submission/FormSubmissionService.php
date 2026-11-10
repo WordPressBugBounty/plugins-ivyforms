@@ -23,8 +23,10 @@ use IvyForms\Services\Field\FieldDuplicateValidationService;
 use IvyForms\Services\Field\FieldService;
 use IvyForms\Services\Form\FormService;
 use IvyForms\Services\Mailer\MailerService;
+use IvyForms\Services\Multilingual\SubmissionLanguageResolver;
 use IvyForms\Services\Notification\NotificationService;
 use IvyForms\Services\Payment\FormSubmissionPaymentService;
+use IvyForms\Services\Payment\PaymentChargeHookDispatcher;
 use IvyForms\Services\Payment\MoneyMinorUnits;
 use IvyForms\Services\Placeholder\PlaceholderService;
 use IvyForms\Services\Security\SecurityService;
@@ -46,7 +48,12 @@ class FormSubmissionService
     private MailerService $mailerService;
     private ConfirmationService $confirmationService;
     private FormSubmissionPaymentService $formSubmissionPaymentService;
+    private SubmissionLanguageResolver $submissionLanguageResolver;
+    private PaymentChargeHookDispatcher $paymentChargeHookDispatcher;
 
+    /**
+     * @SuppressWarnings(PHPMD.ExcessiveParameterList)
+     */
     public function __construct(
         SubmissionUploadService $submissionUploadService,
         FormService $formService,
@@ -57,7 +64,8 @@ class FormSubmissionService
         NotificationService $notificationService,
         MailerService $mailerService,
         ConfirmationService $confirmationService,
-        FormSubmissionPaymentService $formSubmissionPaymentService
+        FormSubmissionPaymentService $formSubmissionPaymentService,
+        SubmissionLanguageResolver $submissionLanguageResolver
     ) {
         $this->submissionUploadService = $submissionUploadService;
         $this->formService = $formService;
@@ -69,6 +77,8 @@ class FormSubmissionService
         $this->mailerService = $mailerService;
         $this->confirmationService = $confirmationService;
         $this->formSubmissionPaymentService = $formSubmissionPaymentService;
+        $this->submissionLanguageResolver = $submissionLanguageResolver;
+        $this->paymentChargeHookDispatcher = new PaymentChargeHookDispatcher();
     }
 
     /**
@@ -106,6 +116,8 @@ class FormSubmissionService
             $this->formSubmissionPaymentService->findPaymentMethodField($context['formFields'])
         );
 
+        $this->paymentChargeHookDispatcher->dispatchFailureIfNeeded($context, $paymentOutcome);
+
         $earlyPaymentResult = $this->buildEarlyPaymentResult($paymentOutcome);
         if ($earlyPaymentResult !== null) {
             return $earlyPaymentResult;
@@ -119,6 +131,8 @@ class FormSubmissionService
             $paymentOutcome
         );
         if (isset($entry['payment_error'])) {
+            $this->paymentChargeHookDispatcher->dispatchAbandonedCharge($context, $paymentOutcome);
+
             return $entry;
         }
 
@@ -128,6 +142,8 @@ class FormSubmissionService
             $paymentOutcome
         );
         if ($paymentPersistenceResult !== null) {
+            $this->paymentChargeHookDispatcher->dispatchAbandonedCharge($context, $paymentOutcome);
+
             return $paymentPersistenceResult;
         }
 
@@ -145,6 +161,11 @@ class FormSubmissionService
             );
         }
         $entryId = $entry['id'] ?? null;
+        $this->paymentChargeHookDispatcher->dispatchSuccessIfNeeded(
+            (int) ($entryId ?? 0),
+            $context,
+            $paymentOutcome
+        );
         $placeholderData = $this->buildPlaceholderData($context['formFields'], $context['submissionData'], $entryId);
         $notificationsResult = $this->dispatchNotifications($context, $placeholderData);
         $confirmationPayload = $this->confirmationService->sanitizeProcessedPayload(
@@ -154,7 +175,8 @@ class FormSubmissionService
                 $context['formFields'],
                 $placeholderData['fieldData'],
                 $placeholderData['generalData'],
-                $context['fieldLabels']
+                $context['fieldLabels'],
+                $context['language']
             )
         );
 
@@ -198,7 +220,8 @@ class FormSubmissionService
      *     formFields: array<int, mixed>,
      *     submissionData: array<string, mixed>,
      *     params: array<string, mixed>,
-     *     fieldLabels: array<string, string>
+     *     fieldLabels: array<string, string>,
+     *     language: string|null
      * }
      *
      * @throws InvalidArgumentException|NotFoundException|ForbiddenException|ValidationException
@@ -227,10 +250,11 @@ class FormSubmissionService
         }
 
         $form = $this->formService->getFormById($formId);
-        $formFields = $this->fieldService->getAllFields($form->getId());
+        $formFields = $this->fieldService->getAllFields($form->getId()) ?? [];
         $this->fieldService->validateFieldsType($formFields);
 
-        $fieldLabels = PlaceholderService::buildFieldLabels($formFields);
+        $language = $this->submissionLanguageResolver->resolveFromParams($params);
+        $fieldLabels = $this->submissionLanguageResolver->translateFieldLabels($formId, $formFields, $language);
         $this->securityService->validateFormSubmission($params, $formFields);
 
         $params = $this->mergeUploadedFilesIntoValues($params, $uploadedFiles, $formFields);
@@ -241,6 +265,39 @@ class FormSubmissionService
         }
         $submissionData = Sanitizer::sanitizeFormSubmissionData($params, $formFields);
 
+        /**
+         * Allow add-ons to mutate sanitized submission values before validation
+         * (e.g. Smart Logic "Set field value").
+         *
+         * @since 1.4.0
+         *
+         * Arguments:
+         * - array $submissionData Field id => value
+         * - array $formFields Form field entities
+         * - int $formId Form id
+         *
+         * Example usage:
+         * add_filter('ivyforms/form/filter_submission_data', function ($submissionData, $formFields, $formId) {
+         *     return $submissionData;
+         * }, 10, 3);
+         *
+         * @param array<string, mixed> $submissionData
+         * @param array<int, mixed> $formFields
+         * @param int $formId
+         * @return array<string, mixed>
+         */
+        $sanitizedSubmissionData = $submissionData;
+        $filteredSubmissionData = apply_filters(
+            'ivyforms/form/filter_submission_data',
+            $sanitizedSubmissionData,
+            $formFields,
+            $formId
+        );
+
+        $submissionData = is_array($filteredSubmissionData)
+            ? $filteredSubmissionData
+            : $sanitizedSubmissionData;
+
         do_action('ivyforms/form/validate_submission', $submissionData, $formFields);
 
         return [
@@ -250,6 +307,7 @@ class FormSubmissionService
             'submissionData' => $submissionData,
             'params' => $params,
             'fieldLabels' => $fieldLabels,
+            'language' => $language,
         ];
     }
 
@@ -260,7 +318,8 @@ class FormSubmissionService
      *     formFields: array<int, mixed>,
      *     submissionData: array<string, mixed>,
      *     params: array<string, mixed>,
-     *     fieldLabels: array<string, string>
+     *     fieldLabels: array<string, string>,
+     *     language: string|null
      * } $context
      *
      * @return array<string, mixed>|null
@@ -334,7 +393,8 @@ class FormSubmissionService
      *     formFields: array<int, mixed>,
      *     submissionData: array<string, mixed>,
      *     params: array<string, mixed>,
-     *     fieldLabels: array<string, string>
+     *     fieldLabels: array<string, string>,
+     *     language: string|null
      * } $context
      * @param array{fieldData: array<string, mixed>, generalData: array<string, mixed>} $placeholderData
      *
@@ -349,7 +409,8 @@ class FormSubmissionService
             $placeholderData['fieldData'],
             $placeholderData['generalData'],
             $this->mailerService,
-            $context['fieldLabels']
+            $context['fieldLabels'],
+            $context['language']
         );
     }
 

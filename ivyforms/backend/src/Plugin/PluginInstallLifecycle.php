@@ -18,6 +18,7 @@ use IvyForms\Services\InstallActions\ActivationCapabilitiesHook;
 use IvyForms\Services\InstallActions\ActivationSettingsHook;
 use IvyForms\Services\InstallActions\DeleteDatabaseHook;
 use IvyForms\Services\InstallActions\DeletionMultisite;
+use IvyForms\Services\InstallActions\Migrations\EnsureSlackFeedsTable;
 use IvyForms\Services\Permissions\AccessRulesCapabilityBootstrap;
 use IvyForms\Services\Settings\SettingsService;
 
@@ -42,7 +43,8 @@ class PluginInstallLifecycle
     }
 
     /**
-     * Ensures IvyForms capabilities exist on the Administrator role after upgrades.
+     * Ensures IvyForms capabilities exist on the Administrator role after upgrades,
+     * and runs one-time schema upgrades that cannot wait for a reactivation.
      */
     public static function maybeEnsureAdministratorCapabilities(): void
     {
@@ -51,6 +53,7 @@ class PluginInstallLifecycle
         }
         ActivationCapabilitiesHook::ensureAdministratorCapsIfMissing();
         AccessRulesCapabilityBootstrap::maybeRunOnce();
+        EnsureSlackFeedsTable::maybeRunOnce();
     }
 
     /**

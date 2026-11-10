@@ -354,6 +354,45 @@ class BackendStrings
             'first_save_form_for_export'         => __('Please save the form before exporting', 'ivyforms'),
             'form_builder_redo'                  => __('Redo', 'ivyforms'),
             'form_builder_undo'                  => __('Undo', 'ivyforms'),
+            'field'                              => __('Field', 'ivyforms'),
+            'history'                            => __('History', 'ivyforms'),
+            'history_initial_form'               => __('Initial state', 'ivyforms'),
+            /* translators: {field} is the field label, e.g. "Added Email". */
+            'history_added_field'                => __('Added {field}', 'ivyforms'),
+            /* translators: {field} is the field label. */
+            'history_deleted_field'              => __('Deleted {field}', 'ivyforms'),
+            /* translators: {field} is the field label. */
+            'history_duplicated_field'           => __('Duplicated {field}', 'ivyforms'),
+            /* translators: {field} is the field label. */
+            'history_edited_field'               => __('Edited {field}', 'ivyforms'),
+            'history_moved_field'                => __('Moved field', 'ivyforms'),
+            'history_moved_row'                  => __('Moved row', 'ivyforms'),
+            'history_resized_field'              => __('Resized field', 'ivyforms'),
+            'history_added_page'                 => __('Added page', 'ivyforms'),
+            'history_deleted_page'               => __('Deleted page', 'ivyforms'),
+            'history_duplicated_page'            => __('Duplicated page', 'ivyforms'),
+            'history_edited_page'                => __('Edited page', 'ivyforms'),
+            'history_renamed_page'               => __('Renamed page', 'ivyforms'),
+            'history_reordered_pages'            => __('Reordered pages', 'ivyforms'),
+            'history_duplicated_row'             => __('Duplicated row', 'ivyforms'),
+            'history_deleted_row'                => __('Deleted row', 'ivyforms'),
+            'history_edited_submit_button'       => __('Edited submit button', 'ivyforms'),
+            'history_edited_styles'              => __('Edited styles', 'ivyforms'),
+            'history_edited_progress'            => __('Edited progress indicator', 'ivyforms'),
+            'history_edited_page_nav'            => __('Edited page navigation', 'ivyforms'),
+            'history_reset_styles'               => __('Reset styles', 'ivyforms'),
+            'history_change'                     => __('Form updated', 'ivyforms'),
+            'history_restored'                   => __('Restored version', 'ivyforms'),
+            'history_empty'                      => __('No history yet. Your changes will appear here.', 'ivyforms'),
+            'history_current_version'            => __('Current version', 'ivyforms'),
+            'history_search_placeholder'         => __('Search history', 'ivyforms'),
+            'history_no_results'                 => __('No matching changes', 'ivyforms'),
+            'history_today'                      => __('Today', 'ivyforms'),
+            'history_yesterday'                  => __('Yesterday', 'ivyforms'),
+            'history_you'                        => __('You', 'ivyforms'),
+            'history_restore_confirm_title'      => __('Restore this version?', 'ivyforms'),
+            'history_restore_confirm_text'       => __('The form will be reverted to this version. A new history entry is created, so your newer changes are not lost.', 'ivyforms'),
+            'history_restore_success'            => __('Form restored to the selected version', 'ivyforms'),
             'general'                            => __('General', 'ivyforms'),
             'layout'                             => __('Layout', 'ivyforms'),
             'section'                            => __('Section', 'ivyforms'),
@@ -365,6 +404,8 @@ class BackendStrings
             'hide_confirmation_label'            => __('Hide confirmation label', 'ivyforms'),
             'hide_email_confirmation_label'      => __('Hide email confirmation label', 'ivyforms'),
             'hide_label'                         => __('Hide label', 'ivyforms'),
+            'hidden'                             => __('Hidden', 'ivyforms'),
+            'hidden_field_empty_value'           => __('No value set', 'ivyforms'),
             'hours'                              => __('Hours', 'ivyforms'),
             'html'                               => __('HTML', 'ivyforms'),
             'html_content_hint'                  => __('Enter your HTML content. This will be displayed to users exactly as entered.', 'ivyforms'),
@@ -415,6 +456,7 @@ class BackendStrings
             'enable_date_range'                  => __('Enable date range', 'ivyforms'),
             'enable_seconds'                     => __('Enable seconds', 'ivyforms'),
             'exclude_weekdays'                   => __('Exclude weekdays', 'ivyforms'),
+            'enable_calculated_field'            => __('Enable Calculated Field', 'ivyforms'),
             'exclude_weekends'                   => __('Exclude weekends', 'ivyforms'),
             'future_dates'                       => __('Future dates', 'ivyforms'),
             'on_monday'                          => __('On Monday', 'ivyforms'),
@@ -671,6 +713,21 @@ class BackendStrings
             'option_hover_color'                    => __('Option hover color', 'ivyforms'),
             'selection_text_color'                  => __('Selection text color', 'ivyforms'),
             'selection_background_color'            => __('Selection background color', 'ivyforms'),
+            'block_form_style'                      => __('Form style', 'ivyforms'),
+            'block_loading_forms'                   => __('Loading forms…', 'ivyforms'),
+            'block_forms_load_failed'               => __('Could not load forms. Please reload the editor.', 'ivyforms'),
+            'block_style_inherited_hint'            => __('This block uses the form styles. Change a control below to override it for this block only.', 'ivyforms'),
+            'block_style_overridden_properties'     => __('Overridden for this block', 'ivyforms'),
+            'block_style_reset_property'            => __('Reset to form default', 'ivyforms'),
+            'block_style_reset_all'                 => __('Reset all to form defaults', 'ivyforms'),
+            'block_style_unsupported_form'          => __(
+                'This form type manages its own styles, so per-block overrides are not available. Edit the form styles in the form builder instead.',
+                'ivyforms'
+            ),
+            'block_style_disabled_form'             => __(
+                'Styles are turned off for this form, so per-block overrides would have no effect. Turn styles on in the form builder first.',
+                'ivyforms'
+            ),
         ];
     }
 
@@ -981,6 +1038,9 @@ class BackendStrings
             'ameliabooking_label'               => __('Amelia Booking', 'ivyforms'),
             'ameliabooking_description'         => __('Connect your forms to Amelia Booking and manage your bookings effortlessly.', 'ivyforms'),
             'ameliabooking_installed_successfully' => __('Amelia Booking plugin installed successfully!', 'ivyforms'),
+            'brevo'                             => __('Brevo', 'ivyforms'),
+            'brevo_label'                       => __('Brevo', 'ivyforms'),
+            'brevo_description'                 => __('Brevo is an all-in-one email marketing and SMS platform. Save time while growing your business with marketing automation. Use IvyForms to collect customer information and automatically add it to your Brevo list.', 'ivyforms'),
             'create_tables'                     => __('Create tables', 'ivyforms'),
             'divi_label'                        => __('Divi', 'ivyforms'),
             'divi_description'                  => __('Embed your forms in Divi layouts and keep the builder experience intact.', 'ivyforms'),
@@ -998,6 +1058,8 @@ class BackendStrings
             'mailchimp_label'                   => __('Mailchimp', 'ivyforms'),
             'mailchimp_description'             => __('Connect your forms to Mailchimp audiences and grow your email list', 'ivyforms'),
             'mailchimp_integration_description' => __('Connect your forms to Mailchimp and grow your email list effortlessly.', 'ivyforms'),
+            'mailerlite'                        => __('MailerLite', 'ivyforms'),
+            'mailerlite_description'            => __('Use Ivy Form to collect customer information and automatically add it to your MailerLite list.', 'ivyforms'),
             'pro'                               => __('Pro', 'ivyforms'),
             'public_api_integration_label'      => __('API', 'ivyforms'),
             'public_api_integration_description' => __(
@@ -1079,6 +1141,21 @@ class BackendStrings
             'stripe_description'                => __('Accept card payments on your forms with Stripe', 'ivyforms'),
             'paypal_label'                      => __('PayPal', 'ivyforms'),
             'paypal_description'                => __('Accept PayPal Checkout payments on your forms', 'ivyforms'),
+            'slack'                             => __('Slack', 'ivyforms'),
+            'slack_label'                       => __('Slack', 'ivyforms'),
+            'slack_description'                 => __('Connect your forms with Slack to receive instant notifications for new submissions.', 'ivyforms'),
+            'slack_integration_settings'        => __('Slack', 'ivyforms'),
+            'slack_connect_account'             => __('Connect Account', 'ivyforms'),
+            'slack_disconnect_account'          => __('Disconnect Account', 'ivyforms'),
+            'slack_select_account'              => __('Select Slack account', 'ivyforms'),
+            'slack_select_channel'              => __('Select Slack channel', 'ivyforms'),
+            'slack_customize_message_title'     => __('Customize message title', 'ivyforms'),
+            'slack_add_form_fields'             => __('Add form fields to message', 'ivyforms'),
+            'slack_add_new_feed'                => __('Add new', 'ivyforms'),
+            'slack_connect_failed'              => __('Failed to connect Slack workspace.', 'ivyforms'),
+            'slack_connected_success'           => __('Slack workspace connected successfully.', 'ivyforms'),
+            'slack_disconnected_success'        => __('Slack workspace disconnected.', 'ivyforms'),
+            'slack_disconnected_remotely'       => __('Slack connection was revoked. Please reconnect your workspace.', 'ivyforms'),
             ];
     }
 
@@ -1098,6 +1175,7 @@ class BackendStrings
             'disconnect_square'                 => __('Disconnect Square', 'ivyforms'),
             'square_connected'                  => __('Square connected', 'ivyforms'),
             'square_disconnected'               => __('Square disconnected', 'ivyforms'),
+            'square_disconnect_failed'          => __('Square could not be disconnected. Please try again.', 'ivyforms'),
             'square_not_connected'              => __('Square is not connected. Connect Square in Settings → Payment.', 'ivyforms'),
             'square_connect_description'        => __('Connect your Square account below to accept card payments on your forms.', 'ivyforms'),
             'square_auth_url_failed'            => __('Could not start Square authorization.', 'ivyforms'),
@@ -1171,6 +1249,7 @@ class BackendStrings
             'customer'                          => __('Customer', 'ivyforms'),
             'source'                            => __('Source', 'ivyforms'),
             'coupons'                           => __('Coupons', 'ivyforms'),
+            'coupon'                            => __('Coupon', 'ivyforms'),
             'payment_methods'                   => __('Payment Methods', 'ivyforms'),
             'payment_methods_tooltip'           => __(
                 'Select which payment providers are available on this field. Only connected providers can be used.',
@@ -1189,6 +1268,60 @@ class BackendStrings
             'empty_state_filters_payments_title' => __('No payments match your filters', 'ivyforms'),
             'empty_state_filters_payments_subtitle' => __(
                 'Try adjusting your search, date range, or form filter.',
+                'ivyforms'
+            ),
+        ];
+    }
+
+    /**
+     * Returns Slack backend exception strings (UI labels live in integrations strings).
+     *
+     * @return mixed[]
+     */
+    public static function getSlackStrings(): array
+    {
+        return [
+            'slack'                         => __('Slack', 'ivyforms'),
+            'slack_description'             => __('Connect your forms with Slack to receive instant notifications for new submissions.', 'ivyforms'),
+            'slack_integration_settings'    => __('Slack', 'ivyforms'),
+            'slack_connect_account'         => __('Connect Account', 'ivyforms'),
+            'slack_disconnect_account'      => __('Disconnect Account', 'ivyforms'),
+            'slack_feed_recipients'         => __('Recipients', 'ivyforms'),
+            'slack_feed_name'               => __('Integration name', 'ivyforms'),
+            'slack_feed_name_placeholder'   => __('Enter integration name', 'ivyforms'),
+            'slack_feed_name_required'      => __('Enter an integration name', 'ivyforms'),
+            'slack_unnamed_feed'            => __('Unnamed integration', 'ivyforms'),
+            'slack_empty_feeds_title'       => __('We didn\'t find any Slack feeds', 'ivyforms'),
+            'slack_empty_feeds_subtitle'    => __('Once you add a Slack feed it will appear here', 'ivyforms'),
+            'slack_channel_required'        => __('Select at least one channel', 'ivyforms'),
+            'slack_user_required'           => __('Select at least one user', 'ivyforms'),
+            'slack_choose_action'           => __('Choose an action to perform', 'ivyforms'),
+            'slack_action_channel_message'  => __('Send a channel message', 'ivyforms'),
+            'slack_action_direct_message'   => __('Send a direct message', 'ivyforms'),
+            'slack_select_channel'          => __('Select Slack channel', 'ivyforms'),
+            'slack_select_channels'         => __('Select Slack channels', 'ivyforms'),
+            'slack_select_user'             => __('Select user', 'ivyforms'),
+            'slack_select_users'            => __('Select users', 'ivyforms'),
+            'slack_select_channel_hint'     => __('Private channels appear after you invite the IvyForms bot to them in Slack.', 'ivyforms'),
+            'slack_customize_message_title' => __('Customize message title', 'ivyforms'),
+            'slack_add_form_fields'         => __('Add form fields to message', 'ivyforms'),
+            'slack_add_new_feed'            => __('Add new', 'ivyforms'),
+            'slack_connect_failed'          => __('Failed to connect Slack workspace.', 'ivyforms'),
+            'slack_connected_success'       => __('Slack workspace connected successfully.', 'ivyforms'),
+            'slack_disconnected_success'    => __('Slack workspace disconnected.', 'ivyforms'),
+            'slack_disconnected_remotely'   => __('Slack connection was revoked. Please reconnect your workspace.', 'ivyforms'),
+            'slack_feed_not_found'          => __('Slack feed not found.', 'ivyforms'),
+            'slack_feed_limit_reached'      => __('Slack feed limit reached for this form.', 'ivyforms'),
+            'slack_channel_limit_reached'   => __('Slack channel limit reached for this feed.', 'ivyforms'),
+            'slack_multi_pro_required'      => __('Multiple Slack feeds and channels require an IvyForms Pro Essentials license or higher.', 'ivyforms'),
+            'slack_not_connected'           => __('Slack is not connected.', 'ivyforms'),
+            'slack_service_unavailable'     => __('Slack integration service is unavailable.', 'ivyforms'),
+            /* translators: %s: form name */
+            'slack_new_submission'          => __('New submission: %s', 'ivyforms'),
+            // Shown in a Slack message instead of a signature image, which stays on the site.
+            'slack_signature_signed'        => __('Signed', 'ivyforms'),
+            'slack_feeds_schema_outdated'   => __(
+                'The Slack integration could not be saved because its database update has not finished. Try again later.',
                 'ivyforms'
             ),
         ];
@@ -1453,6 +1586,15 @@ class BackendStrings
             'previous'                     => __('Previous', 'ivyforms'),
             'print'                        => __('Print', 'ivyforms'),
             'published'                    => __('Published', 'ivyforms'),
+            'query_parameter'              => __('URL parameter', 'ivyforms'),
+            'query_parameter_name'         => __('Parameter name', 'ivyforms'),
+            'query_parameter_name_placeholder' => __('e.g. utm_source', 'ivyforms'),
+            'query_parameter_insert'       => __('Insert parameter', 'ivyforms'),
+            'query_var_utm_source'         => __('UTM source', 'ivyforms'),
+            'query_var_utm_medium'         => __('UTM medium', 'ivyforms'),
+            'query_var_utm_campaign'       => __('UTM campaign', 'ivyforms'),
+            'query_var_utm_content'        => __('UTM content', 'ivyforms'),
+            'query_var_utm_term'           => __('UTM term', 'ivyforms'),
             'randomize_order_options'      => __('Randomize the order of options each time.', 'ivyforms'),
             'referer_url'                  => __('Referer URL', 'ivyforms'),
             'remove_star'                  => __('Remove star', 'ivyforms'),
@@ -1690,6 +1832,7 @@ class BackendStrings
             'turnstile_response_required'   => __('Turnstile response is required', 'ivyforms'),
             'turnstile_verification_failed' => __('Turnstile verification failed. Please try again.', 'ivyforms'),
             'unable_find_by_id'             => __('Unable to find by id in ', 'ivyforms'),
+            'unable_find_by_form_id'        => __('Unable to find by form id in ', 'ivyforms'),
             'unable_get_entry_fields'       => __('Unable to fetch entry fields in ', 'ivyforms'),
             'unable_get_form_names'         => __('Unable to fetch form names for entries in ', 'ivyforms'),
             'unable_search_entries'         => __('Unable to search entries in ', 'ivyforms'),
@@ -3987,6 +4130,32 @@ class BackendStrings
             'page_label_required'              => __('A page label is required.', 'ivyforms'),
             'form_page_added_successfully'     => __('Form page added successfully.', 'ivyforms'),
             'failed_update_multipage_form'     => __('Failed to update multipage form.', 'ivyforms'),
+        ];
+    }
+
+    /**
+     * Strings for the What's New admin page.
+     *
+     * @return mixed[]
+     */
+    public static function getWhatsNewStrings(): array
+    {
+        return [
+            'whats_new'                    => __('What\'s New', 'ivyforms'),
+            'all'                          => __('All', 'ivyforms'),
+            'blogs'                        => __('Blogs', 'ivyforms'),
+            'tutorials'                    => __('Tutorials', 'ivyforms'),
+            'updates'                      => __('Updates', 'ivyforms'),
+            'search_news'                  => __('Search news', 'ivyforms'),
+            'watch_on_youtube'             => __('Watch on YouTube', 'ivyforms'),
+            'whats_new_banner_title'       => __('More features. Zero limits.', 'ivyforms'),
+            'whats_new_empty_title'        => __('Nothing to show yet', 'ivyforms'),
+            'whats_new_empty_subtitle'     => __('New posts will appear here automatically when they are published.', 'ivyforms'),
+            'whats_new_search_empty_title'    => __('No matching posts', 'ivyforms'),
+            'whats_new_search_empty_subtitle' => __('Try a different search or another tab.', 'ivyforms'),
+            'failed_to_load_whats_new'     => __('Failed to load What\'s New posts.', 'ivyforms'),
+            'invalid_category'             => __('Invalid What\'s New category.', 'ivyforms'),
+            'posts_retrieved'              => __('What\'s New posts retrieved successfully.', 'ivyforms'),
         ];
     }
 }

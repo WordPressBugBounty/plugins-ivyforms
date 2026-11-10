@@ -186,10 +186,7 @@ class MailerService
 
         if (!empty($matches[1])) {
             foreach ($matches[1] as $key => $fieldName) {
-                $fieldValue = $formData[$fieldName] ?? '';
-                if (is_array($fieldValue)) {
-                    $fieldValue = implode(', ', $fieldValue);
-                }
+                $fieldValue = $this->stringifyMailValue($formData[$fieldName] ?? '');
 
                 $content = str_replace($matches[0][$key], $fieldValue, $content);
             }
@@ -220,10 +217,7 @@ class MailerService
                 continue;
             }
 
-            // Format array values
-            if (is_array($fieldValue)) {
-                $fieldValue = implode(', ', $fieldValue);
-            }
+            $fieldValue = $this->stringifyMailValue($fieldValue);
 
             // Format label by converting snake_case or camelCase to Title Case
             $label = ucwords(str_replace(['_', '-'], ' ', $fieldName));
@@ -241,6 +235,34 @@ class MailerService
         $html .= '</table>';
 
         return $html;
+    }
+
+    /**
+     * Flatten nested submission values so mail placeholders never hit array-to-string warnings.
+     *
+     * @param mixed $value
+     */
+    private function stringifyMailValue($value): string
+    {
+        if (is_array($value)) {
+            $parts = [];
+            foreach ($value as $item) {
+                $part = $this->stringifyMailValue($item);
+                if ($part !== '') {
+                    $parts[] = $part;
+                }
+            }
+
+            return implode(', ', $parts);
+        }
+
+        if (is_object($value)) {
+            $encoded = wp_json_encode($value);
+
+            return is_string($encoded) ? $encoded : '';
+        }
+
+        return (string) $value;
     }
 
     /**

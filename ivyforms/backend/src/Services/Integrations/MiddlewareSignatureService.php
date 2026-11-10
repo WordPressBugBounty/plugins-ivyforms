@@ -32,24 +32,92 @@ class MiddlewareSignatureService
     PEM;
 
     /**
+     * Bound to the callback URL and one-time state this site sent when it started the connect flow,
+     * so a delivery signed for one site does not verify on another. Must match ivyforms-middleware
+     * SquareService::buildTokenDeliveryStringToSign byte for byte.
+     *
+     * @param array<string, mixed> $params Square token delivery POST body from middleware.
+     */
+    public function buildTokenDeliverySignatureString(array $params, string $callbackUrl, string $siteState): string
+    {
+        return '/square/authorization/token/v2?' . http_build_query(
+            [
+                'callback_url' => $callbackUrl,
+                'site_state' => $siteState,
+                'issued_at' => (string) ($params['issued_at'] ?? ''),
+                'access_token' => (string) ($params['access_token'] ?? ''),
+                'expires_at' => (string) ($params['expires_at'] ?? ''),
+                'refresh_token' => (string) ($params['refresh_token'] ?? ''),
+                'merchant_id' => (string) ($params['merchant_id'] ?? ''),
+            ],
+            '',
+            '&',
+            PHP_QUERY_RFC3986
+        );
+    }
+
+    /**
+     * Max allowed age (and clock skew) of a signed token delivery, in seconds.
+     */
+    private const TOKEN_DELIVERY_TTL = 300;
+
+    /**
      * @param array<string, mixed> $params Token delivery POST body from middleware.
      */
-    public function buildTokenDeliverySignatureString(array $params): string
+    public function buildSlackTokenDeliverySignatureString(array $params): string
     {
-        return '/square/authorization/token&access_token=' . (string) ($params['access_token'] ?? '')
-            . '&expires_at=' . (string) ($params['expires_at'] ?? '')
-            . '&refresh_token=' . (string) ($params['refresh_token'] ?? '')
-            . '&merchant_id=' . (string) ($params['merchant_id'] ?? '');
+        $canonical = [
+            'path'         => '/slack/authorization/token',
+            'access_token' => (string) ($params['access_token'] ?? ''),
+            'team_id'      => (string) ($params['team_id'] ?? ''),
+            'team_name'    => (string) ($params['team_name'] ?? ''),
+            'bot_user_id'  => (string) ($params['bot_user_id'] ?? ''),
+            'callback_url' => (string) ($params['callback_url'] ?? ''),
+            'state'        => (string) ($params['state'] ?? ''),
+            'issued_at'    => (string) ($params['issued_at'] ?? ''),
+        ];
+
+        // Must match middleware SlackService::buildTokenDeliverySignatureString exactly (do not use
+        // wp_json_encode — older WP builds may still escape slashes and break RSA verification).
+        $encoded = json_encode($canonical, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+
+        return is_string($encoded) ? $encoded : '';
+    }
+
+    /**
+     * The signature binds the payload to this site's callback URL and to a
+     * timestamp, so a payload signed for another site (or captured earlier)
+     * cannot be replayed against this endpoint.
+     *
+     * @param array<string, mixed> $params
+     */
+    public function verifyTokenDeliverySignature(array $params, string $callbackUrl, string $siteState): bool
+    {
+        $signature = isset($params['signature']) ? (string) $params['signature'] : '';
+
+        return $this->verifySignature(
+            $this->buildTokenDeliverySignatureString($params, $callbackUrl, $siteState),
+            $signature
+        );
     }
 
     /**
      * @param array<string, mixed> $params
      */
-    public function verifyTokenDeliverySignature(array $params): bool
+    public function verifySlackTokenDeliverySignature(array $params): bool
     {
+        $issuedAt = $params['issued_at'] ?? null;
+        if (!is_numeric($issuedAt)) {
+            return false;
+        }
+
+        if (abs(time() - (int) $issuedAt) > self::TOKEN_DELIVERY_TTL) {
+            return false;
+        }
+
         $signature = isset($params['signature']) ? (string) $params['signature'] : '';
 
-        return $this->verifySignature($this->buildTokenDeliverySignatureString($params), $signature);
+        return $this->verifySignature($this->buildSlackTokenDeliverySignatureString($params), $signature);
     }
 
     /**

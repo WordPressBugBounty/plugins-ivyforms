@@ -19,6 +19,8 @@ import { registerLiteComponents } from '@/composables/registerLiteComponents'
 import { registerLiteFieldOptions } from '@/views/admin/form-builder/form-builder-page/form-builder/panel/tabs/field-options/registerLiteFieldOptions'
 import { registerSquareIntegration } from '@/integrations/registerSquare'
 import { registerLiteStyleSectionPromos } from '@/views/admin/form-builder/form-builder-page/form-builder/panel/tabs/style-controls/registerLiteStyleSectionPromos'
+import { registerSlackIntegration } from '@/integrations/registerSlack'
+import { isSlackFeatureEnabled } from '@/composables/useSlackFeature'
 import * as LiteTypes from '@/types/index'
 import type { IvyProFeatures } from '@/types/global'
 import { useWcagColors } from '@/composables/useWcagColors'
@@ -181,6 +183,12 @@ app.config.globalProperties.$labels = useLabels()
 
   // Expose router for Pro plugins to add routes dynamically
   w.IvyForms._router = router
+
+  if (isSlackFeatureEnabled()) {
+    registerSlackIntegration((name, component) => {
+      componentsRegistry(name, component)
+    })
+  }
 
   // Initialize pro features bridge if not already provided by Pro plugin
   if (!w.IvyForms.pro) {

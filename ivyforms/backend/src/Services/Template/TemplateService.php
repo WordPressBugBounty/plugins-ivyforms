@@ -119,6 +119,23 @@ class TemplateService
     }
 
     /**
+     * Get the catalog category for a template ID.
+     *
+     * Used to tag a created form with the template's category rather than
+     * the specific template ID (e.g. "event-registration-forms" instead of
+     * "webinar_registration_form").
+     *
+     * @param  string $templateId
+     * @return string|null
+     */
+    public function getTemplateCategory(string $templateId): ?string
+    {
+        $template = $this->getTemplateById($templateId);
+
+        return $template['category'] ?? null;
+    }
+
+    /**
      * Get template categories
      *
      * @return array<string, array<string, string>>

@@ -10,6 +10,260 @@
     const { PanelBody, SelectControl, ToggleControl, TextControl, Placeholder, ToolbarGroup, ToolbarButton } = wp.components;
     const { __ } = wp.i18n;
     const ServerSideRender = wp.serverSideRender || wp.components.ServerSideRender;
+    const { createElement, useEffect, useMemo, useRef, useState } = wp.element;
+
+    // The Vue style panel bundle is a module (deferred), so it can register itself after the first
+    // block render. Kept in sync with the event dispatched in style-panel.ts.
+    const STYLE_PANEL_READY_EVENT = 'ivyforms/gutenberg/style-panel-ready';
+
+    const getBootstrapConfig = function () {
+        return window.ivyFormsGutenberg || {};
+    };
+
+    /**
+     * Editor payload.
+     *
+     * Block styles flag off: PHP prints the form list inline, so the store starts out ready and
+     * nothing is fetched. Flag on: PHP prints only a tiny bootstrap object, so a post or site
+     * editor without IvyForms blocks pays nothing for the form list, the style panel labels or the
+     * Vue panel bundle. The first block that renders on the canvas pulls all of it in once, and
+     * every other block instance shares the result.
+     */
+    const inlineForms = getBootstrapConfig().forms;
+    const editorDataStore = {
+        status: Array.isArray(inlineForms) ? 'ready' : 'idle', // 'idle' | 'loading' | 'ready' | 'error'
+        forms: Array.isArray(inlineForms) ? inlineForms : [],
+        listeners: []
+    };
+
+    const notifyEditorDataListeners = function () {
+        editorDataStore.listeners.slice().forEach(function (listener) {
+            listener();
+        });
+    };
+
+    /**
+     * Injects the style panel stylesheet, which PHP no longer enqueues.
+     */
+    const injectStylePanelStyle = function (href) {
+        if (!href || document.querySelector('link[data-ivyforms-style-panel]')) {
+            return;
+        }
+
+        const link = document.createElement('link');
+        link.rel = 'stylesheet';
+        link.href = href;
+        link.setAttribute('data-ivyforms-style-panel', '');
+        document.head.appendChild(link);
+    };
+
+    /**
+     * Injects the style panel bundle. It is an ES module, so it needs `type="module"` — the same
+     * attribute PHP used to add for the enqueued handle. The bridge itself is picked up through
+     * STYLE_PANEL_READY_EVENT, so nothing here depends on the load event.
+     */
+    const injectStylePanelScript = function (src) {
+        if (!src || window.IvyFormsGutenbergStylePanel) {
+            return;
+        }
+
+        if (document.querySelector('script[data-ivyforms-style-panel]')) {
+            return;
+        }
+
+        const script = document.createElement('script');
+        script.type = 'module';
+        script.src = src;
+        script.setAttribute('data-ivyforms-style-panel', '');
+        document.head.appendChild(script);
+    };
+
+    /**
+     * Fetches the editor payload once, then loads the style panel assets.
+     *
+     * The panel reads `wpIvyGutenbergStyleLabels` / `wpIvyGutenbergStyleUrls` when it mounts, so
+     * both globals are filled in before the bundle is injected. `wpIvyGutenbergStyleUrls` is only
+     * seeded when unset, mirroring how the panel avoids clobbering the public bundle's own URLs.
+     */
+    const loadEditorData = function () {
+        if (editorDataStore.status !== 'idle') {
+            return;
+        }
+
+        const config = getBootstrapConfig();
+        const apiFetch = wp.apiFetch;
+
+        if (!apiFetch || !config.editorDataPath) {
+            editorDataStore.status = 'error';
+            return;
+        }
+
+        editorDataStore.status = 'loading';
+
+        apiFetch({ path: config.editorDataPath }).then(function (response) {
+            const payload = (response && response.data) || {};
+
+            window.wpIvyGutenbergStyleLabels = payload.labels || {};
+            if (!window.wpIvyGutenbergStyleUrls) {
+                window.wpIvyGutenbergStyleUrls = payload.urls || {};
+            }
+
+            editorDataStore.forms = payload.forms || [];
+            editorDataStore.status = 'ready';
+            notifyEditorDataListeners();
+
+            const stylePanel = config.stylePanel || {};
+            injectStylePanelStyle(stylePanel.style);
+            injectStylePanelScript(stylePanel.script);
+        }).catch(function () {
+            editorDataStore.status = 'error';
+            notifyEditorDataListeners();
+        });
+    };
+
+    /**
+     * Subscribes a block to the deferred payload and triggers the load on first use.
+     *
+     * `enabled` is false for the inserter preview card, so browsing the inserter never pulls the
+     * payload in.
+     */
+    const useEditorData = function (enabled) {
+        const [snapshot, setSnapshot] = useState(function () {
+            return { status: editorDataStore.status, forms: editorDataStore.forms };
+        });
+
+        useEffect(function () {
+            if (!enabled) {
+                return undefined;
+            }
+
+            const listener = function () {
+                setSnapshot(function (current) {
+                    // Same payload: return the previous object so React skips the re-render.
+                    if (current.status === editorDataStore.status && current.forms === editorDataStore.forms) {
+                        return current;
+                    }
+
+                    return { status: editorDataStore.status, forms: editorDataStore.forms };
+                });
+            };
+
+            editorDataStore.listeners.push(listener);
+            loadEditorData();
+            // Pick up a payload that arrived before this block mounted.
+            listener();
+
+            return function () {
+                const index = editorDataStore.listeners.indexOf(listener);
+                if (index !== -1) {
+                    editorDataStore.listeners.splice(index, 1);
+                }
+            };
+        }, [enabled]);
+
+        return snapshot;
+    };
+
+    /**
+     * Reads a label PHP printed inline with the bootstrap data (`BackendStrings`, so they are
+     * translated like the rest of the plugin). Only present while the block styles flag is on,
+     * which is the only state that shows them.
+     */
+    const getBootstrapLabel = function (key) {
+        const labels = getBootstrapConfig().labels;
+
+        return (labels && labels[key]) || '';
+    };
+
+    /**
+     * Re-renders the block once the Vue style panel bundle has registered its bridge.
+     */
+    const useStylePanelBridge = function () {
+        const [bridge, setBridge] = useState(function () {
+            return window.IvyFormsGutenbergStylePanel || null;
+        });
+
+        useEffect(function () {
+            if (bridge) {
+                return undefined;
+            }
+
+            const onReady = function () {
+                setBridge(window.IvyFormsGutenbergStylePanel || null);
+            };
+
+            window.addEventListener(STYLE_PANEL_READY_EVENT, onReady);
+
+            return function () {
+                window.removeEventListener(STYLE_PANEL_READY_EVENT, onReady);
+            };
+        }, [bridge]);
+
+        return bridge;
+    };
+
+    /**
+     * Mounts the Vue style panel (Quick style controls) into the block inspector sidebar.
+     *
+     * The panel reports style changes twice: instantly for the editor preview, and debounced for
+     * the block attributes, so dragging a color picker never writes to the document history or
+     * triggers a ServerSideRender request.
+     */
+    const StylePanelMount = function (props) {
+        const containerRef = useRef(null);
+        const controllerRef = useRef(null);
+        const latestPropsRef = useRef(props);
+        latestPropsRef.current = props;
+        const bridge = props.bridge;
+
+        useEffect(function () {
+            if (!bridge || !containerRef.current) {
+                return undefined;
+            }
+
+            controllerRef.current = bridge.mount(containerRef.current, {
+                formId: latestPropsRef.current.formId,
+                formStyleSettings: latestPropsRef.current.formStyleSettings,
+                styleOverrides: latestPropsRef.current.styleOverrides,
+                formType: latestPropsRef.current.formType,
+                scopePrefix: latestPropsRef.current.scopePrefix,
+                teleportScopeClass: latestPropsRef.current.teleportScopeClass,
+                onPreview: function (css) {
+                    latestPropsRef.current.onPreview(css);
+                },
+                onChange: function (styleOverrides) {
+                    latestPropsRef.current.onChange(styleOverrides);
+                }
+            });
+
+            return function () {
+                if (controllerRef.current) {
+                    controllerRef.current.unmount();
+                    controllerRef.current = null;
+                }
+                // Hand styling back to the committed attributes once the block is deselected.
+                latestPropsRef.current.onPreview(null);
+            };
+        }, [bridge]);
+
+        useEffect(function () {
+            if (controllerRef.current) {
+                controllerRef.current.update({
+                    formId: props.formId,
+                    formStyleSettings: props.formStyleSettings,
+                    styleOverrides: props.styleOverrides,
+                    formType: props.formType,
+                    scopePrefix: props.scopePrefix,
+                    teleportScopeClass: props.teleportScopeClass
+                });
+            }
+        }, [props.formId, props.formStyleSettings, props.styleOverrides, props.formType, props.scopePrefix, props.teleportScopeClass]);
+
+        return createElement('div', {
+            ref: containerRef,
+            className: 'ivyforms-block-style-panel-mount'
+        });
+    };
 
 
     // Reusable IvyForms SVG icon element (used for block icon and placeholder)
@@ -100,6 +354,11 @@
                 type: 'string',
                 default: '',
             },
+            // Sparse map of the Quick style properties overridden for this block instance only.
+            styleOverrides: {
+                type: 'object',
+                default: {},
+            },
             preview: {
                 type: 'boolean',
                 default: false,
@@ -111,13 +370,78 @@
         },
 
         edit: function (props) {
-            const { attributes, setAttributes } = props;
-            const { formId, showTitle, showDescription, customCssClass, preview } = attributes;
+            const { attributes, setAttributes, clientId } = props;
+            const { formId, showTitle, showDescription, customCssClass, styleOverrides, preview } = attributes;
 
             // Use useBlockProps hook for proper block selection
             const blockProps = useBlockProps({
                 className: 'ivyforms-block-wrapper'
             });
+
+            const instanceSelector = '[data-ivyforms-instance="' + clientId + '"]';
+            // The previewed form adds this class to its popper roots (select, date and time
+            // panels render outside the wrapper), so the instance CSS can reach them.
+            const teleportScopeClass = 'ivyforms-teleport-' + clientId;
+
+            // ServerSideRender only receives the attributes that change the markup. Style is pure
+            // CSS and generated client-side, so style edits cost zero REST requests.
+            const serverRenderAttributes = useMemo(function () {
+                return {
+                    formId: formId,
+                    showTitle: showTitle,
+                    showDescription: showDescription,
+                    customCssClass: customCssClass
+                };
+            }, [formId, showTitle, showDescription, customCssClass]);
+
+            // PHP leaves `stylePanel` null while the `gutenberg-block-styles` flag is off.
+            const stylePanelEnabled = !!getBootstrapConfig().stylePanel;
+
+            // Instant preview CSS reported by the style panel; null means "use committed attributes".
+            const [livePreviewCss, setLivePreviewCss] = useState(null);
+            const stylePanelBridge = useStylePanelBridge();
+
+            // Note: Form data sync is handled by MutationObserver in GutenbergBlock.php
+            // This ensures wpIvyFormDataList is always up to date when ServerSideRender updates
+
+            // Forms arrive with the deferred editor payload, pulled in by the first block on the
+            // canvas. The inserter preview card never needs them.
+            const editorData = useEditorData(!preview);
+            const forms = editorData.forms;
+            const isLoadingForms = editorData.status === 'idle' || editorData.status === 'loading';
+            const formsLoadFailed = editorData.status === 'error';
+
+            // Helper function to find form by ID
+            const getFormById = function (id) {
+                if (!id) {
+                    return null;
+                }
+                return forms.find(function (f) {
+                    return f.value === id; });
+            };
+
+            const selectedForm = getFormById(formId);
+            const formStyleSettings = selectedForm ? selectedForm.styleSettings : null;
+            const formType = selectedForm ? selectedForm.formType : undefined;
+
+            // Instance CSS for the styles already stored in the attributes. Blocks that are not
+            // selected have no mounted panel, so they still get their overrides from here.
+            const committedInstanceCss = useMemo(function () {
+                if (!stylePanelBridge || !formId) {
+                    return '';
+                }
+
+                return stylePanelBridge.generateInstanceCss({
+                    formId: formId,
+                    formStyleSettings: formStyleSettings,
+                    styleOverrides: styleOverrides,
+                    formType: formType,
+                    scopePrefix: instanceSelector,
+                    teleportScopeClass: teleportScopeClass
+                });
+            }, [stylePanelBridge, formId, formStyleSettings, styleOverrides, formType, instanceSelector, teleportScopeClass]);
+
+            const instanceCss = livePreviewCss === null ? committedInstanceCss : livePreviewCss;
 
             // Show static preview image when in block inserter preview mode
             if (preview) {
@@ -167,60 +491,50 @@
                 );
             }
 
-            // Note: Form data sync is handled by MutationObserver in GutenbergBlock.php
-            // This ensures wpIvyFormDataList is always up to date when ServerSideRender updates
-
-            // Get forms data dynamically to ensure we have the latest data
-            const formsData = window.ivyFormsGutenberg || { forms: [], iconUrl: '' };
-
-            // Helper function to find form by ID
-            const getFormById = function (id) {
-                if (!formsData.forms || !id) {
-                    return null;
-                }
-                return formsData.forms.find(function (f) {
-                    return f.value === id; });
-            };
-
             // Prepare form options for select
             const formOptions = [
                 { value: '', label: __('Select a form', 'ivyforms') }
             ];
 
-            if (formsData.forms && formsData.forms.length > 0) {
-                formsData.forms.forEach(function (form) {
-                    formOptions.push({
-                        value: form.value,
-                        label: form.label
-                    });
+            forms.forEach(function (form) {
+                formOptions.push({
+                    value: form.value,
+                    label: form.label
                 });
-            }
+            });
 
-            // Check if no forms exist
-            const noFormsExist = !formsData.forms || formsData.forms.length === 0;
+            // Check if no forms exist — only decidable once the payload has arrived
+            const noFormsExist = !isLoadingForms && forms.length === 0;
 
             // Build the form builder URL
-            const formBuilderUrl = formId && formsData.adminUrl
-                ? formsData.adminUrl + '#/manage/' + formId
+            const adminUrl = getBootstrapConfig().adminUrl;
+            const formBuilderUrl = formId && adminUrl
+                ? adminUrl + '#/manage/' + formId
                 : '';
 
             // Handler for form selection change - syncs toggles from form settings
             const onFormChange = function (value) {
+                // Overrides belong to the form they were made against, so a different form starts
+                // from that form's styles again.
                 const newAttributes = { formId: value };
+                if (stylePanelEnabled) {
+                    newAttributes.styleOverrides = {};
+                }
 
                 // Sync showTitle and showDescription from form settings when a form is selected
                 if (value) {
-                    const selectedForm = getFormById(value);
-                    if (selectedForm) {
-                        if (typeof selectedForm.showTitle === 'boolean') {
-                            newAttributes.showTitle = selectedForm.showTitle;
+                    const changedForm = getFormById(value);
+                    if (changedForm) {
+                        if (typeof changedForm.showTitle === 'boolean') {
+                            newAttributes.showTitle = changedForm.showTitle;
                         }
-                        if (typeof selectedForm.showDescription === 'boolean') {
-                            newAttributes.showDescription = selectedForm.showDescription;
+                        if (typeof changedForm.showDescription === 'boolean') {
+                            newAttributes.showDescription = changedForm.showDescription;
                         }
                     }
                 }
 
+                setLivePreviewCss(null);
                 setAttributes(newAttributes);
             };
 
@@ -266,9 +580,13 @@
                                 value: formId,
                                 options: formOptions,
                                 onChange: onFormChange,
-                                help: noFormsExist ?
-                                    __('No forms found. Please create a form first.', 'ivyforms') :
-                                    __('Choose which form to display', 'ivyforms')
+                                help: isLoadingForms ?
+                                    getBootstrapLabel('block_loading_forms') :
+                                    (formsLoadFailed ?
+                                        getBootstrapLabel('block_forms_load_failed') :
+                                        (noFormsExist ?
+                                            __('No forms found. Please create a form first.', 'ivyforms') :
+                                            __('Choose which form to display', 'ivyforms')))
                             }
                         ),
                         formId && wp.element.createElement(
@@ -302,6 +620,29 @@
                                 help: __('Add custom CSS classes separated by spaces', 'ivyforms')
                             }
                         )
+                    ),
+                    stylePanelEnabled && formId && wp.element.createElement(
+                        PanelBody,
+                        {
+                            title: getBootstrapLabel('block_form_style'),
+                            initialOpen: false
+                        },
+                        wp.element.createElement(
+                            StylePanelMount,
+                            {
+                                bridge: stylePanelBridge,
+                                formId: formId,
+                                formStyleSettings: formStyleSettings,
+                                styleOverrides: styleOverrides,
+                                formType: formType,
+                                scopePrefix: instanceSelector,
+                                teleportScopeClass: teleportScopeClass,
+                                onPreview: setLivePreviewCss,
+                                onChange: function (nextStyleOverrides) {
+                                    setAttributes({ styleOverrides: nextStyleOverrides });
+                                }
+                            }
+                        )
                     )
                 ),
                 // Block Content
@@ -313,17 +654,29 @@
                             label: __('IvyForms', 'ivyforms'),
                             className: 'ivyforms-block-placeholder'
                         },
-                        noFormsExist ?
+                        isLoadingForms ?
                             wp.element.createElement(
                                 'p',
                                 null,
-                                __('No forms found. Please create a form first.', 'ivyforms')
+                                getBootstrapLabel('block_loading_forms')
                             ) :
-                            wp.element.createElement(
-                                'p',
-                                null,
-                                __('Select a form from the block settings on the right.', 'ivyforms')
-                            )
+                            (formsLoadFailed ?
+                                wp.element.createElement(
+                                    'p',
+                                    null,
+                                    getBootstrapLabel('block_forms_load_failed')
+                                ) :
+                                (noFormsExist ?
+                                    wp.element.createElement(
+                                        'p',
+                                        null,
+                                        __('No forms found. Please create a form first.', 'ivyforms')
+                                    ) :
+                                    wp.element.createElement(
+                                        'p',
+                                        null,
+                                        __('Select a form from the block settings on the right.', 'ivyforms')
+                                    )))
                     ) :
                     wp.element.createElement(
                         'div',
@@ -331,22 +684,26 @@
                             className: 'ivyforms-gutenberg-block-preview' +
                                 (!showTitle ? ' ivyforms-hide-title' : '') +
                                 (!showDescription ? ' ivyforms-hide-description' : ''),
+                            'data-ivyforms-instance': clientId,
+                            'data-ivyforms-teleport-scope': stylePanelEnabled ? teleportScopeClass : undefined,
                             style: {
                                 position: 'relative'
                             }
                         },
-                        // Inline style element to hide title/description
+                        // Inline style element to hide title/description, plus the instance style
+                        // layer. React renders it into the editor canvas document.
                         wp.element.createElement(
                             'style',
                             null,
                             '.ivyforms-hide-title .ivyforms-form-title { display: none !important; }' +
-                            '.ivyforms-hide-description .ivyforms-form-description { display: none !important; }'
+                            '.ivyforms-hide-description .ivyforms-form-description { display: none !important; }' +
+                            instanceCss
                         ),
                         wp.element.createElement(
                             ServerSideRender,
                             {
                                 block: 'ivyforms/gutenberg-block',
-                                attributes: attributes
+                                attributes: serverRenderAttributes
                             }
                         ),
                         wp.element.createElement(

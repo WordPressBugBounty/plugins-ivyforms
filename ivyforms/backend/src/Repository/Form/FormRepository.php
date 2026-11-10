@@ -210,32 +210,6 @@ class FormRepository extends AbstractRepository implements FormRepositoryInterfa
     }
 
     /**
-     * Get the earliest form creation timestamp.
-     *
-     * @return string|null DATETIME as stored in the database
-     * @throws QueryExecutionException
-     */
-    public function getEarliestCreatedAt(): ?string
-    {
-        $column = self::COLUMN_DATE_CREATED;
-        $result = $this->wpdb->get_var(
-            "SELECT MIN(`{$column}`) FROM {$this->table} WHERE `{$column}` IS NOT NULL"
-        );
-
-        if ($result === false) {
-            throw new QueryExecutionException(
-                BackendStrings::getExceptionStrings()['unable_search_entries'] . __CLASS__
-            );
-        }
-
-        if ($result === null || $result === '') {
-            return null;
-        }
-
-        return (string) $result;
-    }
-
-    /**
      * Check if a form exists by its ID.
      *
      * @param int $formId
@@ -376,6 +350,32 @@ class FormRepository extends AbstractRepository implements FormRepositoryInterfa
         }
 
         return $names;
+    }
+
+    /**
+     * Get the earliest form creation timestamp.
+     *
+     * @return string|null
+     * @throws QueryExecutionException
+     */
+    public function getEarliestCreatedAt(): ?string
+    {
+        $column = self::COLUMN_DATE_CREATED;
+        $result = $this->wpdb->get_var(
+            "SELECT MIN(`{$column}`) FROM {$this->table} WHERE `{$column}` IS NOT NULL"
+        );
+
+        if ($result === false) {
+            throw new QueryExecutionException(
+                BackendStrings::getExceptionStrings()['unable_search_entries'] . __CLASS__
+            );
+        }
+
+        if ($result === null || $result === '') {
+            return null;
+        }
+
+        return (string) $result;
     }
 
     /**

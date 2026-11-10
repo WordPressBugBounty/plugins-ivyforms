@@ -362,7 +362,13 @@ msgstr ""
 msgid "Add field"
 msgstr "Feld hinzufügen"
 
+msgid "Add form fields to message"
+msgstr ""
+
 msgid "Add more Google Sheets"
+msgstr ""
+
+msgid "Add new"
 msgstr ""
 
 msgid "Add new entry"
@@ -416,6 +422,23 @@ msgstr ""
 #, php-format
 msgid "Added %d fields successfully."
 msgstr "%d Felder erfolgreich hinzugefügt."
+
+msgid "Added WPML and Polylang support for multilingual forms."
+msgstr ""
+
+msgid "Added a Slack integration that sends new form submissions to Slack."
+msgstr ""
+
+msgid ""
+"Added a What's New page with the latest IvyForms updates, tutorials, and "
+"blog posts."
+msgstr ""
+
+msgid "Added page"
+msgstr ""
+
+msgid "Added {field}"
+msgstr ""
 
 msgid "Additional CSS Class(es)"
 msgstr "Zusätzliche CSS-Klasse(n)"
@@ -1055,6 +1078,9 @@ msgstr "Leeres Formular"
 msgid "Block"
 msgstr ""
 
+msgid "Blogs"
+msgstr ""
+
 msgid "Blood transfusion consent form"
 msgstr "Einwilligungsformular zur Bluttransfusion"
 
@@ -1108,6 +1134,15 @@ msgid "Both site key and secret key are required"
 msgstr "Sowohl Site Key als auch Secret Key sind erforderlich"
 
 msgid "Brand marketing"
+msgstr ""
+
+msgid "Brevo"
+msgstr ""
+
+msgid ""
+"Brevo is an all-in-one email marketing and SMS platform. Save time while "
+"growing your business with marketing automation. Use IvyForms to collect "
+"customer information and automatically add it to your Brevo list."
 msgstr ""
 
 msgid "Bride & groom names"
@@ -1402,6 +1437,9 @@ msgid "Choose a form export file"
 msgstr ""
 
 msgid "Choose a spreadsheet"
+msgstr ""
+
+msgid "Choose an action to perform"
 msgstr ""
 
 msgid "Choose cake flavor"
@@ -1838,6 +1876,11 @@ msgstr ""
 "Verbinden Sie Ihre Formulare mit Salesforce CRM und synchronisieren Sie "
 "Leads und Kontakte automatisch"
 
+msgid ""
+"Connect your forms with Slack to receive instant notifications for new "
+"submissions."
+msgstr ""
+
 msgid "Connectivity problems"
 msgstr "Verbindungsprobleme"
 
@@ -1992,6 +2035,9 @@ msgstr ""
 msgid "Corporate t-shirt order form"
 msgstr "Bestellformular für Firmen-T‑Shirts"
 
+msgid "Could not load forms. Please reload the editor."
+msgstr ""
+
 msgid ""
 "Could not open Google Drive picker. Reconnect your Google account and try "
 "again."
@@ -2032,6 +2078,9 @@ msgstr "Land"
 
 msgid "Country flag icon"
 msgstr "Landesflaggen-Icon"
+
+msgid "Coupon"
+msgstr ""
 
 msgid "Coupons"
 msgstr ""
@@ -2224,6 +2273,9 @@ msgstr ""
 msgid "Current page URL"
 msgstr "URL der aktuellen Seite"
 
+msgid "Current version"
+msgstr ""
+
 msgid "Current year of study"
 msgstr ""
 
@@ -2277,6 +2329,9 @@ msgstr "Kundensupport"
 
 msgid "Customer support feedback form"
 msgstr "Feedbackformular für den Kundensupport"
+
+msgid "Customize message title"
+msgstr ""
 
 msgid "Customize the predefined options (one option per line)"
 msgstr "Passen Sie die vordefinierten Optionen an (eine Option pro Zeile)"
@@ -2432,6 +2487,15 @@ msgid "Delete entries from the admin area"
 msgstr ""
 
 msgid "Delete forms"
+msgstr ""
+
+msgid "Deleted page"
+msgstr ""
+
+msgid "Deleted row"
+msgstr ""
+
+msgid "Deleted {field}"
 msgstr ""
 
 msgid "Delivered on time"
@@ -2680,6 +2744,9 @@ msgstr ""
 msgid "Disconnect account?"
 msgstr ""
 
+msgid "Discount"
+msgstr ""
+
 msgid "Divi"
 msgstr ""
 
@@ -2802,6 +2869,15 @@ msgstr "Dieses Formular duplizieren?"
 msgid "Duplicate this notification?"
 msgstr "Diese Benachrichtigung duplizieren?"
 
+msgid "Duplicated page"
+msgstr ""
+
+msgid "Duplicated row"
+msgstr ""
+
+msgid "Duplicated {field}"
+msgstr ""
+
 msgid "Duration of consent"
 msgstr "Gültigkeitsdauer der Einwilligung"
 
@@ -2854,6 +2930,24 @@ msgstr ""
 
 msgid "Edit table"
 msgstr "Tabelle bearbeiten"
+
+msgid "Edited page"
+msgstr ""
+
+msgid "Edited page navigation"
+msgstr ""
+
+msgid "Edited progress indicator"
+msgstr ""
+
+msgid "Edited styles"
+msgstr ""
+
+msgid "Edited submit button"
+msgstr ""
+
+msgid "Edited {field}"
+msgstr ""
 
 msgid "Education & academic research conference registration form"
 msgstr ""
@@ -2938,6 +3032,9 @@ msgid "Empty payment message"
 msgstr ""
 
 msgid "Enable"
+msgstr ""
+
+msgid "Enable Calculated Field"
 msgstr ""
 
 msgid "Enable Conversational Form"
@@ -3046,6 +3143,9 @@ msgid "Enter address or site location (optional)"
 msgstr "Geben Sie Adresse oder Standort ein (optional)"
 
 msgid "Enter amount"
+msgstr ""
+
+msgid "Enter an integration name"
 msgstr ""
 
 msgid "Enter any additional comments or notes"
@@ -3205,6 +3305,9 @@ msgid "Enter hourly rate"
 msgstr ""
 
 msgid "Enter industries worked in"
+msgstr ""
+
+msgid "Enter integration name"
 msgstr ""
 
 msgid "Enter internship experience"
@@ -3882,6 +3985,9 @@ msgstr ""
 msgid "Failed to connect Google account. Please try again."
 msgstr ""
 
+msgid "Failed to connect Slack workspace."
+msgstr ""
+
 msgid "Failed to create confirmation."
 msgstr "Bestätigung konnte nicht erstellt werden."
 
@@ -4008,6 +4114,9 @@ msgstr "hCaptcha konnte nicht initialisiert werden"
 
 msgid "Failed to initialize reCAPTCHA"
 msgstr "reCAPTCHA konnte nicht initialisiert werden"
+
+msgid "Failed to load What's New posts."
+msgstr ""
 
 msgid "Failed to load confirmation:"
 msgstr "Bestätigung konnte nicht geladen werden:"
@@ -4274,69 +4383,18 @@ msgstr "Anmeldeformular für Fitnesskurse"
 msgid "Fitness goals"
 msgstr "Fitnessziele"
 
-msgid ""
-"Fixed Address field City and State subfields swapping order on the frontend."
+msgid "Fixed CC and BCC recipients not being saved in notification settings."
+msgstr ""
+
+msgid "Fixed a security issue in the payment integration connection flow."
+msgstr ""
+
+msgid "Fixed sitemaps failing with a memory error on sites with many forms."
 msgstr ""
 
 msgid ""
-"Fixed Learn more on the Amelia, Zapier, API, and Google Sheets cards not "
-"opening docs."
-msgstr ""
-
-msgid ""
-"Fixed Product Order Form so Customer name includes First name and Last name."
-msgstr ""
-
-msgid "Fixed a database error when saving a form with more than 54 fields."
-msgstr ""
-
-msgid ""
-"Fixed arbitrary file uploads via allowed extensions on public submissions "
-"(CVE-2026-109384)."
-msgstr ""
-
-msgid ""
-"Fixed deleting a field in one section shrinking half-width fields in other "
-"sections."
-msgstr ""
-
-msgid ""
-"Fixed large PDF uploads bypassing the file size limit and failing with an "
-"\"Invalid ID\" error."
-msgstr ""
-
-msgid ""
-"Fixed negative Years of experience on the Software developer job application "
-"template."
-msgstr ""
-
-msgid ""
-"Fixed notification Subject placeholders so they list every field, like "
-"Message."
-msgstr ""
-
-msgid ""
-"Fixed required validation being skipped for most field types, which let an "
-"empty form submit."
-msgstr ""
-
-msgid ""
-"Fixed status filter counts when the form and date filters are used together."
-msgstr ""
-
-msgid ""
-"Fixed the Email field Required message being replaced by the valid-email "
-"message."
-msgstr ""
-
-msgid "Fixed the Explore Collection button on the themes upgrade card."
-msgstr ""
-
-msgid "Fixed the Product field showing raw JSON in notification placeholders."
-msgstr ""
-
-msgid ""
-"Fixed two confirmation popups appearing when deleting a permission rule."
+"Fixed the Gutenberg block preview staying on the loading skeleton after "
+"switching forms."
 msgstr ""
 
 msgid "Flexibility"
@@ -4776,11 +4834,17 @@ msgstr "Formular erfolgreich veröffentlicht"
 msgid "Form removed from favorites"
 msgstr "Formular aus Favoriten entfernt"
 
+msgid "Form restored to the selected version"
+msgstr ""
+
 msgid "Form saved successfully!"
 msgstr "Formular erfolgreich gespeichert!"
 
 msgid "Form settings"
 msgstr "Formulareinstellungen"
+
+msgid "Form style"
+msgstr ""
 
 msgid "Form styles"
 msgstr "Formularstile"
@@ -4887,6 +4951,9 @@ msgstr ""
 
 msgid "Form unpublished successfully"
 msgstr "Formular wurde erfolgreich zurückgezogen"
+
+msgid "Form updated"
+msgstr ""
 
 msgid "Form updated successfully"
 msgstr "Formular wurde erfolgreich aktualisiert"
@@ -5550,6 +5617,9 @@ msgstr ""
 "Hier ist die Liste aller Integrationen für ivy forms. Sie können die "
 "Integrationen je nach Bedarf aktivieren oder deaktivieren."
 
+msgid "Hidden"
+msgstr ""
+
 msgid "Hide Labels"
 msgstr ""
 
@@ -5597,6 +5667,9 @@ msgstr "Haftungsausschlussformular für eine Wanderung"
 
 msgid "Hire"
 msgstr "Einstellen"
+
+msgid "History"
+msgstr ""
 
 msgid "Hold for future"
 msgstr "Für später vormerken"
@@ -5893,6 +5966,9 @@ msgstr "Erste HR-Vorauswahl"
 msgid "Initial screening"
 msgstr "Erste Vorauswahl"
 
+msgid "Initial state"
+msgstr ""
+
 msgid "Inline"
 msgstr ""
 
@@ -5904,6 +5980,9 @@ msgstr ""
 
 msgid "Insert image by URL"
 msgstr "Bild über URL einfügen"
+
+msgid "Insert parameter"
+msgstr ""
 
 msgid "Insert placeholders"
 msgstr "Platzhalter einfügen"
@@ -5972,6 +6051,9 @@ msgstr "wpDataTables integrieren"
 msgid "Integration \"%s\" not found"
 msgstr "Integration \"%s\" wurde nicht gefunden"
 
+msgid "Integration name"
+msgstr ""
+
 msgid "Integration slug is required"
 msgstr "Integration-Slug ist erforderlich"
 
@@ -6024,6 +6106,9 @@ msgstr "Name der Interviewperson"
 
 msgid "Invalid ID."
 msgstr "Ungültige ID."
+
+msgid "Invalid What's New category."
+msgstr ""
 
 msgid "Invalid base64 image data."
 msgstr "Ungültige Base64-Bilddaten."
@@ -6568,6 +6653,9 @@ msgstr ""
 msgid "Live coding interview"
 msgstr "Live-Coding-Interview"
 
+msgid "Loading forms…"
+msgstr ""
+
 msgid "Loading secure payment form…"
 msgstr ""
 
@@ -6617,6 +6705,9 @@ msgstr ""
 
 msgid "Mailchimp integration settings"
 msgstr "Einstellungen für die Mailchimp-Integration"
+
+msgid "MailerLite"
+msgstr ""
 
 msgid "Maintenance"
 msgstr "Wartung"
@@ -6982,6 +7073,9 @@ msgstr ""
 msgid "Months of the year available in the calendar"
 msgstr ""
 
+msgid "More features. Zero limits."
+msgstr ""
+
 msgid "More file actions"
 msgstr ""
 
@@ -7036,6 +7130,12 @@ msgstr "In Ordner verschieben: geklickt"
 msgid "Move up"
 msgstr "Nach oben verschieben"
 
+msgid "Moved field"
+msgstr ""
+
+msgid "Moved row"
+msgstr ""
+
 msgid "Multi-Page Features"
 msgstr "Funktionen für mehrseitige Formulare"
 
@@ -7062,6 +7162,11 @@ msgid "Multipage form configured successfully."
 msgstr ""
 
 msgid "Multipage forms require the IvyForms Pro plugin to be active."
+msgstr ""
+
+msgid ""
+"Multiple Slack feeds and channels require an IvyForms Pro Essentials license "
+"or higher."
 msgstr ""
 
 msgid "Multiple choice"
@@ -7170,11 +7275,18 @@ msgstr "Neues Formular"
 msgid "New notification"
 msgstr "Neue Benachrichtigung"
 
+msgid "New posts will appear here automatically when they are published."
+msgstr ""
+
 msgid "New skills"
 msgstr "Neue Fähigkeiten"
 
 msgid "New style"
 msgstr "Neuer Stil"
+
+#, php-format
+msgid "New submission: %s"
+msgstr ""
 
 msgid "New theme saved successfully"
 msgstr ""
@@ -7247,6 +7359,9 @@ msgstr "Keine Formular-IDs für den Export angegeben."
 msgid "No forms were imported."
 msgstr "Es wurden keine Formulare importiert."
 
+msgid "No history yet. Your changes will appear here."
+msgstr ""
+
 msgid "No import data provided."
 msgstr "Keine Importdaten angegeben."
 
@@ -7255,6 +7370,12 @@ msgstr "Keine Verbesserungen erforderlich"
 
 msgid "No issues"
 msgstr "Keine Probleme"
+
+msgid "No matching changes"
+msgstr ""
+
+msgid "No matching posts"
+msgstr ""
 
 msgid "No notification IDs provided for deletion."
 msgstr "Keine Benachrichtigungs-IDs für das Löschen angegeben."
@@ -7293,6 +7414,9 @@ msgstr ""
 msgid "No valid permission keys provided."
 msgstr ""
 
+msgid "No value set"
+msgstr ""
+
 msgid "Non-vegetarian"
 msgstr "Nicht vegetarisch"
 
@@ -7321,6 +7445,9 @@ msgid "Not sure"
 msgstr "Nicht sicher"
 
 msgid "Notes"
+msgstr ""
+
+msgid "Nothing to show yet"
 msgstr ""
 
 msgid "Notification ID is required."
@@ -7422,6 +7549,9 @@ msgid "On Monday"
 msgstr ""
 
 msgid "On Sunday"
+msgstr ""
+
+msgid "Once you add a Slack feed it will appear here"
 msgstr ""
 
 msgid "Once you create a confirmation it will appear here"
@@ -7600,6 +7730,9 @@ msgstr "Gesamterfahrung mit dem Webinar"
 msgid "Overnight"
 msgstr "Overnight-Zustellung"
 
+msgid "Overridden for this block"
+msgstr ""
+
 msgid "Override the form description visibility setting."
 msgstr ""
 "Die Sichtbarkeitseinstellung für die Formularbeschreibung außer Kraft setzen."
@@ -7655,6 +7788,9 @@ msgstr "Panel-Interview"
 
 msgid "Paragraph"
 msgstr "Absatz"
+
+msgid "Parameter name"
+msgstr ""
 
 msgid "Parent/Guardian email"
 msgstr "E-Mail-Adresse Elternteil/Erziehungsberechtigte Person"
@@ -8171,6 +8307,10 @@ msgstr "Priorität"
 msgid "Privacy"
 msgstr "Datenschutz"
 
+msgid ""
+"Private channels appear after you invite the IvyForms bot to them in Slack."
+msgstr ""
+
 msgid "Private dining reservation form"
 msgstr "Reservierungsformular für Private Dining"
 
@@ -8526,6 +8666,9 @@ msgstr "Möchten Sie Updates zu zukünftigen Kursen erhalten?"
 msgid "Receiver"
 msgstr "Empfänger"
 
+msgid "Recipients"
+msgstr ""
+
 msgid "Recommendation"
 msgstr "Empfehlung"
 
@@ -8673,6 +8816,9 @@ msgstr "Umbenennen"
 msgid "Rename Page"
 msgstr "Seite umbenennen"
 
+msgid "Renamed page"
+msgstr ""
+
 msgid "Rental agreement forms"
 msgstr "Mietvertragsformulare"
 
@@ -8700,6 +8846,9 @@ msgid ""
 "records in place via a form save. REQUIRED INPUTS: formId, and for each "
 "element in fields: id and position (per input schema). After reordering, use "
 "open-form-builder if the user should verify layout in the UI."
+msgstr ""
+
+msgid "Reordered pages"
 msgstr ""
 
 msgid "Repair type"
@@ -8786,11 +8935,17 @@ msgstr "Reservierungszeit"
 msgid "Reset"
 msgstr "Zurücksetzen"
 
+msgid "Reset all to form defaults"
+msgstr ""
+
 msgid "Reset filters"
 msgstr "Filter zurücksetzen"
 
 msgid "Reset form"
 msgstr "Formular zurücksetzen"
+
+msgid "Reset styles"
+msgstr ""
 
 msgid "Reset to default"
 msgstr "Auf Standard zurücksetzen"
@@ -8798,11 +8953,17 @@ msgstr "Auf Standard zurücksetzen"
 msgid "Reset to default styles"
 msgstr "Auf Standardstile zurücksetzen"
 
+msgid "Reset to form default"
+msgstr ""
+
 msgid "Residential construction change form"
 msgstr "Bauänderungsformular für den Wohnungsbau"
 
 msgid "Resistance to feedback"
 msgstr "Widerstand gegen Feedback"
+
+msgid "Resized field"
+msgstr ""
 
 msgid "Response time"
 msgstr "Reaktionszeit"
@@ -8812,6 +8973,12 @@ msgstr ""
 
 msgid "Restore"
 msgstr "Wiederherstellen"
+
+msgid "Restore this version?"
+msgstr ""
+
+msgid "Restored version"
+msgstr ""
 
 msgid "Results"
 msgstr "Ergebnisse"
@@ -9440,6 +9607,12 @@ msgstr ""
 msgid "Search confirmations"
 msgstr ""
 
+msgid "Search history"
+msgstr ""
+
+msgid "Search news"
+msgstr ""
+
 msgid "Search notifications"
 msgstr "Benachrichtigungen suchen"
 
@@ -9484,6 +9657,15 @@ msgstr "Auswählen"
 msgid "Select Form"
 msgstr "Formular auswählen"
 
+msgid "Select Slack account"
+msgstr ""
+
+msgid "Select Slack channel"
+msgstr ""
+
+msgid "Select Slack channels"
+msgstr ""
+
 msgid "Select a Field"
 msgstr ""
 
@@ -9511,6 +9693,12 @@ msgstr "Option auswählen"
 
 msgid "Select anniversary date"
 msgstr "Jahrestagsdatum auswählen"
+
+msgid "Select at least one channel"
+msgstr ""
+
+msgid "Select at least one user"
+msgstr ""
 
 msgid "Select attendance type"
 msgstr "Teilnahmeart auswählen"
@@ -9847,6 +10035,9 @@ msgstr "Upgrade-Typ auswählen"
 msgid "Select urgency level"
 msgstr "Dringlichkeitsstufe auswählen"
 
+msgid "Select user"
+msgstr ""
+
 msgid "Select users"
 msgstr ""
 
@@ -9919,6 +10110,12 @@ msgid "Send PayPal receipt email"
 msgstr ""
 
 msgid "Send Stripe receipt email"
+msgstr ""
+
+msgid "Send a channel message"
+msgstr ""
+
+msgid "Send a direct message"
 msgstr ""
 
 msgid "Send from"
@@ -10161,6 +10358,9 @@ msgstr "Registrierungsformulare"
 msgid "Signature"
 msgstr "Signatur"
 
+msgid "Signed"
+msgstr ""
+
 msgid "Significantly delayed"
 msgstr "Erheblich verzögert"
 
@@ -10215,6 +10415,33 @@ msgstr ""
 
 msgid "Skipping empty field {fieldKey}"
 msgstr "Leeres Feld wird übersprungen {fieldKey}"
+
+msgid "Slack"
+msgstr ""
+
+msgid "Slack channel limit reached for this feed."
+msgstr ""
+
+msgid "Slack connection was revoked. Please reconnect your workspace."
+msgstr ""
+
+msgid "Slack feed limit reached for this form."
+msgstr ""
+
+msgid "Slack feed not found."
+msgstr ""
+
+msgid "Slack integration service is unavailable."
+msgstr ""
+
+msgid "Slack is not connected."
+msgstr ""
+
+msgid "Slack workspace connected successfully."
+msgstr ""
+
+msgid "Slack workspace disconnected."
+msgstr ""
 
 msgid "Slider"
 msgstr "Schieberegler"
@@ -10446,6 +10673,9 @@ msgstr ""
 msgid "Square connection failed. Please try again."
 msgstr ""
 
+msgid "Square could not be disconnected. Please try again."
+msgstr ""
+
 msgid "Square disconnected"
 msgstr ""
 
@@ -10622,6 +10852,11 @@ msgstr "Stil"
 
 msgid "Styles"
 msgstr "Formatvorlagen"
+
+msgid ""
+"Styles are turned off for this form, so per-block overrides would have no "
+"effect. Turn styles on in the form builder first."
+msgstr ""
 
 msgid "Stylist 1"
 msgstr ""
@@ -10927,6 +11162,16 @@ msgstr ""
 "erhalten und melden uns in Kürze bei Ihnen."
 
 msgid ""
+"The Slack integration could not be saved because its database update has not "
+"finished. Try again later."
+msgstr ""
+
+msgid ""
+"The form will be reverted to this version. A new history entry is created, "
+"so your newer changes are not lost."
+msgstr ""
+
+msgid ""
 "The getCurrentState method must be implemented by the store that uses this "
 "handler:"
 msgstr ""
@@ -10974,6 +11219,11 @@ msgstr "Diese Aktion kann nicht rückgängig gemacht werden"
 
 msgid "This action cannot be undone."
 msgstr "Diese Aktion kann nicht rückgängig gemacht werden."
+
+msgid ""
+"This block uses the form styles. Change a control below to override it for "
+"this block only."
+msgstr ""
 
 msgid ""
 "This confirmation is locked. Reactivate IvyForms Pro Essentials to edit, "
@@ -11028,6 +11278,11 @@ msgid "This form's currency does not match your Square account currency."
 msgstr ""
 
 msgid "This form's currency does not match your Stripe account currency."
+msgstr ""
+
+msgid ""
+"This form type manages its own styles, so per-block overrides are not "
+"available. Edit the form styles in the form builder instead."
 msgstr ""
 
 msgid "This is a field description."
@@ -11297,6 +11552,9 @@ msgstr "Dienstreiseantragsformulare"
 msgid "Trust in brand"
 msgstr "Markenvertrauen"
 
+msgid "Try a different search or another tab."
+msgstr ""
+
 msgid "Try adjusting your search, date range, or form filter."
 msgstr ""
 
@@ -11360,6 +11618,9 @@ msgstr "Turnstile-Überprüfung fehlgeschlagen. Bitte versuchen Sie es erneut."
 msgid "Turnstile verification failed with HTTP code: %s"
 msgstr "Turnstile-Überprüfung fehlgeschlagen. HTTP-Code: %s"
 
+msgid "Tutorials"
+msgstr ""
+
 msgid "Type"
 msgstr ""
 
@@ -11378,11 +11639,29 @@ msgstr "Typografie"
 msgid "UI/UX designer freelancer application form"
 msgstr ""
 
+msgid "URL parameter"
+msgstr ""
+
 msgid "US style with decimal (ex: 123,456.00)"
 msgstr "US-Stil mit Dezimalstellen (z. B. 123,456.00)"
 
 msgid "US style without decimal (ex: 123,456,789)"
 msgstr "US-Stil ohne Dezimalstellen (z. B. 123,456,789)"
+
+msgid "UTM campaign"
+msgstr ""
+
+msgid "UTM content"
+msgstr ""
+
+msgid "UTM medium"
+msgstr ""
+
+msgid "UTM source"
+msgstr ""
+
+msgid "UTM term"
+msgstr ""
 
 msgid "U.S. state abbreviations"
 msgstr "Abkürzungen der U.S.-Bundesstaaten"
@@ -11401,6 +11680,9 @@ msgstr "Eintragsfelder konnten nicht abgerufen werden in "
 
 msgid "Unable to fetch form names for entries in "
 msgstr "Formularnamen für Einträge konnten nicht abgerufen werden in "
+
+msgid "Unable to find by form id in "
+msgstr ""
 
 msgid "Unable to find by id in "
 msgstr "Suche nach ID fehlgeschlagen in "
@@ -11497,6 +11779,9 @@ msgid "Unlink corners"
 msgstr "Ecken entkoppeln"
 
 msgid "Unlock Creative Superpowers"
+msgstr ""
+
+msgid "Unnamed integration"
 msgstr ""
 
 msgid "Unnamed spreadsheet"
@@ -11679,6 +11964,9 @@ msgstr ""
 msgid "Updated form"
 msgstr "Formular aktualisiert"
 
+msgid "Updates"
+msgstr ""
+
 msgid "Upgrade"
 msgstr ""
 
@@ -11731,6 +12019,11 @@ msgstr "Dringlichkeit / Priorität"
 
 msgid "Usage rights"
 msgstr "Nutzungsrechte"
+
+msgid ""
+"Use Ivy Form to collect customer information and automatically add it to "
+"your MailerLite list."
+msgstr ""
 
 msgid "Use image"
 msgstr ""
@@ -11957,6 +12250,9 @@ msgstr "War das Trainingsniveau für Sie angemessen?"
 msgid "Was your issue resolved?"
 msgstr "Wurde Ihr Anliegen gelöst?"
 
+msgid "Watch on YouTube"
+msgstr ""
+
 msgid "We are working on it."
 msgstr "Wir arbeiten daran."
 
@@ -11968,6 +12264,9 @@ msgstr ""
 msgid ""
 "We couldn't understand that description. Try describing the list of choices "
 "you need."
+msgstr ""
+
+msgid "We didn't find any Slack feeds"
 msgstr ""
 
 msgid "We didn't find any confirmations"
@@ -12046,6 +12345,12 @@ msgid "Welcome page settings"
 msgstr ""
 
 msgid "Welder"
+msgstr ""
+
+msgid "What's New"
+msgstr ""
+
+msgid "What's New posts retrieved successfully."
 msgstr ""
 
 msgid "What's new in "
@@ -12329,6 +12634,9 @@ msgstr "Anmeldeformular für Yogakurse"
 msgid "Yoga mat"
 msgstr "Yogamatte"
 
+msgid "You"
+msgstr ""
+
 msgid "You can upload at most {max} files."
 msgstr ""
 
@@ -12456,6 +12764,9 @@ msgid ""
 msgstr ""
 
 msgid "e.g. top 50 books of all time"
+msgstr ""
+
+msgid "e.g. utm_source"
 msgstr ""
 
 msgid "example"
@@ -12632,6 +12943,9 @@ msgstr "reCAPTCHA-Prüfung"
 
 msgid "reCAPTCHA verification: Invalid JSON response"
 msgstr "reCAPTCHA-Prüfung: Ungültige JSON-Antwort"
+
+msgid "reCAPTCHA verification complete"
+msgstr ""
 
 #, php-format
 msgid "reCAPTCHA verification error: %s"

@@ -20,19 +20,22 @@ class SquareOAuthService
     private TokenEncryptionService $tokenEncryption;
     private MiddlewareRequestAuthService $middlewareRequestAuthService;
     private SquareMiddlewareClient $squareMiddlewareClient;
+    private SquareOAuthStateService $squareOAuthStateService;
 
     public function __construct(
         SettingsService $settingsService,
         SquarePaymentService $squarePaymentService,
         TokenEncryptionService $tokenEncryption,
         MiddlewareRequestAuthService $middlewareRequestAuthService,
-        SquareMiddlewareClient $squareMiddlewareClient
+        SquareMiddlewareClient $squareMiddlewareClient,
+        SquareOAuthStateService $squareOAuthStateService
     ) {
         $this->settingsService = $settingsService;
         $this->squarePaymentService = $squarePaymentService;
         $this->tokenEncryption = $tokenEncryption;
         $this->middlewareRequestAuthService = $middlewareRequestAuthService;
         $this->squareMiddlewareClient = $squareMiddlewareClient;
+        $this->squareOAuthStateService = $squareOAuthStateService;
     }
 
     /**
@@ -108,13 +111,15 @@ class SquareOAuthService
 
     /**
      * Request Square OAuth URL from ivyforms-middleware (Amelia pattern: CSRF state in middleware DB).
+     * The site state starts the connect flow that the signed token delivery must match.
      *
      * @return array{success: bool, url?: string, message?: string}
      */
     public function getAuthorizationUrl(): array
     {
-        $callbackUrl = rest_url('ivyforms/v1/integration/square/authorization/token');
-        $authUrl = $this->squareMiddlewareClient->fetchAuthorizationUrl($callbackUrl);
+        $callbackUrl = MiddlewareUrl::getTokenCallbackUrl('ivyforms/v1/integration/square/authorization/token');
+        $siteState = $this->squareOAuthStateService->create($callbackUrl);
+        $authUrl = $this->squareMiddlewareClient->fetchAuthorizationUrl($callbackUrl, $siteState);
 
         if ($authUrl === null) {
             return [

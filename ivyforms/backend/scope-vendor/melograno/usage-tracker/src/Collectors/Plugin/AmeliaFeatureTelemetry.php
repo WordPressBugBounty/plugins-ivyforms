@@ -77,7 +77,7 @@ final class AmeliaFeatureTelemetry
     ];
 
     /**
-     * Amelia settings / PaymentsTable gateway codes.
+     * Amelia settings / PaymentsTable gateway codes (same keys as BI allowlist).
      *
      * @var list<string>
      */
@@ -89,22 +89,6 @@ final class AmeliaFeatureTelemetry
         'razorpay',
         'barion',
         'wc',
-    ];
-
-    /**
-     * Canonical telemetry keys for BI allowlist (Amelia code => payload key).
-     *
-     * @var array<string, string>
-     */
-    private const PAYMENT_TELEMETRY_KEYS = [
-        'stripe' => 'stripe',
-        'payPal' => 'paypal',
-        'mollie' => 'mollie',
-        'square' => 'square',
-        'razorpay' => 'razorpay',
-        'barion' => 'barion',
-        'wc' => 'wc',
-        'onSite' => 'on_site',
     ];
 
     /**
@@ -151,6 +135,10 @@ final class AmeliaFeatureTelemetry
             $features['smtp'] = true;
         }
 
+        foreach (self::collectWelcomeOnboardingFeatures($settingsService) as $code => $enabled) {
+            $features[$code] = $enabled;
+        }
+
         foreach (self::INTEGRATION_CODES as $code) {
             if ($settingsService->isFeatureEnabled($code)) {
                 $features[$code] = self::isFeatureInUse($code, $settingsService, $container);
@@ -165,7 +153,6 @@ final class AmeliaFeatureTelemetry
         foreach (self::PAYMENT_GATEWAY_CODES as $code) {
             $usageCount = $paymentGatewayUsageCounts[$code] ?? 0;
             $featureEnabled = $settingsService->isFeatureEnabled($code);
-            $telemetryKey = self::PAYMENT_TELEMETRY_KEYS[$code];
 
             // Disabled with no history: omit entirely. Disabled with history: metrics only.
             if (!$featureEnabled && $usageCount === 0) {
@@ -173,10 +160,10 @@ final class AmeliaFeatureTelemetry
             }
 
             if ($featureEnabled) {
-                $features[$telemetryKey] = self::paymentGatewayHasCredentials($settingsService, $code);
+                $features[$code] = self::paymentGatewayHasCredentials($settingsService, $code);
             }
 
-            $featureMetrics[$telemetryKey] = [
+            $featureMetrics[$code] = [
                 'usage_count' => $usageCount,
             ];
         }
@@ -185,9 +172,9 @@ final class AmeliaFeatureTelemetry
         $onSiteEnabled = self::shouldReportOnSite($settingsService);
         if ($onSiteEnabled || $onSiteUsageCount > 0) {
             if ($onSiteEnabled) {
-                $features['on_site'] = $onSiteUsageCount > 0;
+                $features['onSite'] = $onSiteUsageCount > 0;
             }
-            $featureMetrics['on_site'] = [
+            $featureMetrics['onSite'] = [
                 'usage_count' => $onSiteUsageCount,
             ];
         }
@@ -717,6 +704,49 @@ final class AmeliaFeatureTelemetry
 
             return false;
         }
+    }
+
+    /**
+     * Welcome onboarding outcome from Amelia activation settings (new installs after GI-434).
+     *
+     * @return array<string, true>
+     */
+    private static function collectWelcomeOnboardingFeatures(SettingsService $settingsService): array
+    {
+        /** @var array<string, string> */
+        $stepFeatureKeys = [
+            'introduction' => 'welcomeOnboardingSkippedIntroduction',
+            'general' => 'welcomeOnboardingSkippedGeneral',
+            'employee' => 'welcomeOnboardingSkippedEmployee',
+            'usage' => 'welcomeOnboardingSkippedUsage',
+            'service' => 'welcomeOnboardingSkippedService',
+            'event' => 'welcomeOnboardingSkippedEvent',
+        ];
+
+        try {
+            $outcome = $settingsService->getSetting('activation', 'welcomeOnboardingOutcome');
+        } catch (\Throwable $e) {
+            self::logDebugException('Amelia welcome onboarding outcome check failed', $e);
+
+            return [];
+        }
+
+        if (!is_string($outcome) || $outcome === '') {
+            return [];
+        }
+
+        if ($outcome === 'completed') {
+            return ['welcomeOnboardingCompleted' => true];
+        }
+
+        if (!isset($stepFeatureKeys[$outcome])) {
+            return [];
+        }
+
+        return [
+            'welcomeOnboardingSkipped' => true,
+            $stepFeatureKeys[$outcome] => true,
+        ];
     }
 
     /**

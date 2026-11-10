@@ -63,6 +63,7 @@ class AddFormController extends Controller
         $formData = [];
         if (!empty($templateId)) {
             $formData = $this->templateService->getFormDataFromTemplate($templateId);
+            $formData['templateCategory'] = $this->templateService->getTemplateCategory($templateId) ?? $templateId;
         }
         /**
          * Keys the client may override on create. When creating from a template, field
