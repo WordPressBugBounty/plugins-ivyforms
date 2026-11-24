@@ -2,6 +2,8 @@
 
 namespace IvyForms\Common\Helpers\Import;
 
+use IvyForms\Services\Settings\SettingsService;
+
 /**
  * Extract IvyForms field options from WS Form data grids.
  *
@@ -117,7 +119,7 @@ class WsFormOptionsExtractor
     {
         return str_replace(
             ['#blog_name', '#blog_admin_email'],
-            [get_bloginfo('name'), get_bloginfo('admin_email')],
+            [get_bloginfo('name'), (new SettingsService())->getAdminEmail()],
             $text
         );
     }

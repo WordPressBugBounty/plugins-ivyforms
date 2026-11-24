@@ -12,12 +12,32 @@ use IvyForms\Repository\BaseRepositoryInterface;
 interface FormRepositoryInterface extends BaseRepositoryInterface
 {
     /**
-     * Check if a form exists in the database.
+     * Check if an active (non-trashed) form exists in the database.
      *
      * @param int $formId
      * @return bool
      */
     public function exists(int $formId): bool;
+
+    /**
+     * Stamp or clear the Trash timestamp on the given forms.
+     *
+     * @param list<int> $formIds
+     * @param string|null $dateTrashed MySQL DATETIME, or null to restore.
+     * @return list<int> IDs whose trash state changed.
+     */
+    public function setDateTrashed(array $formIds, ?string $dateTrashed): array;
+
+    /**
+     * @return list<int> IDs of every form currently in Trash.
+     */
+    public function getTrashedIds(): array;
+
+    /**
+     * @param list<int> $formIds
+     * @return list<int> The given forms that sit in Trash; none while Trash is off.
+     */
+    public function filterTrashedIds(array $formIds): array;
 
     /**
      * @param list<int> $formIds

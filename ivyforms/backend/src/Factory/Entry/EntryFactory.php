@@ -42,6 +42,8 @@ class EntryFactory
             $data['sourceURL'] ?? null,
         );
 
+        self::hydrateLifecycle($entryObject, $data);
+
         $entry = new EntryEntity($entryObject);
 
         if (isset($data['id'])) {
@@ -60,6 +62,9 @@ class EntryFactory
         if (isset($data['dateEdited'])) {
             $entry->setDateEdited((string) $data['dateEdited']);
         }
+        if (!empty($data['dateTrashed'])) {
+            $entry->setDateTrashed((string) $data['dateTrashed']);
+        }
         if (isset($data['status'])) {
             $entry->setStatus($data['status']);
         }
@@ -77,5 +82,36 @@ class EntryFactory
         }
 
         return $entry;
+    }
+
+    /**
+     * Restore the stored draft lifecycle columns. Anything but a known lifecycle status reads as
+     * submitted; the stored `draftMeta` JSON is decoded here.
+     *
+     * @param array<string, mixed> $data
+     */
+    private static function hydrateLifecycle(Entry $entryObject, array $data): void
+    {
+        $lifecycleStatus = $data['lifecycleStatus'] ?? null;
+        $entryObject->lifecycleStatus = $lifecycleStatus === EntryEntity::LIFECYCLE_DRAFT
+            ? EntryEntity::LIFECYCLE_DRAFT
+            : EntryEntity::LIFECYCLE_SUBMITTED;
+        $entryObject->expiresAt = self::nullableString($data['expiresAt'] ?? null);
+        $entryObject->expiryWarningAt = self::nullableString($data['expiryWarningAt'] ?? null);
+        $entryObject->resumeTokenHash = self::nullableString($data['resumeTokenHash'] ?? null);
+
+        $draftMeta = $data['draftMeta'] ?? [];
+        if (is_string($draftMeta)) {
+            $draftMeta = json_decode($draftMeta, true);
+        }
+        $entryObject->draftMeta = is_array($draftMeta) ? $draftMeta : [];
+    }
+
+    /**
+     * @param mixed $value
+     */
+    private static function nullableString($value): ?string
+    {
+        return is_string($value) && $value !== '' ? $value : null;
     }
 }

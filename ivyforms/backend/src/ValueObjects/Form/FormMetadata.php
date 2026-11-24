@@ -39,6 +39,13 @@ final class FormMetadata
     public string $dateEdited;
 
     /**
+     * When the form was moved to Trash; null means the form is active.
+     *
+     * @var string|null
+     */
+    public ?string $dateTrashed;
+
+    /**
      * FormMetadata constructor.
      *
      * @param string      $author
@@ -46,6 +53,7 @@ final class FormMetadata
      * @param bool        $published
      * @param string|null $dateCreated
      * @param string|null $dateEdited
+     * @param string|null $dateTrashed
      * @throws ValidationException
      */
     public function __construct(
@@ -53,7 +61,8 @@ final class FormMetadata
         bool $starred,
         bool $published,
         ?string $dateCreated = null,
-        ?string $dateEdited = null
+        ?string $dateEdited = null,
+        ?string $dateTrashed = null
     ) {
         $now = gmdate('Y-m-d H:i:s');
 
@@ -62,6 +71,7 @@ final class FormMetadata
         $this->published    = $published;
         $this->dateCreated  = $dateCreated ?? $now;
         $this->dateEdited   = $dateEdited ?? $now;
+        $this->dateTrashed  = $dateTrashed;
     }
 
     /**
@@ -131,6 +141,22 @@ final class FormMetadata
     }
 
     /**
+     * @return string|null
+     */
+    public function getDateTrashed(): ?string
+    {
+        return $this->dateTrashed;
+    }
+
+    /**
+     * @return bool
+     */
+    public function isTrashed(): bool
+    {
+        return $this->dateTrashed !== null && $this->dateTrashed !== '';
+    }
+
+    /**
      * Convert to array
      *
      * @return array<string, mixed>
@@ -143,6 +169,7 @@ final class FormMetadata
             'published'   => $this->published,
             'dateCreated' => $this->dateCreated,
             'dateEdited'  => $this->dateEdited,
+            'dateTrashed' => $this->dateTrashed,
         ];
     }
 }

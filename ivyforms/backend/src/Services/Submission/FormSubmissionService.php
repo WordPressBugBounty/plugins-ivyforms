@@ -13,12 +13,12 @@ use IvyForms\Common\Exceptions\ForbiddenException;
 use IvyForms\Common\Exceptions\InvalidArgumentException;
 use IvyForms\Common\Exceptions\NotFoundException;
 use IvyForms\Common\Exceptions\ValidationException;
-use IvyForms\Common\Helpers\EntryHelper;
 use IvyForms\Common\Sanitizer\Sanitizer;
 use IvyForms\Entity\Form\Form;
-use IvyForms\Factory\Entry\EntryFactory;
 use IvyForms\Services\Confirmation\ConfirmationService;
+use IvyForms\Services\Entry\DraftEntryService;
 use IvyForms\Services\Entry\EntryService;
+use IvyForms\Services\Entry\UploadedFileRecipientLink;
 use IvyForms\Services\Field\FieldDuplicateValidationService;
 use IvyForms\Services\Field\FieldService;
 use IvyForms\Services\Form\FormService;
@@ -50,6 +50,7 @@ class FormSubmissionService
     private FormSubmissionPaymentService $formSubmissionPaymentService;
     private SubmissionLanguageResolver $submissionLanguageResolver;
     private PaymentChargeHookDispatcher $paymentChargeHookDispatcher;
+    private DraftEntryService $draftEntryService;
 
     /**
      * @SuppressWarnings(PHPMD.ExcessiveParameterList)
@@ -65,7 +66,8 @@ class FormSubmissionService
         MailerService $mailerService,
         ConfirmationService $confirmationService,
         FormSubmissionPaymentService $formSubmissionPaymentService,
-        SubmissionLanguageResolver $submissionLanguageResolver
+        SubmissionLanguageResolver $submissionLanguageResolver,
+        DraftEntryService $draftEntryService
     ) {
         $this->submissionUploadService = $submissionUploadService;
         $this->formService = $formService;
@@ -79,6 +81,7 @@ class FormSubmissionService
         $this->formSubmissionPaymentService = $formSubmissionPaymentService;
         $this->submissionLanguageResolver = $submissionLanguageResolver;
         $this->paymentChargeHookDispatcher = new PaymentChargeHookDispatcher();
+        $this->draftEntryService = $draftEntryService;
     }
 
     /**
@@ -128,7 +131,8 @@ class FormSubmissionService
             $context['formFields'],
             $context['submissionData'],
             $context['formId'],
-            $paymentOutcome
+            $paymentOutcome,
+            $context['params']['resumeToken'] ?? null
         );
         if (isset($entry['payment_error'])) {
             $this->paymentChargeHookDispatcher->dispatchAbandonedCharge($context, $paymentOutcome);
@@ -173,7 +177,8 @@ class FormSubmissionService
                 $context['formId'],
                 $context['submissionData'],
                 $context['formFields'],
-                $placeholderData['fieldData'],
+                // The visitor sees file names: a recipient link does not belong on a public page.
+                UploadedFileRecipientLink::nameStoredFilesInList($placeholderData['fieldData']),
                 $placeholderData['generalData'],
                 $context['fieldLabels'],
                 $context['language']
@@ -249,7 +254,8 @@ class FormSubmissionService
             );
         }
 
-        $form = $this->formService->getFormById($formId);
+        // A trashed form must be rejected before validation and before any entry row is written.
+        $form = $this->formService->getActiveFormById($formId);
         $formFields = $this->fieldService->getAllFields($form->getId()) ?? [];
         $this->fieldService->validateFieldsType($formFields);
 
@@ -295,7 +301,11 @@ class FormSubmissionService
         );
 
         $submissionData = is_array($filteredSubmissionData)
-            ? $filteredSubmissionData
+            ? $this->submissionUploadService->withSavedFileValuesOnly(
+                $sanitizedSubmissionData,
+                $filteredSubmissionData,
+                $formFields
+            )
             : $sanitizedSubmissionData;
 
         do_action('ivyforms/form/validate_submission', $submissionData, $formFields);
@@ -355,20 +365,20 @@ class FormSubmissionService
         Form $form,
         int $formId,
         array $formFields,
-        array $submissionData
+        array $submissionData,
+        ?string $resumeToken
     ): array {
         if (!$form->isStoreEntries()) {
+            // The form keeps no entries, so a resumed Save & Continue draft is deleted once it is submitted.
+            $this->draftEntryService->deleteDraft($this->draftEntryService->findResumableDraft($formId, $resumeToken));
+
             return ['stored' => false];
         }
 
-        $entryData = EntryHelper::buildEntryData($formId);
-        $entryObj = EntryFactory::create($entryData);
-        $entryId = $this->entryService->getEntryManager()->createEntry($entryObj);
-        $this->entryService->getEntryFieldManager()->addEntryFields($formFields, $entryId, $submissionData);
-
+        // A resumed Save & Continue draft becomes this entry; otherwise a new entry is stored.
         return [
             'stored' => true,
-            'id' => $entryId,
+            'id' => $this->draftEntryService->submitEntry($formId, $resumeToken, $formFields, $submissionData),
         ];
     }
 
@@ -462,6 +472,7 @@ class FormSubmissionService
      * @param array<int, mixed> $formFields
      * @param array<string, mixed> $submissionData
      * @param array<string, mixed> $paymentOutcome
+     * @param string|null $resumeToken Save & Continue token, sanitized by the controller
      * @return array<string, mixed>
      */
     private function persistEntryWithOrphanProtection(
@@ -469,7 +480,8 @@ class FormSubmissionService
         array $formFields,
         array $submissionData,
         int $formId,
-        array $paymentOutcome
+        array $paymentOutcome,
+        ?string $resumeToken
     ): array {
         $transactionId = (string) ($paymentOutcome['paymentResult']['transactionId'] ?? '');
         if (
@@ -481,13 +493,40 @@ class FormSubmissionService
             );
         }
 
+        $entry = [];
         try {
-            $entry = $this->storeEntryIfEnabled($form, $formId, $formFields, $submissionData);
+            /**
+             * Last gate right before the entry insert, after any charge. A listener rejects the
+             * submission only by throwing ValidationException (e.g. an entry limit re-checked under
+             * a lock); a normal return lets the entry be stored.
+             *
+             * @param int $formId
+             * @param array<string, mixed> $submissionData
+             * @param array<int, mixed> $formFields
+             * @param Form $form
+             */
+            do_action('ivyforms/form/before_entry_persist', $formId, $submissionData, $formFields, $form);
+
+            $entry = $this->storeEntryIfEnabled($form, $formId, $formFields, $submissionData, $resumeToken);
+        } catch (ValidationException $exception) {
+            // Rejected at insert time: keep the listener's message; a charge already taken is orphaned.
+            $this->recordOrphanedPaymentSafely($formId, $paymentOutcome);
+
+            throw $exception;
         } catch (\Throwable $exception) {
             $this->logPersistFailure('entry', $exception);
             $this->recordOrphanedPaymentSafely($formId, $paymentOutcome);
 
             return $this->orphanedPaymentResult();
+        } finally {
+            /**
+             * Right after the entry insert, also when it failed or was rejected. Pairs with
+             * `ivyforms/form/before_entry_persist`, e.g. to release a lock.
+             *
+             * @param int $formId
+             * @param int $entryId The stored entry, or 0 when nothing was stored.
+             */
+            do_action('ivyforms/form/after_entry_persist', $formId, (int) ($entry['id'] ?? 0));
         }
 
         if (!empty($entry['stored']) && empty($entry['id']) && $paymentOutcome['paymentResult'] !== null) {

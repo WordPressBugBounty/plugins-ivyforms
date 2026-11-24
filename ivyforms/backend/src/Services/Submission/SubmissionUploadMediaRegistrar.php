@@ -14,6 +14,12 @@ namespace IvyForms\Services\Submission;
  */
 final class SubmissionUploadMediaRegistrar
 {
+    /**
+     * Marks an attachment IvyForms created for a file-upload field, so a permanent entry delete
+     * removes only attachments it owns ({@see SubmissionUploadCleaner}).
+     */
+    public const ENTRY_UPLOAD_META_KEY = '_ivyforms_entry_upload';
+
     public static function register(string $file): string
     {
         self::ensureMediaFunctionsLoaded();
@@ -23,6 +29,7 @@ final class SubmissionUploadMediaRegistrar
             return '';
         }
 
+        update_post_meta($attachId, self::ENTRY_UPLOAD_META_KEY, 1);
         self::generateMetadata($attachId, $file);
 
         return self::publicUrl($attachId);

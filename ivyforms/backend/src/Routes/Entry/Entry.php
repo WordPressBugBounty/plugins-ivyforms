@@ -5,6 +5,7 @@ namespace IvyForms\Routes\Entry;
 use IvyForms\Vendor\DI\Container;
 use IvyForms\Vendor\DI\DependencyException;
 use IvyForms\Vendor\DI\NotFoundException;
+use IvyForms\Common\Helpers\TrashQueryHelper;
 use IvyForms\Controllers\Entry\BulkUpdateEntryController;
 use IvyForms\Controllers\Entry\DeleteEntriesController;
 use IvyForms\Controllers\Entry\DeleteEntryController;
@@ -15,6 +16,8 @@ use IvyForms\Controllers\Entry\SearchEntriesController;
 use IvyForms\Controllers\Entry\UpdateEntryStarredController;
 use IvyForms\Controllers\Entry\UpdateEntryStatusController;
 use IvyForms\Infrastructure\WP\REST\RestRouteParamReader;
+use IvyForms\Services\Entry\UploadedFileAccessFeature;
+use IvyForms\Services\Permissions\PermissionGate;
 use IvyForms\Services\Permissions\PermissionResourceResolver;
 use IvyForms\Services\Permissions\RoutePermissionService;
 use WP_REST_Server;
@@ -29,6 +32,9 @@ class Entry
     {
         self::registerEntryReadRoutes($container, $routeNamespace);
         self::registerEntryWriteRoutes($container, $routeNamespace);
+        if (TrashQueryHelper::isTrashEnabled()) {
+            EntryTrash::registerRoutes($container, $routeNamespace);
+        }
     }
 
     /**
@@ -39,6 +45,19 @@ class Entry
     {
         $routePermissionService     = $container->get(RoutePermissionService::class);
         $permissionResourceResolver = $container->get(PermissionResourceResolver::class);
+
+        if (UploadedFileAccessFeature::isEnabled()) {
+            EntryUploadedFile::registerRoutes(
+                $container,
+                $routeNamespace,
+                self::permissionForEntryForm(
+                    $permissionResourceResolver,
+                    static function (int $formId) use ($container): bool {
+                        return $container->get(PermissionGate::class)->canDownloadUploadedFiles($formId);
+                    }
+                )
+            );
+        }
 
         register_rest_route(
             $routeNamespace,

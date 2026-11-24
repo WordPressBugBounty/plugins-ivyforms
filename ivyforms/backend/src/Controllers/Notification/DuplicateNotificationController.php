@@ -10,6 +10,7 @@ use IvyForms\Common\Exceptions\ValidationException;
 use IvyForms\Common\Sanitizer\Sanitizer;
 use IvyForms\Controllers\Controller;
 use IvyForms\Factory\Notification\NotificationFactory;
+use IvyForms\Services\Form\FormService;
 use IvyForms\Services\Notification\NotificationService;
 use IvyForms\Services\Translations\BackendStrings;
 use WP_REST_Request;
@@ -24,9 +25,12 @@ class DuplicateNotificationController extends Controller
 {
     private NotificationService $notificationService;
 
-    public function __construct(NotificationService $notificationService)
+    private FormService $formService;
+
+    public function __construct(NotificationService $notificationService, FormService $formService)
     {
         $this->notificationService = $notificationService;
+        $this->formService = $formService;
     }
 
     /**
@@ -54,6 +58,9 @@ class DuplicateNotificationController extends Controller
 
         // Retrieve the original notification
         $originalNotification = $this->notificationService->getNotificationById($notificationId);
+
+        // A form in Trash is read-only until Restore, its notifications included.
+        $this->formService->assertFormNotTrashed($originalNotification->getFormId());
 
         // Duplicate the notification's parameters, excluding the ID
         $newNotificationData = $originalNotification->toArray();

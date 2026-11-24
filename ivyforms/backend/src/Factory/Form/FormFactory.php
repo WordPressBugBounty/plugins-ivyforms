@@ -39,6 +39,7 @@ class FormFactory
         'published',
         'dateCreated',
         'dateEdited',
+        'dateTrashed',
         'fields',
         'description',
         'formType',
@@ -171,7 +172,8 @@ class FormFactory
                 $data['starred'] ?? false,
                 $data['published'] ?? true,
                 isset($data['dateCreated']) ? (string)$data['dateCreated'] : null,
-                isset($data['dateEdited']) ? (string)$data['dateEdited'] : null
+                isset($data['dateEdited']) ? (string)$data['dateEdited'] : null,
+                !empty($data['dateTrashed']) ? (string)$data['dateTrashed'] : null
             ),
             new FormSettings(
                 $data['showTitle'] ?? true,

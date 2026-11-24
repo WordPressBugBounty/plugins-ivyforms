@@ -13,9 +13,11 @@ namespace IvyForms\Services\WhatsNew;
 class WhatsNewHttpClient
 {
     /**
+     * Short default timeout: the header requests this on every admin page, and a missing feed only hides a card.
+     *
      * @return array<int|string, mixed>|null
      */
-    public function getJson(string $url, int $timeout = 30): ?array
+    public function getJson(string $url, int $timeout = 5): ?array
     {
         $response = wp_remote_get($url, [
             'timeout' => $timeout,

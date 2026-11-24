@@ -40,7 +40,8 @@ class SettingsService
         'timeFormat'     => 'time_format',
         'startOfWeek'    => 'start_of_week',
         'timeZoneString' => 'timezone_string',
-        'gmtOffset'      => 'gmt_offset'
+        'gmtOffset'      => 'gmt_offset',
+        'adminEmail'     => 'admin_email',
     ];
 
     /**
@@ -94,6 +95,35 @@ class SettingsService
     public function getSetting(string $settingCategoryKey, string $settingKey)
     {
         return $this->settingsCache[$settingCategoryKey][$settingKey] ?? null;
+    }
+
+    /**
+     * WordPress admin email, or an empty string when the option is missing.
+     */
+    public function getAdminEmail(): string
+    {
+        $adminEmail = $this->getSetting('wordpress', 'adminEmail');
+
+        return is_string($adminEmail) ? $adminEmail : '';
+    }
+
+    /**
+     * WordPress date and time formats used by admin and public scripts.
+     *
+     * @return array{dateFormat: string, timeFormat: string, dateTimeFormat: string}
+     */
+    public function getDateTimeFormats(): array
+    {
+        $dateFormat = $this->getSetting('wordpress', 'dateFormat');
+        $timeFormat = $this->getSetting('wordpress', 'timeFormat');
+        $dateFormat = is_string($dateFormat) ? $dateFormat : '';
+        $timeFormat = is_string($timeFormat) ? $timeFormat : '';
+
+        return [
+            'dateFormat'     => $dateFormat,
+            'timeFormat'     => $timeFormat,
+            'dateTimeFormat' => trim($dateFormat . ' ' . $timeFormat),
+        ];
     }
 
     /**

@@ -9,8 +9,10 @@ namespace IvyForms\Repository\Entry;
 
 use IvyForms\Common\Exceptions\InvalidArgumentException;
 use IvyForms\Common\Exceptions\QueryExecutionException;
+use IvyForms\Common\Helpers\DraftEntryQueryHelper;
 use IvyForms\Common\Helpers\EntryBatchUpdater;
 use IvyForms\Common\Helpers\EntryQueryHelper;
+use IvyForms\Common\Helpers\TrashQueryHelper;
 use IvyForms\Entity\Entry\Entry;
 use IvyForms\Factory\Entry\EntryFactory;
 use IvyForms\Repository\AbstractRepository;
@@ -18,8 +20,12 @@ use IvyForms\Repository\VisibleFormIdsQueryFilter;
 use IvyForms\Services\InstallActions\DB\Entry\EntriesTable;
 use IvyForms\Services\InstallActions\DB\EntryField\EntryFieldsTable as EntryFieldsTable;
 use IvyForms\Services\InstallActions\DB\Form\FormsTable;
+use IvyForms\Services\InstallActions\Migrations\AddPartialEntryColumnsToEntries;
 use IvyForms\Services\Translations\BackendStrings;
 
+/**
+ * @SuppressWarnings(PHPMD.ExcessiveClassComplexity)
+ */
 class EntryRepository extends AbstractRepository implements EntryRepositoryInterface
 {
     public const FACTORY = EntryFactory::class;
@@ -27,6 +33,12 @@ class EntryRepository extends AbstractRepository implements EntryRepositoryInter
     // Column constants
     public const COLUMN_STATUS = 'status';
     public const COLUMN_STARRED = 'starred';
+    public const COLUMN_DATE_TRASHED = TrashQueryHelper::COLUMN;
+
+    /**
+     * Column the date-range filter binds to for the current search (see buildWhereClauses()).
+     */
+    private string $dateColumn = 'e.dateCreated';
 
     /**
      * Add entry to the database
@@ -44,21 +56,26 @@ class EntryRepository extends AbstractRepository implements EntryRepositoryInter
         $dateCreated = !empty($data['dateCreated']) ? (string)$data['dateCreated'] : current_time('mysql');
         $dateEdited = !empty($data['dateEdited']) ? (string)$data['dateEdited'] : $dateCreated;
 
-        $result = $this->wpdb->insert(
-            $this->table,
-            [
-                'formId'        => $data['formId'],
-                'userId'        => $data['userId'],
-                'dateCreated'   => $dateCreated,
-                'dateEdited'    => $dateEdited,
-                'status'        => $data['status'],
-                'ipAddress'     => $data['ipAddress'],
-                'userAgent'     => $data['userAgent'],
-                'sourceURL'     => $data['sourceURL'],
-                'starred'       => $data['starred'] ? 1 : 0,
-            ],
-            ['%d', '%d', '%s', '%s', '%s', '%s', '%s', '%s', '%d']
-        );
+        $row = [
+            'formId'        => $data['formId'],
+            'userId'        => $data['userId'],
+            'dateCreated'   => $dateCreated,
+            'dateEdited'    => $dateEdited,
+            'status'        => $data['status'],
+            'ipAddress'     => $data['ipAddress'],
+            'userAgent'     => $data['userAgent'],
+            'sourceURL'     => $data['sourceURL'],
+            'starred'       => $data['starred'] ? 1 : 0,
+        ];
+        $formats = ['%d', '%d', '%s', '%s', '%s', '%s', '%s', '%s', '%d'];
+
+        // A submitted row keeps the column defaults, so it saves even before the draft columns exist.
+        if ($entity->isDraft()) {
+            $row += DraftEntryRepository::lifecycleColumns($data);
+            $formats = array_merge($formats, ['%s', '%s', '%s', '%s', '%s']);
+        }
+
+        $result = $this->wpdb->insert($this->table, $row, $formats);
 
         if ($result === false) {
             throw new QueryExecutionException(
@@ -167,6 +184,7 @@ class EntryRepository extends AbstractRepository implements EntryRepositoryInter
      */
     public function search(?array $params): array
     {
+        $params = $this->applyDefaultLifecycleScope($params);
         $queryParams = [];
         $whereClauses = $this->buildWhereClauses($params, $queryParams);
 
@@ -211,7 +229,11 @@ class EntryRepository extends AbstractRepository implements EntryRepositoryInter
 
         // Total count for pagination meta (exclude LIMIT/OFFSET)
         $countSql = "SELECT COUNT(DISTINCT e.id) FROM {$entriesTable} e $join WHERE {$whereClauses}";
-        $total = (int)$this->wpdb->get_var($this->wpdb->prepare($countSql, $queryParams));
+        // The unfiltered Trash view has no placeholders, and prepare() warns on a query without any.
+        if ($queryParams !== []) {
+            $countSql = $this->wpdb->prepare($countSql, $queryParams);
+        }
+        $total = (int)$this->wpdb->get_var($countSql);
 
         // Fetch form names for all unique formIds in the results
         $formIdToName = [];
@@ -232,7 +254,7 @@ class EntryRepository extends AbstractRepository implements EntryRepositoryInter
         }
 
         return [
-            'data' => $results,
+            'data' => DraftEntryQueryHelper::toListRows($results, current_time('mysql')),
             'meta' => [
                 'page' => $page,
                 'perPage' => $perPage,
@@ -268,7 +290,30 @@ class EntryRepository extends AbstractRepository implements EntryRepositoryInter
             $queryParams = array_merge($queryParams, array_map('strval', $filterResult['params']));
         }
 
+        // Entries travel with their form: a trashed form's entries are listed nowhere,
+        // not even in the entries Trash view, which holds only individually trashed rows.
+        $whereClauses[] = EntryQueryHelper::getActiveFormClause();
+        $whereClauses[] = TrashQueryHelper::visibilityClause('e.' . self::COLUMN_DATE_TRASHED, $params);
+
         VisibleFormIdsQueryFilter::apply($params, $whereClauses, $queryParams, 'e.formId');
+    }
+
+    /**
+     * In the Trash view the date range filters by the day the entry was trashed.
+     *
+     * @param array<string, mixed>|null $params
+     * @param array<int|string, mixed> $queryParams
+     * @return string
+     */
+    protected function buildWhereClauses(?array $params, array &$queryParams): string
+    {
+        $this->dateColumn = TrashQueryHelper::dateFilterColumn(
+            'e.' . self::COLUMN_DATE_TRASHED,
+            'e.dateCreated',
+            $params
+        );
+
+        return parent::buildWhereClauses($params, $queryParams);
     }
 
     /**
@@ -293,7 +338,7 @@ class EntryRepository extends AbstractRepository implements EntryRepositoryInter
      */
     protected function getFilterableColumns(): array
     {
-        return ['starred', 'status', 'formId', 'userId'];
+        return ['starred', 'status', 'formId', 'userId', 'lifecycleStatus'];
     }
 
     /**
@@ -313,7 +358,7 @@ class EntryRepository extends AbstractRepository implements EntryRepositoryInter
      */
     protected function getDateColumn(): string
     {
-        return 'e.dateCreated';
+        return $this->dateColumn;
     }
 
     /**
@@ -359,6 +404,36 @@ class EntryRepository extends AbstractRepository implements EntryRepositoryInter
     }
 
     /**
+     * Lists and counts show submitted entries unless the caller asks for `draft`, `expiring_soon` or
+     * `submitted`, so drafts never reach callers that expect submissions (exports, add-ons). Before
+     * the draft columns exist there is nothing to scope. The Trash view lists every trashed entry,
+     * drafts too, so a deleted draft can still be restored or deleted permanently.
+     *
+     * @param array<string, mixed>|null $params
+     * @return array<string, mixed>
+     */
+    private function applyDefaultLifecycleScope(?array $params): array
+    {
+        $params = $params ?? [];
+        $filters = isset($params['filters']) && is_array($params['filters'])
+            ? $params['filters']
+            : [];
+
+        $trashListsAll = empty($filters['lifecycleStatus'])
+            && TrashQueryHelper::isTrashEnabled()
+            && TrashQueryHelper::isTrashFilter($params);
+        if (!AddPartialEntryColumnsToEntries::isCurrent() || $trashListsAll) {
+            unset($filters['lifecycleStatus']);
+        } elseif (empty($filters['lifecycleStatus'])) {
+            $filters['lifecycleStatus'] = Entry::LIFECYCLE_SUBMITTED;
+        }
+
+        $params['filters'] = $filters;
+
+        return $params;
+    }
+
+    /**
      * Get the count of entries for the filter dropdown.
      *
      * @param array<string, mixed>|null $params
@@ -367,6 +442,11 @@ class EntryRepository extends AbstractRepository implements EntryRepositoryInter
      */
     public function getFilterCount(?array $params = null): array
     {
+        // The badges count the same rows in both views; only the Trash list widens to drafts.
+        if (isset($params['filters']) && is_array($params['filters'])) {
+            unset($params['filters']['trashed']);
+        }
+        $params = $this->applyDefaultLifecycleScope($params);
         $queryData = EntryQueryHelper::getFilterCountQuery($this->table, $params);
         $sqlToRun = $queryData['sql'];
         if ($queryData['params'] !== []) {
@@ -378,12 +458,96 @@ class EntryRepository extends AbstractRepository implements EntryRepositoryInter
                 BackendStrings::getExceptionStrings()['unable_search_entries'] . __CLASS__
             );
         }
-        return array_map('intval', $result ?: [
-            'readTrueCount' => 0,
-            'readFalseCount' => 0,
-            'starredTrueCount' => 0,
-            'starredFalseCount' => 0,
-        ]);
+        return array_map('intval', $result);
+    }
+
+    /**
+     * @param list<int> $entryIds
+     * @param string|null $dateTrashed
+     * @return list<int>
+     * @throws QueryExecutionException
+     */
+    public function setDateTrashed(array $entryIds, ?string $dateTrashed): array
+    {
+        return TrashQueryHelper::setDateTrashed(
+            $this->wpdb,
+            $this->table,
+            TrashQueryHelper::normalizeIds($entryIds),
+            $dateTrashed
+        );
+    }
+
+    /**
+     * @param int $formId
+     * @return list<int>
+     * @throws QueryExecutionException
+     */
+    public function getTrashedIds(int $formId = 0): array
+    {
+        return EntryQueryHelper::fetchTrashedEntryIds($this->wpdb, $this->table, $formId);
+    }
+
+    /**
+     * @param list<int> $entryIds
+     * @return list<int>
+     * @throws QueryExecutionException
+     */
+    public function filterTrashedIds(array $entryIds): array
+    {
+        return TrashQueryHelper::filterTrashedIds(
+            $this->wpdb,
+            $this->table,
+            TrashQueryHelper::normalizeIds($entryIds)
+        );
+    }
+
+    /**
+     * @param int $formId
+     * @return list<int>
+     * @throws QueryExecutionException
+     */
+    public function getActiveSubmittedIdsByFormId(int $formId): array
+    {
+        $sql    = "SELECT id FROM {$this->table} WHERE formId = %d AND "
+            . TrashQueryHelper::activeClause(self::COLUMN_DATE_TRASHED);
+        $params = [$formId];
+        // Before the draft columns exist every entry is a submitted one.
+        if (AddPartialEntryColumnsToEntries::isCurrent()) {
+            $sql     .= ' AND lifecycleStatus = %s';
+            $params[] = Entry::LIFECYCLE_SUBMITTED;
+        }
+
+        return TrashQueryHelper::fetchIds($this->wpdb, $this->wpdb->prepare($sql, ...$params));
+    }
+
+    /**
+     * Draft, submitted and expiring-soon totals for the lifecycle filter, in one pass. The active
+     * lifecycle filter does not narrow them; every other filter does.
+     *
+     * @param array<string, mixed>|null $params
+     * @return array{draftCount: int, submittedCount: int, expiringSoonCount: int}
+     * @throws QueryExecutionException
+     */
+    public function getLifecycleCounts(?array $params = null): array
+    {
+        $counts = ['draftCount' => 0, 'submittedCount' => 0, 'expiringSoonCount' => 0];
+        if (!AddPartialEntryColumnsToEntries::isCurrent()) {
+            return $counts;
+        }
+
+        $queryData = DraftEntryQueryHelper::getLifecycleCountQuery($this->table, $params, current_time('mysql'));
+        $result = $this->wpdb->get_row($this->wpdb->prepare($queryData['sql'], ...$queryData['params']), ARRAY_A);
+        if ($result === null) {
+            throw new QueryExecutionException(
+                BackendStrings::getExceptionStrings()['unable_search_entries'] . __CLASS__
+            );
+        }
+
+        foreach (array_keys($counts) as $key) {
+            $counts[$key] = (int) ($result[$key] ?? 0);
+        }
+
+        return $counts;
     }
 
     /**
@@ -439,12 +603,8 @@ class EntryRepository extends AbstractRepository implements EntryRepositoryInter
         foreach ($results as $row) {
             $counts[(int)$row['formId']] = (int)$row['count'];
         }
-        foreach ($queryData['formIds'] as $id) {
-            if (!isset($counts[$id])) {
-                $counts[$id] = 0;
-            }
-        }
-        return $counts;
+        // Forms without entries are not in the GROUP BY result; report them as 0.
+        return $counts + array_fill_keys($queryData['formIds'], 0);
     }
 
     /**
@@ -460,6 +620,16 @@ class EntryRepository extends AbstractRepository implements EntryRepositoryInter
     }
 
     /**
+     * @param list<int> $formIds
+     * @return list<int>
+     * @throws QueryExecutionException
+     */
+    public function getIdsByFormIds(array $formIds): array
+    {
+        return EntryQueryHelper::fetchEntryIdsByFormIds($this->wpdb, $this->table, $formIds);
+    }
+
+    /**
      * Get allowed columns for bulk update operations
      *
      * @return string[]
@@ -470,5 +640,15 @@ class EntryRepository extends AbstractRepository implements EntryRepositoryInter
             self::COLUMN_STARRED,
             self::COLUMN_STATUS,
         ];
+    }
+
+    /**
+     * Bulk read/star skips entries in Trash: they keep the state they get back on Restore.
+     *
+     * @return string
+     */
+    protected function bulkUpdateScopeClause(): string
+    {
+        return ' AND ' . TrashQueryHelper::activeClause(self::COLUMN_DATE_TRASHED);
     }
 }

@@ -18,6 +18,9 @@ use IvyForms\ValueObjects\Entry\Entry as EntryValueObject;
 class Entry
 {
     public const DEFAULT_STATUS = 'unread';
+    public const LIFECYCLE_DRAFT = 'draft';
+    public const LIFECYCLE_SUBMITTED = 'submitted';
+    public const DEFAULT_LIFECYCLE_STATUS = self::LIFECYCLE_SUBMITTED;
 
     /**
      * @var EntryValueObject
@@ -135,6 +138,30 @@ class Entry
     }
 
     /**
+     * @return string|null When the entry was moved to Trash, or null while active.
+     */
+    public function getDateTrashed(): ?string
+    {
+        return $this->entry->getDateTrashed();
+    }
+
+    /**
+     * @param string|null $dateTrashed The persisted trash timestamp; null clears it.
+     */
+    public function setDateTrashed(?string $dateTrashed): void
+    {
+        $this->entry->dateTrashed = $dateTrashed;
+    }
+
+    /**
+     * @return bool
+     */
+    public function isTrashed(): bool
+    {
+        return $this->entry->isTrashed();
+    }
+
+    /**
      * Get the status of the entry.
      *
      * @return string The status of the entry.
@@ -234,25 +261,183 @@ class Entry
     }
 
     /**
+     * Get the lifecycle status of the entry (`draft` or `submitted`).
+     *
+     * @return string The lifecycle status.
+     */
+    public function getLifecycleStatus(): string
+    {
+        return $this->entry->getLifecycleStatus();
+    }
+
+    /**
+     * Check if the entry is currently a draft (partial submission).
+     *
+     * @return bool True if the entry lifecycle status is 'draft'.
+     */
+    public function isDraft(): bool
+    {
+        return $this->getLifecycleStatus() === self::LIFECYCLE_DRAFT;
+    }
+
+    /**
+     * Get the expiry date of a draft entry (site time, `Y-m-d H:i:s`).
+     *
+     * @return string|null The expiry date or null if not set.
+     */
+    public function getExpiresAt(): ?string
+    {
+        return $this->entry->getExpiresAt();
+    }
+
+    /**
+     * Get the time from which a draft counts as expiring soon (site time, `Y-m-d H:i:s`).
+     *
+     * @return string|null The warning time or null if not set.
+     */
+    public function getExpiryWarningAt(): ?string
+    {
+        return $this->entry->getExpiryWarningAt();
+    }
+
+    /**
+     * Get the hashed resume token used to resume a draft entry.
+     *
+     * The raw resume token is never stored; this is the SHA-256 hex digest
+     * (`hash('sha256', $rawToken)`) persisted at rest.
+     *
+     * @return string|null The resume token hash or null if not set.
+     */
+    public function getResumeTokenHash(): ?string
+    {
+        return $this->entry->getResumeTokenHash();
+    }
+
+    /**
+     * Get the draft progress metadata (current page, completed pages, ...).
+     *
+     * @return array<string, mixed>
+     */
+    public function getDraftMeta(): array
+    {
+        return $this->entry->getDraftMeta();
+    }
+
+    /**
+     * Turn a new entry into a draft that can be resumed with the token behind `$resumeTokenHash`.
+     *
+     * @param array<string, mixed> $draftMeta
+     */
+    public function startDraft(
+        string $resumeTokenHash,
+        string $expiresAt,
+        string $expiryWarningAt,
+        array $draftMeta
+    ): void {
+        $this->entry->lifecycleStatus = self::LIFECYCLE_DRAFT;
+        $this->entry->resumeTokenHash = $resumeTokenHash;
+        $this->refreshDraft($expiresAt, $expiryWarningAt, $draftMeta);
+    }
+
+    /**
+     * Extend a draft after another save. The resume token stays the same.
+     *
+     * @param array<string, mixed> $draftMeta
+     */
+    public function refreshDraft(string $expiresAt, string $expiryWarningAt, array $draftMeta): void
+    {
+        $this->entry->expiresAt = $expiresAt;
+        $this->entry->expiryWarningAt = $expiryWarningAt;
+        $this->entry->draftMeta = $draftMeta;
+    }
+
+    /**
+     * Point a draft at a new resume token; the previous link stops working.
+     */
+    public function rotateResumeToken(string $resumeTokenHash): void
+    {
+        $this->entry->resumeTokenHash = $resumeTokenHash;
+    }
+
+    /**
+     * Finalize a draft as a submitted entry. The resume token, expiry and progress metadata are
+     * cleared, so the resume link stops working.
+     */
+    public function markSubmitted(): void
+    {
+        $this->entry->lifecycleStatus = self::LIFECYCLE_SUBMITTED;
+        $this->entry->expiresAt = null;
+        $this->entry->expiryWarningAt = null;
+        $this->entry->resumeTokenHash = null;
+        $this->entry->draftMeta = [];
+    }
+
+    /**
+     * Whether the draft is in its expiring-soon window at `$now` (site time, `Y-m-d H:i:s`).
+     */
+    public function isExpiringSoon(string $now): bool
+    {
+        $warningAt = $this->getExpiryWarningAt();
+        $expiresAt = $this->getExpiresAt();
+
+        return $this->isDraft()
+            && $warningAt !== null
+            && $expiresAt !== null
+            && $warningAt <= $now
+            && $expiresAt > $now;
+    }
+
+    /**
+     * A resume token is a bearer credential, so guests and logged-out visitors may use it. A
+     * draft bound to a WordPress user still rejects a different logged-in user.
+     */
+    public function canBeResumedBy(int $currentUserId): bool
+    {
+        $boundUserId = (int) ($this->getUserId() ?? 0);
+
+        return $boundUserId <= 0 || $currentUserId <= 0 || $boundUserId === $currentUserId;
+    }
+
+    /**
      * Convert the entry entity to an array.
+     *
+     * When `$raw` is true, the array is shaped for DB persistence and includes the hashed resume
+     * token and the draft progress metadata. When `$raw` is false, the array is shaped for API
+     * responses: neither is exposed, only `hasResumeToken` and `expiringSoon`.
      *
      * @param bool $raw If true, returns raw values (for DB), otherwise formatted for response.
      * @return array<string, mixed> The form entity as an array.
      */
     public function toArray(bool $raw = false): array
     {
-        return [
+        $data = [
             'id'            => $this->getId(),
             'formId'        => $this->getFormId(),
             'userId'        => $this->getUserId(),
             'author'        => get_userdata($this->getUserId())->user_nicename ?? '',
             'dateCreated'   => $this->getDateCreated(),
             'dateEdited'    => $this->getDateEdited(),
+            'dateTrashed'   => $this->getDateTrashed(),
             'status'        => $this->getStatus(),
             'ipAddress'     => $this->getIpAddress(),
             'userAgent'     => $raw ? $this->getUserAgent() : EntryHelper::getBrowserName($this->getUserAgent()),
             'sourceURL'     => $this->getSourceURL(),
             'starred'       => $this->isStarred(),
+            'lifecycleStatus' => $this->getLifecycleStatus(),
+            'expiresAt'     => $this->getExpiresAt(),
         ];
+
+        if ($raw) {
+            $data['expiryWarningAt'] = $this->getExpiryWarningAt();
+            $data['resumeTokenHash'] = $this->getResumeTokenHash();
+            $data['draftMeta'] = $this->getDraftMeta();
+
+            return $data;
+        }
+
+        $data['hasResumeToken'] = $this->getResumeTokenHash() !== null;
+        $data['expiringSoon'] = $this->isExpiringSoon(current_time('mysql'));
+
+        return $data;
     }
 }

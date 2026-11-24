@@ -10,12 +10,18 @@ namespace IvyForms\Repository\Form;
 use IvyForms\Common\Exceptions\QueryExecutionException;
 use IvyForms\Common\Helpers\FormPageHelper;
 use IvyForms\Common\Helpers\FormPersistenceHelper;
+use IvyForms\Common\Helpers\TrashQueryHelper;
 use IvyForms\Entity\Form\Form;
 use IvyForms\Factory\Form\FormFactory;
 use IvyForms\Repository\AbstractRepository;
+use IvyForms\Repository\DateRangeQueryFilter;
 use IvyForms\Repository\VisibleFormIdsQueryFilter;
 use IvyForms\Services\Translations\BackendStrings;
 
+/**
+ * Form persistence, including the Trash (soft delete) column. Every read site that must not
+ * see trashed forms filters on `dateTrashed IS NULL` here, so the guards live in one place.
+ */
 class FormRepository extends AbstractRepository implements FormRepositoryInterface
 {
     public const FACTORY = FormFactory::class;
@@ -25,6 +31,12 @@ class FormRepository extends AbstractRepository implements FormRepositoryInterfa
 
     public const COLUMN_DATE_CREATED = 'dateCreated';
 
+    public const COLUMN_DATE_TRASHED = TrashQueryHelper::COLUMN;
+
+    /**
+     * Column the date-range filter binds to for the current search (see buildWhereClauses()).
+     */
+    private string $dateColumn = self::COLUMN_DATE_CREATED;
 
     /**
      * Add form to the database
@@ -150,6 +162,9 @@ class FormRepository extends AbstractRepository implements FormRepositoryInterfa
     /**
      * Get the count of filters for the filter dropdown.
      *
+     * Published/starred counts cover active forms only, so trashing a form moves it
+     * from those badges into `trashCount` instead of silently shrinking them.
+     *
      * @param array<string, mixed>|null $params
      * @return array<string, int>
      * @throws QueryExecutionException
@@ -158,21 +173,26 @@ class FormRepository extends AbstractRepository implements FormRepositoryInterfa
     {
         $queryParams = [];
         $whereClauses = [];
-        $this->addDateRangeClauses(
-            $this->filterCountDateRange($params),
-            $whereClauses,
-            $queryParams
-        );
         VisibleFormIdsQueryFilter::apply($params, $whereClauses, $queryParams, 'id');
 
         $where = $whereClauses === [] ? '' : 'WHERE ' . implode(' AND ', $whereClauses);
-        $sql = "SELECT 
-            SUM(published = 1) as publishedTrueCount,
-            SUM(published = 0) as publishedFalseCount,
-            SUM(starred = 1) as starredTrueCount,
-            SUM(starred = 0) as starredFalseCount
+        // Columns are named explicitly: search() may have switched getDateColumn() to dateTrashed.
+        $columns = TrashQueryHelper::filterCountColumns(
+            [
+                'publishedTrueCount'  => 'published = 1',
+                'publishedFalseCount' => 'published = 0',
+                'starredTrueCount'    => 'starred = 1',
+                'starredFalseCount'   => 'starred = 0',
+            ],
+            self::COLUMN_DATE_TRASHED,
+            self::COLUMN_DATE_CREATED,
+            DateRangeQueryFilter::fromParams($params)
+        );
+        $sql = "SELECT
+            {$columns['sql']}
         FROM {$this->table} {$where}";
 
+        $queryParams = array_merge($columns['params'], $queryParams);
         $sqlToRun = $sql;
         if ($queryParams !== []) {
             $sqlToRun = $this->wpdb->prepare($sql, ...$queryParams);
@@ -188,29 +208,76 @@ class FormRepository extends AbstractRepository implements FormRepositoryInterfa
             'publishedFalseCount' => 0,
             'starredTrueCount' => 0,
             'starredFalseCount' => 0,
+            'trashCount' => 0,
         ]);
     }
 
     /**
-     * @param array<string, mixed>|null $params
-     * @return array<int, string>
+     * getAll() returns active forms only; Trash is reached through `search()` with `filters.trashed = 1`.
+     *
+     * @return string
      */
-    private function filterCountDateRange(?array $params): array
+    protected function getAllScopeClause(): string
     {
-        if (!is_array($params) || !isset($params['dateRange']) || !is_array($params['dateRange'])) {
-            return [];
-        }
-
-        $dateRange = [];
-        foreach (array_values($params['dateRange']) as $value) {
-            $dateRange[] = is_scalar($value) ? (string) $value : '';
-        }
-
-        return $dateRange;
+        return ' WHERE ' . TrashQueryHelper::activeClause(self::COLUMN_DATE_TRASHED);
     }
 
     /**
-     * Check if a form exists by its ID.
+     * Bulk star/publish skips trashed forms: they keep the state they get back on Restore.
+     *
+     * @return string
+     */
+    protected function bulkUpdateScopeClause(): string
+    {
+        return ' AND ' . TrashQueryHelper::activeClause(self::COLUMN_DATE_TRASHED);
+    }
+
+    /**
+     * @param list<int> $formIds
+     * @param string|null $dateTrashed
+     * @return list<int>
+     * @throws QueryExecutionException
+     */
+    public function setDateTrashed(array $formIds, ?string $dateTrashed): array
+    {
+        return TrashQueryHelper::setDateTrashed(
+            $this->wpdb,
+            $this->table,
+            TrashQueryHelper::normalizeIds($formIds),
+            $dateTrashed
+        );
+    }
+
+    /**
+     * @return list<int>
+     * @throws QueryExecutionException
+     */
+    public function getTrashedIds(): array
+    {
+        return TrashQueryHelper::fetchIds(
+            $this->wpdb,
+            "SELECT id FROM {$this->table} WHERE "
+            . TrashQueryHelper::trashedClause(self::COLUMN_DATE_TRASHED) . ' ORDER BY id ASC'
+        );
+    }
+
+    /**
+     * @param list<int> $formIds
+     * @return list<int>
+     * @throws QueryExecutionException
+     */
+    public function filterTrashedIds(array $formIds): array
+    {
+        return TrashQueryHelper::filterTrashedIds(
+            $this->wpdb,
+            $this->table,
+            TrashQueryHelper::normalizeIds($formIds)
+        );
+    }
+
+    /**
+     * Check if an active form exists by its ID. A trashed form reads as missing so that
+     * preview, `IvyFormsAPI::formExists()` and `getForm()` agree with each other.
      *
      * @param int $formId
      *
@@ -220,7 +287,8 @@ class FormRepository extends AbstractRepository implements FormRepositoryInterfa
     public function exists(int $formId): bool
     {
         $query = $this->wpdb->prepare(
-            "SELECT COUNT(*) FROM " . $this->table . " WHERE id = %d",
+            "SELECT COUNT(*) FROM " . $this->table . " WHERE id = %d AND "
+            . TrashQueryHelper::activeClause(self::COLUMN_DATE_TRASHED),
             $formId
         );
         $count = $this->wpdb->get_var($query);
@@ -288,7 +356,8 @@ class FormRepository extends AbstractRepository implements FormRepositoryInterfa
     public function getIdNamePairs(): array
     {
         $rows = $this->wpdb->get_results(
-            "SELECT id, name FROM {$this->table} ORDER BY name ASC",
+            "SELECT id, name FROM {$this->table} WHERE "
+            . TrashQueryHelper::activeClause(self::COLUMN_DATE_TRASHED) . ' ORDER BY name ASC',
             ARRAY_A
         );
         if ($rows === null) {
@@ -387,7 +456,30 @@ class FormRepository extends AbstractRepository implements FormRepositoryInterfa
     {
         parent::addFilterClauses($params, $whereClauses, $queryParams);
 
+        // `trashed` is not a filterable column (the generic loop cannot express IS NULL),
+        // so the list is always split here: Trash view or active view, never both.
+        $whereClauses[] = TrashQueryHelper::visibilityClause(self::COLUMN_DATE_TRASHED, $params);
+
         VisibleFormIdsQueryFilter::apply($params, $whereClauses, $queryParams, 'id');
+    }
+
+    /**
+     * In the Trash view the date range filters by the day the form was trashed; the parent
+     * only hands `addDateRangeClauses()` the range, so the column is resolved up front.
+     *
+     * @param array<string, mixed>|null $params
+     * @param array<int|string, mixed> $queryParams
+     * @return string
+     */
+    protected function buildWhereClauses(?array $params, array &$queryParams): string
+    {
+        $this->dateColumn = TrashQueryHelper::dateFilterColumn(
+            self::COLUMN_DATE_TRASHED,
+            self::COLUMN_DATE_CREATED,
+            $params
+        );
+
+        return parent::buildWhereClauses($params, $queryParams);
     }
 
     /**
@@ -427,7 +519,7 @@ class FormRepository extends AbstractRepository implements FormRepositoryInterfa
      */
     protected function getDateColumn(): string
     {
-        return self::COLUMN_DATE_CREATED;
+        return $this->dateColumn;
     }
 
     /**

@@ -10,6 +10,7 @@ import '@/assets/scss/main.scss'
 import 'element-plus/dist/index.css'
 import { useLabelsStore } from '@/stores/labels'
 import api, { installIvyGlobals, dispatchIvyReady } from '@/composables/IvyFormAPI'
+import IvyMessage from '@/views/_components/message/ivyMessage.ts'
 import { registerLiteComponents } from '@/composables/registerLiteComponents'
 import { useApiClient } from '@/composables/useApiClient'
 import { registerHiddenFieldValueInit } from '@/composables/useHiddenFieldValue'
@@ -50,7 +51,19 @@ const isEditorContext =
   w.IvyForms.api = api as unknown as IvyFormAPI
   w.IvyForms.hooks = api.hooks
   w.IvyForms.fields = api.fields
+  // Pro public features (Save & Continue, etc.) call these the same way admin does.
   w.IvyForms.useApiClient = useApiClient
+  w.IvyForms.IvyMessage = IvyMessage
+  // Admin exposes getLabel from the Pinia labels store; public needs the same bridge so
+  // Pro SFCs using window.IvyForms.getLabel resolve wpIvyLabels on the frontend.
+  w.IvyForms.getLabel = (key: string, fallback = '') => {
+    const labels = (window as unknown as { wpIvyLabels?: Record<string, string> }).wpIvyLabels
+    const value = labels?.[key]
+    if (typeof value === 'string' && value !== '') {
+      return value
+    }
+    return fallback || key
+  }
   registerHiddenFieldValueInit()
 })()
 

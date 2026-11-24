@@ -6,6 +6,7 @@ use IvyForms\Common\Exceptions\InvalidArgumentException;
 use IvyForms\Entity\Slack\SlackFeed;
 use IvyForms\Factory\Slack\SlackFeedFactory;
 use IvyForms\Repository\Slack\SlackFeedRepositoryInterface;
+use IvyForms\Services\Form\FormService;
 use IvyForms\Services\InstallActions\DB\Slack\SlackFeedsTable;
 use IvyForms\Services\InstallActions\Migrations\EnsureSlackFeedsTable;
 use IvyForms\Services\Translations\BackendStrings;
@@ -17,9 +18,12 @@ class SlackFeedService
 
     private SlackFeedRepositoryInterface $repository;
 
-    public function __construct(SlackFeedRepositoryInterface $repository)
+    private FormService $formService;
+
+    public function __construct(SlackFeedRepositoryInterface $repository, FormService $formService)
     {
-        $this->repository = $repository;
+        $this->repository  = $repository;
+        $this->formService = $formService;
     }
 
     /**
@@ -60,6 +64,9 @@ class SlackFeedService
         if (trim((string) ($data['name'] ?? '')) === '') {
             throw new InvalidArgumentException(BackendStrings::getSlackStrings()['slack_feed_name_required']);
         }
+
+        // A form in Trash is read-only until Restore, its Slack feeds included.
+        $this->formService->assertFormNotTrashed($formId);
 
         $this->assertSchemaStoresFeedSettings($data);
 
@@ -106,6 +113,8 @@ class SlackFeedService
             throw new InvalidArgumentException(BackendStrings::getSlackStrings()['slack_feed_not_found']);
         }
 
+        $this->formService->assertFormNotTrashed($existing->getFormId());
+
         if (array_key_exists('channels', $data)) {
             $this->assertChannelsWithinLimit($data);
         }
@@ -130,6 +139,11 @@ class SlackFeedService
 
     public function delete(int $id): bool
     {
+        $existing = $this->repository->getById($id);
+        if ($existing !== null) {
+            $this->formService->assertFormNotTrashed($existing->getFormId());
+        }
+
         return $this->repository->delete($id) > 0;
     }
 

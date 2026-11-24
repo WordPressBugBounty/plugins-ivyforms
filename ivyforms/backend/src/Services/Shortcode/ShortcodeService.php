@@ -154,8 +154,22 @@ class ShortcodeService
                 : $confirmation;
         }
 
+        $formArr = $form->toArray();
+
+        /**
+         * Add render-only keys to the public form payload (e.g. an availability status).
+         *
+         * The result is printed on the public page for every visitor: never add entries,
+         * emails, IPs, submission counts or integration secrets. A non-array result is ignored.
+         *
+         * @param array<string, mixed> $formArr
+         * @param \IvyForms\Entity\Form\Form $form
+         */
+        $publicFormArr = apply_filters('ivyforms/form/public_payload', $formArr, $form);
+        /** @var mixed $publicFormArr Callbacks may return anything; only an array replaces the payload. */
+
         $payload = [
-            'form'    => $form->toArray(),
+            'form'    => is_array($publicFormArr) ? $publicFormArr : $formArr,
             'fields'  => $fieldsMap,
             'id'      => $form->getId(),
             'counter' => $counter,

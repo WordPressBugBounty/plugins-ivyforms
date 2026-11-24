@@ -38,6 +38,7 @@ final class SubmissionPayloadParser
         'paypalOrderId'  => self::SCALAR_TYPE_STRING,
         'idempotencyKey' => self::SCALAR_TYPE_STRING,
         'language'       => self::SCALAR_TYPE_STRING,
+        'resumeToken'    => self::SCALAR_TYPE_STRING,
     ];
 
     /**

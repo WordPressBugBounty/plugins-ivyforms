@@ -15,6 +15,9 @@ use IvyForms\Services\Shortcode\ShortcodeService;
 use IvyForms\Services\Slack\Hooks\SlackDisconnectHook;
 use IvyForms\Services\Slack\Hooks\SlackFormDeleteHook;
 use IvyForms\Services\Slack\Hooks\SlackSubmissionHook;
+use IvyForms\Services\Submission\UploadedFileAdminNotices;
+use IvyForms\Services\Submission\UploadedFileDirectoryGuard;
+use IvyForms\Services\Submission\UploadedFileMoveRun;
 use IvyForms\Vendor\DI\Container;
 use IvyForms\Vendor\DI\DependencyException;
 use IvyForms\Vendor\DI\NotFoundException;
@@ -39,6 +42,12 @@ class FeatureHooks
         if (Features::enabled('multilang-support')) {
             MultilingualHooks::registerBootHooks();
         }
+
+        // The private upload folder (IVY-1551); each callback checks its own flag.
+        add_action('init', [UploadedFileDirectoryGuard::class, 'ensure'], 1);
+        add_action(UploadedFileMoveRun::CONTINUE_HOOK, [UploadedFileDirectoryGuard::class, 'ensure']);
+        add_action('admin_notices', [UploadedFileAdminNotices::class, 'renderUnavailableNotice']);
+        add_action('admin_notices', [UploadedFileAdminNotices::class, 'renderOwnedElsewhereNotice']);
     }
 
     /**

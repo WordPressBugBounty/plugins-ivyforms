@@ -4,6 +4,7 @@ namespace IvyForms\Services\GoogleSheets;
 
 use IvyForms\Common\Exceptions\InvalidArgumentException;
 use IvyForms\Entity\GoogleSheets\GoogleSheetIntegration;
+use IvyForms\Services\Form\FormService;
 use IvyForms\Services\Translations\BackendStrings;
 use IvyForms\Repository\GoogleSheets\GoogleSheetsRepositoryInterface;
 use IvyForms\ValueObjects\GoogleSheets\GoogleSheetIntegration as GoogleSheetIntegrationValueObject;
@@ -15,9 +16,12 @@ class GoogleSheetsManagerService
 {
     private GoogleSheetsRepositoryInterface $repository;
 
-    public function __construct(GoogleSheetsRepositoryInterface $repository)
+    private FormService $formService;
+
+    public function __construct(GoogleSheetsRepositoryInterface $repository, FormService $formService)
     {
-        $this->repository = $repository;
+        $this->repository  = $repository;
+        $this->formService = $formService;
     }
 
     /**
@@ -35,6 +39,8 @@ class GoogleSheetsManagerService
         array $smartLogic = [],
         bool $enabled = true
     ): GoogleSheetIntegration {
+        // A form in Trash is read-only until Restore, its Google Sheets integrations included.
+        $this->formService->assertFormNotTrashed($formId);
         $this->validateIntegrationLimit($formId);
 
         $valueObject = new GoogleSheetIntegrationValueObject(
@@ -68,6 +74,8 @@ class GoogleSheetsManagerService
             throw new InvalidArgumentException('Google Sheets integration not found');
         }
 
+        $this->formService->assertFormNotTrashed($integration->getFormId());
+
         if (isset($data['spreadsheet_id'])) {
             $integration->setSpreadsheetId((string) $data['spreadsheet_id']);
         }
@@ -99,6 +107,11 @@ class GoogleSheetsManagerService
 
     public function deleteIntegration(int $id): bool
     {
+        $integration = $this->repository->findById($id);
+        if ($integration) {
+            $this->formService->assertFormNotTrashed($integration->getFormId());
+        }
+
         return $this->repository->deleteById($id);
     }
 
@@ -109,6 +122,8 @@ class GoogleSheetsManagerService
         if (!$integration) {
             throw new InvalidArgumentException('Google Sheets integration not found');
         }
+
+        $this->formService->assertFormNotTrashed($integration->getFormId());
 
         $integration->setEnabled(!$integration->isEnabled());
         $this->repository->update($integration->getId(), $integration);

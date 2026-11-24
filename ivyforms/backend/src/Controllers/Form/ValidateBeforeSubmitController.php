@@ -63,7 +63,7 @@ class ValidateBeforeSubmitController extends Controller
             );
         }
 
-        $form = $this->formService->getFormById($formId);
+        $form = $this->formService->getActiveFormById($formId);
         $formFields = $this->fieldService->getAllFields($form->getId());
 
         $pageId = $data->get_param('pageId');

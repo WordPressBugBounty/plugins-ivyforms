@@ -74,7 +74,7 @@ class SearchEntriesController extends Controller
 
         $filterCount = $this->entryService->getEntryManager()->getFilterCount($params);
         // Pass `true` to retrieve raw field values for the result table.
-        $entryFields = $this->entryService->getEntryFieldManager()->getEntryFields($entriesArr['data'], true);
+        $entryFields = $this->entryService->getEntryFieldManager()->getEntryFields($entriesArr['data'], true, true);
         $formIdToName = $entriesArr['formIdToName'] ?? [];
 
         // Return the response with data and meta

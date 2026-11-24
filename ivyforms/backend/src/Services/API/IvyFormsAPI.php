@@ -3,11 +3,13 @@
 namespace IvyForms\Services\API;
 
 use Exception;
+use IvyForms\Common\Helpers\TrashQueryHelper;
 use IvyForms\Factory\Form\FormFactory;
 use IvyForms\Services\Confirmation\ConfirmationService;
 use IvyForms\Services\Entry\EntryService;
 use IvyForms\Services\FieldOptions\FieldOptionsService;
 use IvyForms\Services\Form\FormService;
+use IvyForms\Services\Form\FormTrashService;
 use IvyForms\Services\Field\FieldService;
 use IvyForms\Common\Exceptions\NotFoundException;
 use IvyForms\Common\Exceptions\InvalidArgumentException;
@@ -35,6 +37,7 @@ class IvyFormsAPI
 
     private static ?self $instance = null;
     private FormService $formService;
+    private FormTrashService $formTrashService;
     private FieldService $fieldService;
     private FieldOptionsService $fieldOptionsService;
     private NotificationService $notificationService;
@@ -43,6 +46,7 @@ class IvyFormsAPI
     private SettingsService $settingsService;
     private function __construct(
         FormService $formService,
+        FormTrashService $formTrashService,
         FieldService $fieldService,
         FieldOptionsService $fieldOptionsService,
         NotificationService $notificationService,
@@ -51,6 +55,7 @@ class IvyFormsAPI
         SettingsService $settingsService
     ) {
         $this->formService = $formService;
+        $this->formTrashService = $formTrashService;
         $this->fieldService = $fieldService;
         $this->fieldOptionsService = $fieldOptionsService;
         $this->notificationService = $notificationService;
@@ -129,6 +134,7 @@ class IvyFormsAPI
                 $container = $builder->build();
 
                 $formService = $container->get(FormService::class);
+                $formTrashService = $container->get(FormTrashService::class);
                 $fieldService = $container->get(FieldService::class);
                 $fieldOptionsService = $container->get(FieldOptionsService::class);
                 $notificationService = $container->get(NotificationService::class);
@@ -138,6 +144,7 @@ class IvyFormsAPI
 
                 self::$instance = new self(
                     $formService,
+                    $formTrashService,
                     $fieldService,
                     $fieldOptionsService,
                     $notificationService,
@@ -152,7 +159,8 @@ class IvyFormsAPI
     }
 
     /**
-     * Get a single form by ID
+     * Get a single active form by ID. A trashed form is reported as not found,
+     * consistent with getForms() and formExists().
      *
      * @param int $formId
      * @return object|WP_Error
@@ -165,7 +173,7 @@ class IvyFormsAPI
                     BackendStrings::getExceptionStrings()['invalid_form_id']
                 );
             }
-            return self::getInstance()->formService->getFormById($formId);
+            return self::getInstance()->formService->getActiveFormById($formId);
         });
     }
 
@@ -201,7 +209,8 @@ class IvyFormsAPI
     }
 
     /**
-     * Update an existing form
+     * Update an existing form. A form in Trash is refused (not_found), as in the admin builder:
+     * restore it first.
      *
      * @param int $formId
      * @param mixed[] $formData
@@ -220,13 +229,16 @@ class IvyFormsAPI
                     BackendStrings::getExceptionStrings()['invalid_form_data']
                 );
             }
+            self::getInstance()->formService->getActiveFormById($formId);
             $formData = FormFactory::create($formData);
             return self::getInstance()->formService->updateForm($formId, $formData);
         });
     }
 
     /**
-     * Delete a form
+     * Move a form to Trash — the same thing the admin Delete action does.
+     * While Trash is off (flag off or schema not ready), the form is deleted for good instead,
+     * with everything hanging off it, the same as the admin Delete then.
      *
      * @param int $formId
      * @return bool | WP_Error
@@ -234,15 +246,61 @@ class IvyFormsAPI
     public static function deleteForm(int $formId)
     {
         return self::handleErrors(function () use ($formId) {
-            if ($formId <= 0) {
-                throw new InvalidArgumentException(
-                    BackendStrings::getExceptionStrings()['invalid_form_id']
-                );
+            self::assertValidFormId($formId);
+            if (!TrashQueryHelper::isTrashEnabled()) {
+                self::getInstance()->formTrashService->permanentlyDeleteForms([$formId]);
+                return true;
             }
-            self::getInstance()->formService->deleteForm($formId);
-            self::getInstance()->fieldService->deleteFieldsByFormId($formId);
+            self::getInstance()->formTrashService->trashForms([$formId]);
             return true;
         });
+    }
+
+    /**
+     * Restore a form from Trash — the same thing the admin Restore action does.
+     *
+     * @param int $formId
+     * @return bool | WP_Error True when the form was in Trash and is active again; false when it was
+     *                         not in Trash or Trash is off (flag off or schema not ready); WP_Error
+     *                         (`invalid_argument`) when its permanent delete has already started
+     */
+    public static function restoreForm(int $formId)
+    {
+        return self::handleErrors(function () use ($formId) {
+            self::assertValidFormId($formId);
+            if (!TrashQueryHelper::isTrashEnabled()) {
+                return false;
+            }
+            return self::getInstance()->formTrashService->restoreForms([$formId]) > 0;
+        });
+    }
+
+    /**
+     * Delete a form for good, in Trash or not — the same thing the admin Delete permanently does:
+     * its entries (and, while Trash is on, the files uploaded with them), notifications,
+     * confirmations, fields and the form row. Runs in one go, without the admin's time budget.
+     *
+     * @param int $formId
+     * @return bool | WP_Error True when the form row was deleted
+     */
+    public static function permanentlyDeleteForm(int $formId)
+    {
+        return self::handleErrors(function () use ($formId) {
+            self::assertValidFormId($formId);
+            return self::getInstance()->formTrashService->permanentlyDeleteForms([$formId]) > 0;
+        });
+    }
+
+    /**
+     * @throws InvalidArgumentException
+     */
+    private static function assertValidFormId(int $formId): void
+    {
+        if ($formId <= 0) {
+            throw new InvalidArgumentException(
+                BackendStrings::getExceptionStrings()['invalid_form_id']
+            );
+        }
     }
 
     /**
@@ -441,7 +499,7 @@ class IvyFormsAPI
                     BackendStrings::getExceptionStrings()['invalid_form_id']
                 );
             }
-            $form = self::getInstance()->formService->getFormById($formId);
+            $form = self::getInstance()->formService->getActiveFormById($formId);
             if (method_exists($form, 'getIntegrationSettings')) {
                 $integrationSettings = $form->getIntegrationSettings();
                 return $integrationSettings->isIntegrationEnabled($integration)

@@ -18,9 +18,14 @@ use IvyForms\Services\InstallActions\ActivationCapabilitiesHook;
 use IvyForms\Services\InstallActions\ActivationSettingsHook;
 use IvyForms\Services\InstallActions\DeleteDatabaseHook;
 use IvyForms\Services\InstallActions\DeletionMultisite;
+use IvyForms\Services\Entry\DraftEntryService;
+use IvyForms\Services\InstallActions\Migrations\AddPartialEntryColumnsToEntries;
 use IvyForms\Services\InstallActions\Migrations\EnsureSlackFeedsTable;
+use IvyForms\Services\InstallActions\Migrations\TrashSchemaMigrations;
 use IvyForms\Services\Permissions\AccessRulesCapabilityBootstrap;
 use IvyForms\Services\Settings\SettingsService;
+use IvyForms\Services\Submission\UploadedFileDirectoryGuard;
+use IvyForms\Services\Submission\UploadedFileMoveRun;
 
 /**
  * Handles WordPress activation / deactivation / uninstall callbacks.
@@ -40,6 +45,7 @@ class PluginInstallLifecycle
 
         ActivationDatabaseHook::init();
         ActivationCapabilitiesHook::ensureAdministratorCaps();
+        UploadedFileDirectoryGuard::ensure();
     }
 
     /**
@@ -54,6 +60,15 @@ class PluginInstallLifecycle
         ActivationCapabilitiesHook::ensureAdministratorCapsIfMissing();
         AccessRulesCapabilityBootstrap::maybeRunOnce();
         EnsureSlackFeedsTable::maybeRunOnce();
+        AddPartialEntryColumnsToEntries::maybeRunOnce();
+    }
+
+    /**
+     * Runs the Trash schema migration on a site updated without reactivation (admin requests only).
+     */
+    public static function maybeMigrateTrashSchema(): void
+    {
+        TrashSchemaMigrations::maybeRun();
     }
 
     /**
@@ -74,10 +89,14 @@ class PluginInstallLifecycle
     }
 
     /**
-     * Plugin deactivation: intentionally does not delete data (see {@see self::deletion()}).
+     * Plugin deactivation: intentionally does not delete data (see {@see self::deletion()}); only
+     * stops the expired-draft cleanup schedule and an unfinished move of uploaded files (it
+     * continues from where it stopped on the next admin page).
      */
     public static function deactivation(): void
     {
+        wp_clear_scheduled_hook(DraftEntryService::CLEANUP_HOOK);
+        wp_clear_scheduled_hook(UploadedFileMoveRun::CONTINUE_HOOK);
     }
 
     /**

@@ -53,6 +53,11 @@ class UpdateFormController extends Controller
 
         $formId = (int) $data->get_param('id');
 
+        // Refuse a trashed id before anything is written, regardless of the payload shape.
+        if ($formId > 0) {
+            $this->formService->getActiveFormById($formId);
+        }
+
         $params = Sanitizer::sanitizeFormData(
             $this->formService->withPreservedFormType($data->get_params(), $formId)
         );

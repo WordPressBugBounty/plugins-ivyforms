@@ -57,11 +57,13 @@ class EntryQueryHelper
      *
      * @param string $table
      * @param int $formId
-     * @return array{sql: string, params: array<int, int>}
+     * @return array{sql: string, params: array<int, int|string>}
      */
     public static function getCountByFormIdQuery(string $table, int $formId): array
     {
-        $sql = "SELECT COUNT(*) FROM {$table} WHERE formId = %d";
+        // Submitted, active entries only, so drafts and Trash do not inflate badges.
+        $sql = "SELECT COUNT(*) FROM {$table} WHERE formId = %d AND " . self::getActiveEntryClause()
+            . DraftEntryQueryHelper::submittedOnlyClause();
         return ['sql' => $sql, 'params' => [$formId]];
     }
 
@@ -74,29 +76,84 @@ class EntryQueryHelper
      */
     public static function getFilterCountQuery(string $table, ?array $params = null): array
     {
-        $whereClauses = [];
+        // The date range is bound per column below: created date for the badges, trash date for Trash.
+        $scope = self::buildCountScope($table, array_diff_key($params ?? [], ['dateRange' => true]));
+
+        // Read/starred badges count active entries of the lifecycle filter; the Trash badge counts
+        // every trashed entry, drafts too, as the Trash view lists them all.
+        $columns = TrashQueryHelper::filterCountColumns(
+            [
+                'readTrueCount'     => "e.status = 'read'",
+                'readFalseCount'    => "e.status = 'unread'",
+                'starredTrueCount'  => 'e.starred = 1',
+                'starredFalseCount' => 'e.starred = 0',
+            ],
+            'e.' . TrashQueryHelper::COLUMN,
+            'e.dateCreated',
+            DateRangeQueryFilter::fromParams($params),
+            DraftEntryQueryHelper::lifecycleCondition($params)
+        );
+        $sql = "SELECT
+            {$columns['sql']}
+        FROM {$scope['from']}
+        {$scope['where']}";
+        return ['sql' => $sql, 'params' => array_merge($columns['params'], $scope['params'])];
+    }
+
+    /**
+     * Form, date range and visible-form filters shared by the filter counts. Entries are aliased
+     * `e` and joined to their form as `f`, so entries of a form in Trash drop out.
+     *
+     * @param string $table Entries table
+     * @param array<string, mixed>|null $params
+     * @return array{clauses: array<int, string>, params: array<int, int|string>, from: string, where: string}
+     */
+    public static function buildCountScope(string $table, ?array $params): array
+    {
+        $whereClauses = [self::getActiveFormClause()];
         $queryParams = [];
         if (!empty($params['filters']['formId'])) {
-            $whereClauses[] = 'formId = %d';
+            $whereClauses[] = 'e.formId = %d';
             $queryParams[] = (int)$params['filters']['formId'];
         }
 
-        $dateRange = [];
-        if (is_array($params) && isset($params['dateRange']) && is_array($params['dateRange'])) {
-            $dateRange = $params['dateRange'];
-        }
-        DateRangeQueryFilter::apply($dateRange, 'dateCreated', $whereClauses, $queryParams);
+        DateRangeQueryFilter::apply(
+            DateRangeQueryFilter::fromParams($params),
+            'e.dateCreated',
+            $whereClauses,
+            $queryParams
+        );
 
-        VisibleFormIdsQueryFilter::apply($params, $whereClauses, $queryParams, 'formId');
+        VisibleFormIdsQueryFilter::apply($params, $whereClauses, $queryParams, 'e.formId');
 
-        $where = $whereClauses === [] ? '' : 'WHERE ' . implode(' AND ', $whereClauses);
-        $sql = "SELECT 
-            SUM(status = 'read') as readTrueCount,
-            SUM(status = 'unread') as readFalseCount,
-            SUM(starred = 1) as starredTrueCount,
-            SUM(starred = 0) as starredFalseCount
-        FROM {$table} {$where}";
-        return ['sql' => $sql, 'params' => $queryParams];
+        return [
+            'clauses' => $whereClauses,
+            'params' => $queryParams,
+            'from' => "{$table} e LEFT JOIN " . FormsTable::getTableName() . ' f ON e.formId = f.id',
+            'where' => 'WHERE ' . implode(' AND ', $whereClauses),
+        ];
+    }
+
+    /**
+     * WHERE fragment that keeps only entries whose form is not in Trash.
+     * Assumes the forms table is joined with alias `f`.
+     *
+     * @return string
+     */
+    public static function getActiveFormClause(): string
+    {
+        return TrashQueryHelper::activeClause('f.' . TrashQueryHelper::COLUMN);
+    }
+
+    /**
+     * WHERE fragment that keeps only entries not individually moved to Trash.
+     *
+     * @param string $alias Entries table alias, empty when the query has none
+     * @return string
+     */
+    public static function getActiveEntryClause(string $alias = ''): string
+    {
+        return TrashQueryHelper::activeClause(($alias !== '' ? $alias . '.' : '') . TrashQueryHelper::COLUMN);
     }
 
     /**
@@ -114,7 +171,10 @@ class EntryQueryHelper
         $formIds = array_map('intval', $formIds);
         $placeholders = implode(',', array_fill(0, count($formIds), '%d'));
         $tableName = EntriesTable::getTableName();
-        $sql = "SELECT formId, COUNT(*) as count FROM {$tableName} WHERE formId IN ($placeholders) GROUP BY formId";
+        // Submitted, active entries; in the forms Trash view this is how many come back on Restore.
+        $sql = "SELECT formId, COUNT(*) as count FROM {$tableName}"
+            . " WHERE formId IN ($placeholders) AND " . self::getActiveEntryClause()
+            . DraftEntryQueryHelper::submittedOnlyClause() . ' GROUP BY formId';
         return ['sql' => $sql, 'params' => $formIds, 'formIds' => $formIds];
     }
 
@@ -201,10 +261,18 @@ class EntryQueryHelper
         $queryParams = [];
         if (!empty($params['filters'])) {
             foreach ($params['filters'] as $key => $value) {
-                if (in_array($key, $filterableColumns, true) && $value !== null && $value !== '') {
-                    $whereClauses[] = "e.{$key} = %s";
-                    $queryParams[] = sanitize_text_field($value);
+                if (!in_array($key, $filterableColumns, true) || $value === null || $value === '') {
+                    continue;
                 }
+                $sanitized = sanitize_text_field((string) $value);
+                if ($key === 'lifecycleStatus' && $sanitized === 'expiring_soon') {
+                    $expiring = DraftEntryQueryHelper::buildExpiringSoonWhere('e.');
+                    $whereClauses[] = '(' . $expiring['sql'] . ')';
+                    $queryParams = array_merge($queryParams, $expiring['params']);
+                    continue;
+                }
+                $whereClauses[] = "e.{$key} = %s";
+                $queryParams[] = $sanitized;
             }
         }
         return ['where' => $whereClauses, 'params' => $queryParams];
@@ -331,5 +399,65 @@ class EntryQueryHelper
         }
 
         return self::mapEntryIdToFormIdRows($rows);
+    }
+
+    /**
+     * Ids of individually trashed entries whose form is active, optionally of one form.
+     * LEFT JOIN like the Trash list and its count, so an entry whose form row is gone is
+     * emptied too instead of being listed forever.
+     *
+     * @param \wpdb $wpdb
+     * @param string $table Entries table name
+     * @param int $formId 0 for every form
+     * @return list<int>
+     * @throws QueryExecutionException
+     */
+    public static function fetchTrashedEntryIds($wpdb, string $table, int $formId): array
+    {
+        $formsTable = FormsTable::getTableName();
+        $sql = "SELECT e.id FROM {$table} e
+            LEFT JOIN {$formsTable} f ON e.formId = f.id
+            WHERE " . TrashQueryHelper::trashedClause('e.' . TrashQueryHelper::COLUMN)
+            . ' AND ' . self::getActiveFormClause();
+
+        if ($formId > 0) {
+            $sql = (string) $wpdb->prepare($sql . ' AND e.formId = %d', $formId);
+        }
+
+        return TrashQueryHelper::fetchIds($wpdb, $sql . ' ORDER BY e.id ASC');
+    }
+
+    /**
+     * Entry ids for the given forms, including rows sitting in Trash.
+     *
+     * @param \wpdb $wpdb
+     * @param string $table Entries table name
+     * @param list<int> $formIds
+     * @return list<int>
+     * @throws QueryExecutionException
+     */
+    public static function fetchEntryIdsByFormIds($wpdb, string $table, array $formIds): array
+    {
+        $formIds = TrashQueryHelper::normalizeIds($formIds);
+        if ($formIds === []) {
+            return [];
+        }
+
+        $entryIds = [];
+        foreach (array_chunk($formIds, TrashQueryHelper::ID_CHUNK_SIZE) as $chunk) {
+            $placeholders = implode(',', array_fill(0, count($chunk), '%d'));
+            $prepared = $wpdb->prepare(
+                "SELECT id FROM {$table} WHERE formId IN ({$placeholders}) ORDER BY id ASC",
+                ...$chunk
+            );
+            if (!is_string($prepared)) {
+                throw new QueryExecutionException(
+                    BackendStrings::getExceptionStrings()['unable_find_by_id'] . __CLASS__
+                );
+            }
+            $entryIds = array_merge($entryIds, TrashQueryHelper::fetchIds($wpdb, $prepared));
+        }
+
+        return $entryIds;
     }
 }

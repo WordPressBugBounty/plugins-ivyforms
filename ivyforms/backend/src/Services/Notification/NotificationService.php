@@ -10,6 +10,7 @@ use IvyForms\Common\Sanitizer\Sanitizer;
 use IvyForms\Entity\Notification\Notification;
 use IvyForms\Factory\Notification\NotificationFactory;
 use IvyForms\Repository\Notification\NotificationRepositoryInterface;
+use IvyForms\Services\Entry\UploadedFileRecipientLink;
 use IvyForms\Services\Placeholder\PlaceholderService;
 use IvyForms\Services\Media\ImageService;
 use IvyForms\Services\Translations\BackendStrings;
@@ -377,11 +378,12 @@ class NotificationService
         ?string $language = null
     ): bool {
         $this->applySubmissionTranslations($notification, $formId, $language);
+        $entryId = (int) ($generalData['entry_id'] ?? 0);
 
         if (
             !$this->hydrateNotificationForSend(
                 $notification,
-                $fieldData,
+                UploadedFileRecipientLink::signStoredFilesInList($fieldData, $formId, $entryId),
                 $generalData,
                 $fieldLabels,
                 $exceptionStrings
@@ -393,6 +395,7 @@ class NotificationService
         $this->sendHydratedNotificationEmail(
             $notification,
             $formId,
+            $entryId,
             $submissionData,
             $formFields,
             $fieldData,
@@ -466,6 +469,7 @@ class NotificationService
     /**
      * @param Notification $notification
      * @param int $formId
+     * @param int $entryId 0 when the form does not store entries
      * @param array<mixed> $submissionData
      * @param array<mixed> $formFields
      * @param array<string, mixed> $fieldData
@@ -475,16 +479,27 @@ class NotificationService
     private function sendHydratedNotificationEmail(
         Notification $notification,
         int $formId,
+        int $entryId,
         array $submissionData,
         array $formFields,
         array $fieldData,
         MailerService $mailerService,
         array $exceptionStrings
     ): void {
-        $sent = $mailerService->sendEmail(
+        $attachments = $this->resolveEmailAttachments(
             $notification,
             $submissionData,
-            $this->resolveEmailAttachments($notification, $submissionData, $formFields, $fieldData)
+            $formFields,
+            $fieldData
+        );
+        $notification->setMessage(
+            UploadedFileRecipientLink::signStoredFiles($notification->getMessage(), $formId, $entryId)
+        );
+
+        $sent = $mailerService->sendEmail(
+            $notification,
+            UploadedFileRecipientLink::signStoredFilesInList($submissionData, $formId, $entryId),
+            $attachments
         );
 
         if ($sent) {

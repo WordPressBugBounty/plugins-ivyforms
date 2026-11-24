@@ -9,6 +9,7 @@ namespace IvyForms\Controllers\Form;
 
 use IvyForms\Common\Exceptions\ForbiddenException;
 use IvyForms\Common\Exceptions\InvalidArgumentException;
+use IvyForms\Common\Features\Features;
 use IvyForms\Common\Sanitizer\Sanitizer;
 use IvyForms\Controllers\Controller;
 use IvyForms\Services\Entry\EntryService;
@@ -72,15 +73,21 @@ class SearchFormsController extends Controller
         $formIds = array_column($forms, 'id');
         $entryCounts = $this->entryService->getEntryManager()->getEntryCountByFormIds($formIds);
 
+        $responseData = [
+            'data' => $forms,
+            'meta' => $formsArr['meta'],
+            'filterCount' => $filterCount,
+            'entryCounts' => $entryCounts,
+        ];
+
+        if (Features::enabled('form-availability')) {
+            $responseData['availabilityStatuses'] = $this->formService->getListAvailabilityStatuses($forms);
+        }
+
         // Return the response with data, meta, filterCount, and entryCounts
         return new WP_REST_Response([
             'message' => BackendStrings::getCommonStrings()['ok'],
-            'data' => [
-                'data' => $forms,
-                'meta' => $formsArr['meta'],
-                'filterCount' => $filterCount,
-                'entryCounts' => $entryCounts,
-            ],
+            'data' => $responseData,
         ], 200);
     }
 }

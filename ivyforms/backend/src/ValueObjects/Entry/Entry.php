@@ -10,6 +10,7 @@ use IvyForms\Services\Translations\BackendStrings;
  * Class Entry
  *
  * @package IvyForms\ValueObjects\Entry
+ * @SuppressWarnings(PHPMD.TooManyFields)
  */
 final class Entry
 {
@@ -34,6 +35,12 @@ final class Entry
      */
     public ?string $dateEdited = null;
     /**
+     * Set while the entry sits in Trash; `null` means active.
+     *
+     * @var string|null
+     */
+    public ?string $dateTrashed = null;
+    /**
      * @var string
      */
     public string $status;
@@ -53,9 +60,33 @@ final class Entry
      * @var bool
      */
     public bool $starred = false;
+    /**
+     * @var string
+     */
+    public string $lifecycleStatus = 'submitted';
+    /**
+     * @var string|null
+     */
+    public ?string $expiresAt = null;
+    /**
+     * @var string|null
+     */
+    public ?string $expiryWarningAt = null;
+    /**
+     * @var string|null
+     */
+    public ?string $resumeTokenHash = null;
+    /**
+     * @var array<string, mixed>
+     */
+    public array $draftMeta = [];
 
     /**
      * Entry constructor.
+     *
+     * Lifecycle / draft fields (`lifecycleStatus`, `expiresAt`, `expiryWarningAt`, `resumeTokenHash`,
+     * `draftMeta`) default to a submitted entry. `EntryFactory` hydrates them from stored rows, and
+     * the entity changes them only through its draft lifecycle methods.
      *
      * @param int $id
      * @param int $formId
@@ -85,6 +116,11 @@ final class Entry
         $this->userAgent       = $this->validateString($userAgent, 255, 'userAgent');
         $this->sourceURL       = $this->validateString($sourceURL, 255, 'sourceURL');
         $this->starred         = false;
+        $this->lifecycleStatus = 'submitted';
+        $this->expiresAt       = null;
+        $this->expiryWarningAt = null;
+        $this->resumeTokenHash = null;
+        $this->draftMeta       = [];
     }
 
     /**
@@ -137,6 +173,22 @@ final class Entry
     }
 
     /**
+     * @return string|null When the entry was moved to Trash, or null while active.
+     */
+    public function getDateTrashed(): ?string
+    {
+        return $this->dateTrashed;
+    }
+
+    /**
+     * @return bool
+     */
+    public function isTrashed(): bool
+    {
+        return $this->dateTrashed !== null && $this->dateTrashed !== '';
+    }
+
+    /**
      * Get the status of the entry.
      *
      * @return string The status.
@@ -182,6 +234,59 @@ final class Entry
     public function isStarred(): bool
     {
         return $this->starred;
+    }
+
+    /**
+     * Get the lifecycle status of the entry (e.g. 'draft', 'submitted').
+     *
+     * @return string The lifecycle status.
+     */
+    public function getLifecycleStatus(): string
+    {
+        return $this->lifecycleStatus;
+    }
+
+    /**
+     * Get the expiry date of a draft entry.
+     *
+     * @return string|null The expiry date or null if not set.
+     */
+    public function getExpiresAt(): ?string
+    {
+        return $this->expiresAt;
+    }
+
+    /**
+     * Get the time from which a draft counts as expiring soon.
+     *
+     * @return string|null The warning time or null if not set.
+     */
+    public function getExpiryWarningAt(): ?string
+    {
+        return $this->expiryWarningAt;
+    }
+
+    /**
+     * Get the hashed resume token used to resume a draft entry.
+     *
+     * The raw resume token is never stored; this is the SHA-256 hex digest
+     * (`hash('sha256', $rawToken)`) persisted at rest.
+     *
+     * @return string|null The resume token hash or null if not set.
+     */
+    public function getResumeTokenHash(): ?string
+    {
+        return $this->resumeTokenHash;
+    }
+
+    /**
+     * Get the draft progress metadata (current page, completed pages, ...).
+     *
+     * @return array<string, mixed>
+     */
+    public function getDraftMeta(): array
+    {
+        return $this->draftMeta;
     }
 
     /**
@@ -281,6 +386,9 @@ final class Entry
             'userAgent'     => EntryHelper::getBrowserName($this->getUserAgent()),
             'sourceURL'     => $this->getSourceURL(),
             'starred'       => $this->isStarred(),
+            'lifecycleStatus' => $this->getLifecycleStatus(),
+            'expiresAt'     => $this->getExpiresAt(),
+            'hasResumeToken' => $this->getResumeTokenHash() !== null,
         ];
     }
 }

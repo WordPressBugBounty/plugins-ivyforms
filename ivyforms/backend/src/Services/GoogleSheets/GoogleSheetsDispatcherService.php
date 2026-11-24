@@ -3,6 +3,7 @@
 namespace IvyForms\Services\GoogleSheets;
 
 use IvyForms\Entity\GoogleSheets\GoogleSheetIntegration;
+use IvyForms\Services\Entry\UploadedFileRecipientLink;
 use IvyForms\Services\GoogleSheets\Helpers\GoogleSheetsFieldKeyHelper;
 use IvyForms\Repository\GoogleSheets\GoogleSheetsRepositoryInterface;
 use IvyForms\Services\Placeholder\PlaceholderService;
@@ -50,10 +51,16 @@ class GoogleSheetsDispatcherService
         $formatted = $this->submissionFormatter->formatForIntegrations($submissionData, $formFields);
         $integrationFieldData = array_merge($formatted['fields'], $formatted['user_inputs']);
         // UI placeholders use type_fieldIndex (e.g. {{text_1}}); buildFieldData uses the same keys.
-        $fieldData = array_merge(
-            PlaceholderService::buildFieldData($formFields, $submissionData),
-            $integrationFieldData,
-            GoogleSheetsFieldKeyHelper::buildFieldIndexAliases($formFields, $integrationFieldData)
+        // Runs on shutdown of the submission request, so this request's files can be signed.
+        // Smart logic below still reads the stored values.
+        $fieldData = UploadedFileRecipientLink::signStoredFilesInList(
+            array_merge(
+                PlaceholderService::buildFieldData($formFields, $submissionData),
+                $integrationFieldData,
+                GoogleSheetsFieldKeyHelper::buildFieldIndexAliases($formFields, $integrationFieldData)
+            ),
+            $formId,
+            (int) ($submissionData['id'] ?? 0)
         );
         $fieldLabels = [];
 

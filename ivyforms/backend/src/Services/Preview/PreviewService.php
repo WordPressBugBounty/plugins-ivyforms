@@ -5,6 +5,7 @@ namespace IvyForms\Services\Preview;
 use IvyForms\Common\Exceptions\ForbiddenException;
 use IvyForms\Common\Sanitizer\Sanitizer;
 use IvyForms\Services\API\IvyFormsAPI;
+use IvyForms\Services\Entry\DraftEntryService;
 use IvyForms\Services\Permissions\IvyFormsAccess;
 use stdClass;
 use WP_Post;
@@ -20,6 +21,8 @@ use WP_Post;
 class PreviewService
 {
     protected int $formId = 0;
+
+    private ?DraftEntryService $draftEntryService;
 
     /**
      * Get the form ID
@@ -44,8 +47,10 @@ class PreviewService
     /**
      * @throws ForbiddenException
      */
-    public function __construct()
+    public function __construct(?DraftEntryService $draftEntryService = null)
     {
+        $this->draftEntryService = $draftEntryService;
+
         if ($this->isPreview()) {
             $this->init();
         }
@@ -84,6 +89,24 @@ class PreviewService
     }
 
     /**
+     * @param mixed $resumeToken Raw `ivyforms_resume` query value
+     */
+    private function opensResumableDraft(int $formId, $resumeToken): bool
+    {
+        if ($this->draftEntryService === null || !is_string($resumeToken)) {
+            return false;
+        }
+
+        $resumeToken = sanitize_text_field(wp_unslash($resumeToken));
+
+        try {
+            return $this->draftEntryService->findResumableDraft($formId, $resumeToken) !== null;
+        } catch (\Throwable $exception) {
+            return false;
+        }
+    }
+
+    /**
      * Check if the form ID is valid and the user has permission to view it
      *
      * @SuppressWarnings(PHPMD)
@@ -91,11 +114,14 @@ class PreviewService
      */
     public function checkFormId(): bool
     {
-        // Verify the nonce
-        Sanitizer::verifyNonce($_GET['_wpNonce'] ?? '');
-
         // Use WordPress functions to safely get and sanitize input
         $formId = absint(sanitize_text_field(wp_unslash($_GET['ivyforms_preview'])));
+
+        // Resume links into a form preview carry no `_wpNonce` (it expires). The resume token
+        // replaces it only when it opens a live draft of this form; preview access is still checked.
+        if (!$this->opensResumableDraft($formId, $_GET['ivyforms_resume'] ?? null)) {
+            Sanitizer::verifyNonce($_GET['_wpNonce'] ?? '');
+        }
         if ($formId === 0) {
             wp_die(
                 esc_html__('Sorry, the form ID for this preview does not exist.', 'ivyforms'),

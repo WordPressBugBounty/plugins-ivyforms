@@ -13,6 +13,7 @@ use IvyForms\Services\Field\FieldService;
 use IvyForms\Services\Notification\NotificationService;
 use IvyForms\Services\Confirmation\ConfirmationService;
 use IvyForms\Services\Permissions\AccessRulesFormScopeExtender;
+use IvyForms\Services\Settings\SettingsService;
 use IvyForms\Services\Translations\BackendStrings;
 use IvyForms\Factory\Form\FormFactory;
 use IvyForms\Factory\Notification\NotificationFactory;
@@ -27,18 +28,22 @@ class FormImportExportService
 
     private AccessRulesFormScopeExtender $accessRulesFormScopeExtender;
 
+    private SettingsService $settingsService;
+
     public function __construct(
         FormService $formService,
         FieldService $fieldService,
         NotificationService $notificationService,
         ConfirmationService $confirmationService,
-        AccessRulesFormScopeExtender $accessRulesFormScopeExtender
+        AccessRulesFormScopeExtender $accessRulesFormScopeExtender,
+        SettingsService $settingsService
     ) {
         $this->formService = $formService;
         $this->fieldService = $fieldService;
         $this->notificationService = $notificationService;
         $this->confirmationService = $confirmationService;
         $this->accessRulesFormScopeExtender = $accessRulesFormScopeExtender;
+        $this->settingsService = $settingsService;
     }
 
     /**
@@ -103,7 +108,7 @@ class FormImportExportService
      */
     private function exportSingleForm(int $formId, FormExportOptions $exportOptions): array
     {
-        $form = $this->formService->getFormById($formId);
+        $form = $this->formService->getActiveFormById($formId);
         $fields = $this->fieldService->getAllFieldsWithOptions($formId);
         $idToIndexMap = FormImportValidator::buildFieldIdToIndexMap($fields);
         $notifications = $this->notificationService->getNotificationsByFormId($formId);
@@ -345,11 +350,10 @@ class FormImportExportService
     {
         $notificationsData = $formData['notifications'] ?? [];
         if (empty($notificationsData)) {
-            $adminEmail = get_option('admin_email');
             $this->notificationService->createDefaultNotificationForForm(
                 $formId,
                 $formName,
-                is_string($adminEmail) ? $adminEmail : ''
+                $this->settingsService->getAdminEmail()
             );
             return;
         }

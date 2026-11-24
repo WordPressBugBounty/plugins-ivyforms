@@ -32,13 +32,22 @@ class EntriesTable extends AbstractDatabaseTable
                     `formId` INT(11) NOT NULL,
                     `dateCreated` DATETIME NULL,
                     `dateEdited` DATETIME NULL,
+                    `dateTrashed` DATETIME NULL,
                     `status` VARCHAR(20) NULL DEFAULT 'unread',
                     `userId` INT(11) NULL,
                     `ipAddress` VARCHAR(255) NULL,
                     `userAgent` VARCHAR(255) NULL,
                     `sourceURL` VARCHAR(255) NULL,
                     `starred` INT(11) NULL,
-                    PRIMARY KEY (`id`)
+                    `lifecycleStatus` VARCHAR(20) NOT NULL DEFAULT 'submitted',
+                    `expiresAt` DATETIME NULL,
+                    `expiryWarningAt` DATETIME NULL,
+                    `resumeTokenHash` CHAR(64) NULL,
+                    `draftMeta` LONGTEXT NULL,
+                    PRIMARY KEY (`id`),
+                    UNIQUE KEY `resumeTokenHash` (`resumeTokenHash`),
+                    KEY `formId_userId_lifecycleStatus` (`formId`,`userId`,`lifecycleStatus`),
+                    KEY `lifecycleStatus_expiresAt` (`lifecycleStatus`,`expiresAt`)
                 ) DEFAULT CHARSET=utf8 COLLATE utf8_general_ci";
     }
 }

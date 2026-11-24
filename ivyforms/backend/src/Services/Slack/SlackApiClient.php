@@ -81,16 +81,9 @@ class SlackApiClient
             return [];
         }
 
-        $directConversations = $this->fetchAllPages('conversations.list', [
-            'types'            => 'im,mpim',
-            'exclude_archived' => 'true',
-            'limit'            => '200',
-        ], 'channels');
-
-        // Listing DMs needs im:read/mpim:read, which the OAuth flow does not
-        // request. Users still come in as DM targets via users.list, so a
-        // failure here must not blank the whole picker.
-        $pages = array_merge($publicChannels, $privateChannels, $directConversations ?? []);
+        // DM targets come from users.list. Listing existing DMs would need
+        // im:read and mpim:read, which the app does not request.
+        $pages = array_merge($publicChannels, $privateChannels);
         $users = $this->fetchAllPages('users.list', ['limit' => '200'], 'members');
         $channels = $this->channelNormalizer->buildChannelPickerEntries($pages, $users);
 

@@ -998,6 +998,9 @@ class Sanitizer
             'published' => array_key_exists('published', $params['filters'] ?? [])
                 ? (int)filter_var($params['filters']['published'], FILTER_VALIDATE_BOOLEAN)
                 : null,
+            'trashed'   => array_key_exists('trashed', $params['filters'] ?? [])
+                ? (int)filter_var($params['filters']['trashed'], FILTER_VALIDATE_BOOLEAN)
+                : null,
             'status' => sanitize_text_field($params['filters']['read'] ?? ''),
         ];
         // Add formId to filters if present and valid
@@ -1007,6 +1010,16 @@ class Sanitizer
             (int)$params['filters']['formId'] > 0
         ) {
             $filters['formId'] = self::sanitizeId((int)$params['filters']['formId']);
+        }
+        if (
+            isset($params['filters']['lifecycleStatus'])
+            && is_string($params['filters']['lifecycleStatus'])
+            && $params['filters']['lifecycleStatus'] !== ''
+        ) {
+            $lifecycle = sanitize_text_field($params['filters']['lifecycleStatus']);
+            if (in_array($lifecycle, ['draft', 'submitted', 'expiring_soon'], true)) {
+                $filters['lifecycleStatus'] = $lifecycle;
+            }
         }
         return [
             'page'      => max((int)($params['page'] ?? 1), 1),
@@ -1025,7 +1038,24 @@ class Sanitizer
     }
 
     /**
-     * Sanitize What's New list parameters.
+     * Payments list parameters: the shared search params, with the status filter read from
+     * `filters[status]` and limited to known payment statuses.
+     *
+     * @param array<string, mixed> $params
+     * @return array<string, mixed>
+     */
+    public static function sanitizePaymentSearchParams(array $params): array
+    {
+        $sanitized = self::sanitizeSearchParams($params);
+        $status = sanitize_key((string) ($params['filters']['status'] ?? ''));
+        $statuses = ['succeeded', 'pending', 'declined', 'failed', 'orphaned', 'refunded', 'disputed'];
+        $sanitized['filters']['status'] = in_array($status, $statuses, true) ? $status : '';
+
+        return $sanitized;
+    }
+
+    /**
+     * Sanitize What's New / notification feed parameters.
      *
      * @param array<string, mixed> $params
      * @return array{page: int, limit: int, category: string, search: string}
@@ -1044,7 +1074,8 @@ class Sanitizer
         if ($category === '') {
             $category = 'all';
         }
-        $allowed = ['all', 'blog', 'tutorial', 'update'];
+        // `video` is the header drawer's latest video; `tutorial` also includes tutorial posts.
+        $allowed = ['all', 'blog', 'tutorial', 'update', 'video'];
         if (!in_array($category, $allowed, true)) {
             throw new InvalidArgumentException(
                 BackendStrings::getWhatsNewStrings()['invalid_category']
@@ -2515,5 +2546,18 @@ class Sanitizer
             'label' => sanitize_text_field($field['label'] ?? ''),
             'placeholder' => sanitize_text_field($field['placeholder'] ?? ''),
         ];
+    }
+
+    /**
+     * A Save & Continue resume token as issued by {@see \IvyForms\Services\Entry\DraftEntryService}:
+     * 64 hex characters. Anything else reads as no token.
+     *
+     * @param mixed $resumeToken
+     */
+    public static function sanitizeResumeToken($resumeToken): ?string
+    {
+        return is_string($resumeToken) && preg_match('/^[a-f0-9]{64}$/', $resumeToken) === 1
+            ? $resumeToken
+            : null;
     }
 }

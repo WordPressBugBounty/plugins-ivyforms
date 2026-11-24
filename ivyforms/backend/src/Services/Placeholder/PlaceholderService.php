@@ -10,6 +10,7 @@ namespace IvyForms\Services\Placeholder;
 use IvyForms\Common\Helpers\EntryHelper;
 use IvyForms\Services\Payment\ProductSubmissionSnapshotHelper;
 use IvyForms\Services\Security\Common\IpDetectionService;
+use IvyForms\Services\Settings\SettingsService;
 use IvyForms\Entity\Notification\Notification;
 
 class PlaceholderService
@@ -349,11 +350,14 @@ class PlaceholderService
      */
     public static function buildGeneralData(int $entryId, array $submissionData = []): array
     {
+        $settingsService = new SettingsService();
+        $dateFormat = $settingsService->getDateTimeFormats()['dateFormat'];
+
         $generalData = [
             'site_url' => get_bloginfo('url'),
             'site_title' => get_bloginfo('name'),
-            'admin_email' => get_bloginfo('admin_email'),
-            'date' => date(get_option('date_format')),
+            'admin_email' => $settingsService->getAdminEmail(),
+            'date' => date($dateFormat !== '' ? $dateFormat : 'F j, Y'),
             'user_ip' => IpDetectionService::getUserIpAddress(),
             'user_agent' => EntryHelper::getUserAgent(),
             'referer_url' => $submissionData['referer'] ?? '',

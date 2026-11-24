@@ -10,6 +10,9 @@ if (!defined('ABSPATH')) {
 use IvyForms\Common\Helpers\DateTimeHelper\DateHelper;
 use IvyForms\Common\Helpers\DateTimeHelper\TimeHelper;
 use IvyForms\Common\Helpers\EntryHelper;
+use IvyForms\Services\Entry\UploadedFileAccessFeature;
+use IvyForms\Services\Entry\UploadedFileAccessService;
+use IvyForms\Services\Entry\UploadedFileStoredValue;
 use IvyForms\Services\Field\FieldService;
 use IvyForms\Services\Field\HiddenFieldValueResolver;
 
@@ -21,9 +24,14 @@ class EntryFieldValueManager
 {
     private FieldService $fieldService;
 
-    public function __construct(FieldService $fieldService)
-    {
+    private UploadedFileAccessService $uploadedFileAccess;
+
+    public function __construct(
+        FieldService $fieldService,
+        UploadedFileAccessService $uploadedFileAccess
+    ) {
         $this->fieldService = $fieldService;
+        $this->uploadedFileAccess = $uploadedFileAccess;
     }
 
     /**
@@ -32,12 +40,20 @@ class EntryFieldValueManager
      *
      * @param array<int, array<string, mixed>> $entryFields
      * @param bool $skipFormatting
+     * @param bool $forAdminView See EntryFieldManager::getEntryFields()
      * @return array<int, array<string, mixed>>
      * @SuppressWarnings(PHPMD)
      */
-    public function formatForFrontend(array $entryFields, bool $skipFormatting = false): array
-    {
+    public function formatForFrontend(
+        array $entryFields,
+        bool $skipFormatting = false,
+        bool $forAdminView = false
+    ): array {
         $fieldsById = $this->buildFieldsMap($entryFields);
+        $guardFileUploads = $forAdminView && UploadedFileAccessFeature::isEnabled();
+        if ($guardFileUploads) {
+            $this->primeUploadedFileAccess($entryFields, $fieldsById);
+        }
 
         // Format each entry field value based on field type
         foreach ($entryFields as &$entryField) {
@@ -51,9 +67,44 @@ class EntryFieldValueManager
             $value = $entryField['fieldValue'];
 
             $entryField['fieldValue'] = $this->formatFieldValue($fieldType, $value, $skipFormatting, $field);
+
+            if ($guardFileUploads && $fieldType === UploadedFileStoredValue::FIELD_TYPE) {
+                $entryField['fieldValue'] = $this->uploadedFileAccess->presentForAdmin(
+                    (int) ($entryField['entryId'] ?? 0),
+                    (int) ($entryField['fieldId'] ?? 0),
+                    $entryField['fieldValue']
+                );
+            }
         }
 
         return $entryFields;
+    }
+
+    /**
+     * @param array<int, array<string, mixed>> $entryFields
+     * @param array<int, object>               $fieldsById
+     */
+    private function primeUploadedFileAccess(array $entryFields, array $fieldsById): void
+    {
+        $entryIds = [];
+        foreach ($entryFields as $entryField) {
+            $fieldId = (int) ($entryField['fieldId'] ?? 0);
+            if (!isset($fieldsById[$fieldId])) {
+                continue;
+            }
+
+            if (strtolower($fieldsById[$fieldId]->getType()) !== UploadedFileStoredValue::FIELD_TYPE) {
+                continue;
+            }
+
+            $entryIds[] = (int) ($entryField['entryId'] ?? 0);
+        }
+
+        if ($entryIds === []) {
+            return;
+        }
+
+        $this->uploadedFileAccess->primeEntryAccess($entryIds);
     }
 
     /**

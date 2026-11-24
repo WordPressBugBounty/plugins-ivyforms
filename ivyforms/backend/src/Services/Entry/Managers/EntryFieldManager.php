@@ -30,18 +30,40 @@ class EntryFieldManager
     }
 
     /**
+     * Delete all entry fields for a specific entry.
+     *
+     * Used as a bridge for the draft-to-submitted conversion flow: since there is no
+     * per-field update/replace path yet, existing fields are removed and re-added via
+     * {@see addEntryFields()}.
+     *
+     * @param int $entryId
+     * @return void
+     */
+    public function deleteEntryFields(int $entryId): void
+    {
+        $fieldIds = $this->entryFieldRepository->findIdsByEntryIds([$entryId]);
+        if (empty($fieldIds)) {
+            return;
+        }
+        $this->entryFieldRepository->deleteMany($fieldIds);
+    }
+
+    /**
      * Fetch entries along with their associated fields.
      * Automatically formats field values for display.
      *
      * @param array<int, array<string, mixed>> $entries
      * @param bool $skipFormatting Whether to skip formatting and return raw values (used for result tables).
+     * @param bool $forAdminView For the admin entry screens: File Upload values become download links
+     *                           for users who may download them, file names for everyone else.
+     *                           Integrations, exports and APIs keep the stored values.
      * @return array<mixed>
      * @SuppressWarnings(PHPMD)
      */
-    public function getEntryFields(array $entries, bool $skipFormatting = false): array
+    public function getEntryFields(array $entries, bool $skipFormatting = false, bool $forAdminView = false): array
     {
         $entryFields = $this->entryRepository->getEntryFields($entries);
-        return $this->valueManager->formatForFrontend($entryFields, $skipFormatting);
+        return $this->valueManager->formatForFrontend($entryFields, $skipFormatting, $forAdminView);
     }
 
     /**
@@ -74,10 +96,18 @@ class EntryFieldManager
      * @param array<int, object> $formFields
      * @param int $entryId
      * @param array<mixed> $submissionData
+     * @param string $context The creation context (e.g. 'submit', 'draft'). Passed to the
+     *                        `ivyforms/entry/field/should_skip` filter so add-ons can skip
+     *                        fields differently depending on whether the entry is a partial
+     *                        (draft) save or a full submission.
      * @throws ValidationException
      */
-    public function addEntryFields(array $formFields, int $entryId, array $submissionData): void
-    {
+    public function addEntryFields(
+        array $formFields,
+        int $entryId,
+        array $submissionData,
+        string $context = 'submit'
+    ): void {
         $parentChildrenMap = EntryHelper::buildParentChildrenMap($formFields);
         $parentSubfieldKeys = EntryHelper::buildParentSubfieldKeys(
             $parentChildrenMap,
@@ -96,7 +126,7 @@ class EntryFieldManager
             }
 
             /** @var bool $shouldSkip */
-            $shouldSkip = apply_filters('ivyforms/entry/field/should_skip', false, $field);
+            $shouldSkip = apply_filters('ivyforms/entry/field/should_skip', false, $field, $context);
             if ($shouldSkip) {
                 continue;
             }

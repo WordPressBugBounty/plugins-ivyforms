@@ -16,6 +16,7 @@ use IvyForms\Services\Confirmation\ConfirmationService;
 use IvyForms\Services\Field\FieldService;
 use IvyForms\Services\Notification\NotificationService;
 use IvyForms\Services\Permissions\AccessRulesFormScopeExtender;
+use IvyForms\Services\Settings\SettingsService;
 use IvyForms\Services\Translations\BackendStrings;
 
 /**
@@ -28,19 +29,22 @@ class FormCreateService
     private NotificationService $notificationService;
     private ConfirmationService $confirmationService;
     private AccessRulesFormScopeExtender $accessRulesFormScopeExtender;
+    private SettingsService $settingsService;
 
     public function __construct(
         FormService $formService,
         FieldService $fieldService,
         NotificationService $notificationService,
         ConfirmationService $confirmationService,
-        AccessRulesFormScopeExtender $accessRulesFormScopeExtender
+        AccessRulesFormScopeExtender $accessRulesFormScopeExtender,
+        SettingsService $settingsService
     ) {
         $this->formService                  = $formService;
         $this->fieldService                 = $fieldService;
         $this->notificationService          = $notificationService;
         $this->confirmationService          = $confirmationService;
         $this->accessRulesFormScopeExtender = $accessRulesFormScopeExtender;
+        $this->settingsService              = $settingsService;
     }
 
     /**
@@ -86,7 +90,7 @@ class FormCreateService
      */
     private function persistDefaultsAndFields(int $formId, array $params): int
     {
-        $adminEmail = get_option('admin_email');
+        $adminEmail = $this->settingsService->getAdminEmail();
         $formName = is_string($params['name'] ?? null) ? $params['name'] : '';
         $this->notificationService->createDefaultNotificationForForm(
             $formId,

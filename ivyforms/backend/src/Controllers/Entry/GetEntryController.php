@@ -14,6 +14,7 @@ use IvyForms\Common\Sanitizer\Sanitizer;
 use IvyForms\Controllers\Controller;
 use IvyForms\Services\Amelia\AmeliaService;
 use IvyForms\Services\Entry\EntryService;
+use IvyForms\Services\Form\FormService;
 use IvyForms\Services\Translations\BackendStrings;
 use WP_REST_Request;
 use WP_REST_Response;
@@ -27,11 +28,13 @@ class GetEntryController extends Controller
 {
     private EntryService $entryService;
     private AmeliaService $ameliaService;
+    private FormService $formService;
 
-    public function __construct(EntryService $entryService, AmeliaService $ameliaService)
+    public function __construct(EntryService $entryService, AmeliaService $ameliaService, FormService $formService)
     {
-        $this->entryService = $entryService;
+        $this->entryService  = $entryService;
         $this->ameliaService = $ameliaService;
+        $this->formService   = $formService;
     }
 
     /**
@@ -57,10 +60,14 @@ class GetEntryController extends Controller
         $entryId = Sanitizer::sanitizeId($data->get_param('id'));
 
         $entry = $this->entryService->getEntryManager()->getEntry($entryId);
+        // Entries travel with their form: while the form is in Trash its entries read as missing.
+        if ($this->formService->isFormTrashed((int) $entry->getFormId())) {
+            throw new NotFoundException(BackendStrings::getExceptionStrings()['entry_not_found']);
+        }
         $entryArray = $entry->toArray();
         $entryArray['ameliaBookingUrls'] = $this->ameliaService->getBookingUrlsByEntryId($entryId);
 
-        $entryFields = $this->entryService->getEntryFieldManager()->getEntryFields([$entryArray]);
+        $entryFields = $this->entryService->getEntryFieldManager()->getEntryFields([$entryArray], false, true);
 
         return new WP_REST_Response([
             'entry' => $entryArray,

@@ -45,4 +45,11 @@ interface PaymentRepositoryInterface
      * @return int
      */
     public function delete(int $id): int;
+
+    /**
+     * Each form and gateway that has payments, with the form's integration settings.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function findFormGatewaySettings(): array;
 }

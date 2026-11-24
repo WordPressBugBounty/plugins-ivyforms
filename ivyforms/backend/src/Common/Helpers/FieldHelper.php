@@ -101,7 +101,25 @@ class FieldHelper
      */
     public static function fieldTypeHasOptions(string $fieldType): bool
     {
-        return in_array($fieldType, ['radio', 'checkbox', 'select', 'multi-select', 'product', 'rating'], true);
+        $hasOptions = in_array(
+            $fieldType,
+            ['radio', 'checkbox', 'select', 'multi-select', 'product', 'ranking', 'rating'],
+            true
+        );
+
+        /**
+         * Filters whether a field type stores choice options.
+         *
+         * Lite returns true for radio, checkbox, select, multi-select, product, ranking, and rating.
+         * Add-ons can return true for additional types so their options persist and load.
+         *
+         * @since 1.6.0
+         *
+         * @param bool   $hasOptions Whether the type stores fieldOptions.
+         * @param string $fieldType  The field type slug.
+         * @return bool Whether the type stores fieldOptions.
+         */
+        return (bool) apply_filters('ivyforms/field/type_has_options', $hasOptions, $fieldType);
     }
 
     /**

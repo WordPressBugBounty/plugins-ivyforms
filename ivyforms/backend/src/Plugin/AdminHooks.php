@@ -13,6 +13,7 @@ use IvyForms\Common\Features\Features;
 use IvyForms\Infrastructure\WP\MCP\McpFeatureGate;
 use IvyForms\Services\Ai\AiAvailability;
 use IvyForms\Services\Settings\SettingsService;
+use IvyForms\Services\Submission\UploadedFileAdminNotices;
 
 /**
  * AdminHooks
@@ -171,6 +172,10 @@ class AdminHooks
             // For plugins using user_admin_notices or network_admin_notices
             remove_all_actions('user_admin_notices');
             remove_all_actions('network_admin_notices');
+            // IvyForms' own warnings stay: without them, uploads fail (or land in another
+            // site's folder) with no sign on the screens where forms and entries are managed.
+            add_action('admin_notices', [UploadedFileAdminNotices::class, 'renderUnavailableNotice']);
+            add_action('admin_notices', [UploadedFileAdminNotices::class, 'renderOwnedElsewhereNotice']);
             wp_register_style(
                 'ivyforms_admin_global',
                 IVYFORMS_URL . 'frontend/assets/css/global-admin.css',

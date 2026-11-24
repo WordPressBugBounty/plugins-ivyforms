@@ -4,12 +4,14 @@ namespace IvyForms\Controllers\Confirmation;
 
 use IvyForms\Common\Exceptions\ForbiddenException;
 use IvyForms\Common\Exceptions\InvalidArgumentException;
+use IvyForms\Common\Exceptions\NotFoundException;
 use IvyForms\Common\Exceptions\QueryExecutionException;
 use IvyForms\Common\Exceptions\ValidationException;
 use IvyForms\Common\Sanitizer\Sanitizer;
 use IvyForms\Controllers\Controller;
 use IvyForms\Factory\Confirmation\ConfirmationFactory;
 use IvyForms\Services\Confirmation\ConfirmationService;
+use IvyForms\Services\Form\FormService;
 use IvyForms\Services\Translations\BackendStrings;
 use WP_REST_Request;
 use WP_REST_Response;
@@ -23,9 +25,12 @@ class UpdateConfirmationController extends Controller
 {
     private ConfirmationService $confirmationService;
 
-    public function __construct(ConfirmationService $confirmationService)
+    private FormService $formService;
+
+    public function __construct(ConfirmationService $confirmationService, FormService $formService)
     {
         $this->confirmationService = $confirmationService;
+        $this->formService = $formService;
     }
 
     /**
@@ -35,6 +40,7 @@ class UpdateConfirmationController extends Controller
      *
      * @throws QueryExecutionException
      * @throws InvalidArgumentException
+     * @throws NotFoundException
      * @throws ForbiddenException
      * @throws ValidationException
      */
@@ -60,6 +66,11 @@ class UpdateConfirmationController extends Controller
         $confirmation = ConfirmationFactory::create($params);
 
         $confirmationId = $confirmation->getId();
+
+        // A form in Trash is read-only until Restore, its confirmations included.
+        $this->formService->assertFormNotTrashed(
+            $this->confirmationService->getConfirmationById($confirmationId)->getFormId()
+        );
 
         $this->confirmationService->updateConfirmation($confirmationId, $confirmation);
 

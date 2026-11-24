@@ -551,6 +551,7 @@ class McpFieldPayloadHelper
             'quantity'     => $componentStrings['quantity'] ?? __('Quantity', 'ivyforms'),
             'total'        => $componentStrings['total'] ?? __('Total', 'ivyforms'),
             'nps'          => $builderStrings['net_promoter'] ?? __('Net promoter', 'ivyforms'),
+            'ranking'      => $builderStrings['ranking'] ?? __('Ranking', 'ivyforms'),
             'likert'       => $builderStrings['likert'] ?? __('Likert', 'ivyforms'),
             'rich_text'    => $builderStrings['rich_text'] ?? __('Rich Text', 'ivyforms'),
             'password'     => $builderStrings['password'] ?? __('Password', 'ivyforms'),

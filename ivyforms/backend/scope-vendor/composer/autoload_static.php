@@ -4,7 +4,7 @@
 
 namespace IvyForms\Vendor\Composer\Autoload;
 
-class ComposerStaticInit56648b9861282fa9be7bb20390b49723
+class ComposerStaticInitf6d0dd51a7f578f37ddb854b1c280935
 {
     public static $files = array (
         'a10106f9fc92eb44cc2a66bdeb66c2a6' => __DIR__ . '/..' . '/php-di/php-di/src/functions.php',
@@ -167,9 +167,9 @@ class ComposerStaticInit56648b9861282fa9be7bb20390b49723
     public static function getInitializer(ClassLoader $loader)
     {
         return \Closure::bind(function () use ($loader) {
-            $loader->prefixLengthsPsr4 = ComposerStaticInit56648b9861282fa9be7bb20390b49723::$prefixLengthsPsr4;
-            $loader->prefixDirsPsr4 = ComposerStaticInit56648b9861282fa9be7bb20390b49723::$prefixDirsPsr4;
-            $loader->classMap = ComposerStaticInit56648b9861282fa9be7bb20390b49723::$classMap;
+            $loader->prefixLengthsPsr4 = ComposerStaticInitf6d0dd51a7f578f37ddb854b1c280935::$prefixLengthsPsr4;
+            $loader->prefixDirsPsr4 = ComposerStaticInitf6d0dd51a7f578f37ddb854b1c280935::$prefixDirsPsr4;
+            $loader->classMap = ComposerStaticInitf6d0dd51a7f578f37ddb854b1c280935::$classMap;
 
         }, null, ClassLoader::class);
     }

@@ -110,6 +110,23 @@ class GutenbergBlockRenderer
     }
 
     /**
+     * Sanitized style overrides of this instance.
+     *
+     * Flag off: overrides saved while it was on stay in the block markup but render nothing.
+     *
+     * @param array<string, mixed> $attributes
+     * @return array<string, mixed>
+     */
+    private static function resolveStyleOverrides(array $attributes): array
+    {
+        if (!Features::enabled(GutenbergBlockConstants::STYLES_FEATURE)) {
+            return [];
+        }
+
+        return BlockStyleOverrides::sanitize($attributes['styleOverrides'] ?? null);
+    }
+
+    /**
      * Build the CSS layer that applies this instance's style overrides.
      *
      * The form's global style settings stay the base layer and are re-read on every render, so a
@@ -118,7 +135,7 @@ class GutenbergBlockRenderer
      *
      * @param mixed $form
      * @param int $formId
-     * @param array<string, mixed> $attributes
+     * @param array<string, mixed> $overrides Sanitized, non-empty overrides
      * @param string $blockInstanceId
      * @param string $teleportScopeClass
      * @return string
@@ -126,18 +143,11 @@ class GutenbergBlockRenderer
     private static function buildInstanceStyleCss(
         $form,
         int $formId,
-        array $attributes,
+        array $overrides,
         string $blockInstanceId,
         string $teleportScopeClass
     ): string {
-        // Flag off: overrides saved while it was on stay in the block markup but render nothing.
-        if (!Features::enabled(GutenbergBlockConstants::STYLES_FEATURE)) {
-            return '';
-        }
-
-        $overrides = BlockStyleOverrides::sanitize($attributes['styleOverrides'] ?? null);
-
-        if ($overrides === [] || !is_object($form) || !method_exists($form, 'getStyleSettings')) {
+        if (!is_object($form) || !method_exists($form, 'getStyleSettings')) {
             return '';
         }
 
@@ -186,21 +196,25 @@ class GutenbergBlockRenderer
         // The editor preview builds its instance CSS client-side, so server-rendered preview
         // responses never carry a style layer.
         $instanceStyleCss = '';
-        if (!$isEditorPreview) {
+        $styleOverrides = $isEditorPreview ? [] : self::resolveStyleOverrides($attributes);
+
+        if ($styleOverrides !== []) {
             $teleportScopeClass = 'ivyforms-teleport-' . $blockInstanceId;
             $instanceStyleCss = self::buildInstanceStyleCss(
                 $form,
                 $formId,
-                $attributes,
+                $styleOverrides,
                 $blockInstanceId,
                 $teleportScopeClass
             );
 
             // The form adds this class to its popper roots (select, date and time panels), which
             // render outside the wrapper, so the instance layer can reach them.
-            if ($instanceStyleCss !== '') {
-                $wrapperAttributes['data-ivyforms-teleport-scope'] = $teleportScopeClass;
-            }
+            $wrapperAttributes['data-ivyforms-teleport-scope'] = $teleportScopeClass;
+
+            // The PHP generator covers fewer properties than the frontend one, so the public
+            // bundle rebuilds this layer from the overrides the same way the editor preview does.
+            $wrapperAttributes['data-ivyforms-style-overrides'] = (string) wp_json_encode($styleOverrides);
         }
 
         $wrapperAttrsString = GutenbergBlockHtmlBuilder::attributesToString($wrapperAttributes);

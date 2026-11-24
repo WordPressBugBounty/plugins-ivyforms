@@ -19,6 +19,8 @@ use IvyForms\Services\Integrations\Gutenberg\Blocks\GutenbergBlock;
 use IvyForms\Services\Integrations\IntegrationService;
 use IvyForms\Services\Menu\MenuManager;
 use IvyForms\Services\Payment\PaymentCspHeaders;
+use IvyForms\Services\Entry\DraftEntryService;
+use IvyForms\Services\Entry\Hooks\DraftEntryCleanupHook;
 use IvyForms\Services\Preview\PreviewService;
 use IvyForms\Services\Settings\SettingsService;
 use IvyForms\Services\Shortcode\Helpers\ShortcodeHelper;
@@ -122,6 +124,7 @@ class Plugin
         add_action('plugins_loaded', [ $this, 'init' ]);
 
         add_action('init', [PluginInstallLifecycle::class, 'maybeEnsureAdministratorCapabilities'], 0);
+        add_action('init', [PluginInstallLifecycle::class, 'maybeMigrateTrashSchema'], 0);
         add_action('init', [SubmissionUploadDirectoryFilter::class, 'ensureEntryScriptGuard'], 20);
         FeatureHooks::registerBootHooks();
 
@@ -172,7 +175,8 @@ class Plugin
     {
         $featureHooks = new FeatureHooks($this->container);
 
-        new PreviewService();
+        new PreviewService($this->container->get(DraftEntryService::class));
+        $this->container->get(DraftEntryCleanupHook::class)->register();
         $this->initIntegrationService();
         $featureHooks->registerSlack();
         $this->initMenuManager();

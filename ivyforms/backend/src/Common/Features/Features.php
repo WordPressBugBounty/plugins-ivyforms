@@ -29,20 +29,49 @@ class Features
      * @var array<string, bool>
      */
     private const DEFAULTS = [
-        'cl-and-or-groups'        => false, // IVY-1432, target PRO 1.4
-        'cl-set-field-value'      => false, // IVY-1419, target PRO 1.4
-        'review-before-submit'    => false, // IVY-1418, target PRO 1.4
-        'calculated-field-toggle' => false, // IVY-1640, target PRO 1.4
+        'cl-and-or-groups'        => true, // IVY-1432, shipped in PRO 1.4
+        'cl-set-field-value'      => true, // IVY-1419, shipped in PRO 1.4
+        'review-before-submit'    => true, // IVY-1418, shipped in PRO 1.4
+        'calculated-field-toggle' => true, // IVY-1640, shipped in PRO 1.4
         'mailerlite'              => false, // IVY-1405, target PRO 1.5
         'slack'                   => true, // IVY-955, shipped in 1.5.3
-        'hidden-field'            => false, // IVY-1453, target 1.6
-        'sticky-builder-header'   => false, // IVY-1631, target 1.6
+        'hidden-field'            => true, // IVY-1453, shipped in 1.6
+        'sticky-builder-header'   => true, // IVY-1631, shipped in 1.6
         'whats-new-page'          => true, // IVY-1455, shipped in 1.5.3
         'multilang-support'       => true, // IVY-1474, shipped in 1.5.3
-        'repeater-field'          => false, // IVY-1353, target PRO 1.4
-        'gutenberg-block-styles'  => false, // IVY-242, target 1.6
+        'repeater-field'          => true, // IVY-1353, shipped in PRO 1.4
+        'gutenberg-block-styles'  => true, // IVY-242, shipped in 1.6
+        'formula-fixes'           => true, // IVY-1700, shipped in PRO 1.4
+        'form-availability'       => true, // IVY-1409, shipped in PRO 1.4
         'brevo'                   => false, // IVY-1406, target PRO 1.5
-        'form-builder-history'    => false, // IVY-138, target 1.6
+        'save-and-continue'       => true, // IVY-1350, shipped in PRO 1.4
+        'form-builder-history'    => true, // IVY-138, shipped in 1.6
+        'header-notifications'    => true, // IVY-154, shipped in 1.6
+        'ranking-field'           => false, // IVY-1404, target PRO 1.5
+        'datetime-range-inputs'   => true, // IVY-1400, shipped in PRO 1.4
+        'form-availability-limits' => true, // IVY-1417, shipped in PRO 1.4 (needs form-availability)
+        'style-undo-redo'         => true, // IVY-1536, shipped in 1.6
+        'cl-contains-operators'   => true, // IVY-1537, shipped in PRO 1.4
+        'payments-pagination'     => true, // IVY-1747, shipped in 1.6
+        'payments-search-status'  => true, // IVY-1749, shipped in 1.6
+        'payments-customer-sort'  => true, // IVY-1750, shipped in 1.6
+        'form-payment-currency'   => true, // IVY-1751, shipped in PRO 1.4
+        'dashboard-page'          => true, // IVY-1529, shipped in 1.6
+        'trash'                   => true, // IVY-1544, shipped in 1.6
+        'file-access-permissions' => true, // IVY-1551, shipped in PRO 1.4
+        'file-upload-password'    => true, // IVY-1552, shipped in PRO 1.4
+        'survey-results'          => true, // IVY-1402, shipped in PRO 1.4
+        'zapier-setup-link'       => true, // IVY-1715, shipped in PRO 1.4
+    ];
+
+    /**
+     * Features built on top of another flagged feature, mapped to that feature. A feature
+     * stays off while the one it builds on is off, whatever its own value or filter says.
+     *
+     * @var array<string, string>
+     */
+    private const REQUIRES = [
+        'file-upload-password' => 'file-access-permissions', // IVY-1552 serves files through IVY-1551 routes
     ];
 
     /**
@@ -52,6 +81,11 @@ class Features
      */
     public static function enabled(string $slug): bool
     {
+        $required = self::REQUIRES[$slug] ?? null;
+        if ($required !== null && !self::enabled($required)) {
+            return false;
+        }
+
         $enabled = self::defaults()[$slug] ?? false;
 
         /**

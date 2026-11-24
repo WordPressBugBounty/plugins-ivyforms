@@ -4,34 +4,34 @@
 
 namespace Composer\Autoload;
 
-class ComposerStaticInit7b7a4e39a88b721dd435a02c82517d5e
+class ComposerStaticInitd32dafa1a995e47c3886d495a6c1a9df
 {
     public static $files = array (
         '2d223b650b5c56928c1affa16ee5cfe2' => __DIR__ . '/..' . '/wordpress/abilities-api/includes/bootstrap.php',
     );
 
     public static $prefixLengthsPsr4 = array (
-        'W' => 
+        'W' =>
         array (
             'WP\\McpSchema\\' => 13,
             'WP\\MCP\\' => 7,
         ),
-        'I' => 
+        'I' =>
         array (
             'IvyForms\\' => 9,
         ),
     );
 
     public static $prefixDirsPsr4 = array (
-        'WP\\McpSchema\\' => 
+        'WP\\McpSchema\\' =>
         array (
             0 => __DIR__ . '/..' . '/wordpress/php-mcp-schema/src',
         ),
-        'WP\\MCP\\' => 
+        'WP\\MCP\\' =>
         array (
             0 => __DIR__ . '/..' . '/wordpress/mcp-adapter/includes',
         ),
-        'IvyForms\\' => 
+        'IvyForms\\' =>
         array (
             0 => __DIR__ . '/../..' . '/src',
         ),
@@ -44,9 +44,9 @@ class ComposerStaticInit7b7a4e39a88b721dd435a02c82517d5e
     public static function getInitializer(ClassLoader $loader)
     {
         return \Closure::bind(function () use ($loader) {
-            $loader->prefixLengthsPsr4 = ComposerStaticInit7b7a4e39a88b721dd435a02c82517d5e::$prefixLengthsPsr4;
-            $loader->prefixDirsPsr4 = ComposerStaticInit7b7a4e39a88b721dd435a02c82517d5e::$prefixDirsPsr4;
-            $loader->classMap = ComposerStaticInit7b7a4e39a88b721dd435a02c82517d5e::$classMap;
+            $loader->prefixLengthsPsr4 = ComposerStaticInitd32dafa1a995e47c3886d495a6c1a9df::$prefixLengthsPsr4;
+            $loader->prefixDirsPsr4 = ComposerStaticInitd32dafa1a995e47c3886d495a6c1a9df::$prefixDirsPsr4;
+            $loader->classMap = ComposerStaticInitd32dafa1a995e47c3886d495a6c1a9df::$classMap;
 
         }, null, ClassLoader::class);
     }

@@ -9,6 +9,7 @@ namespace IvyForms\Infrastructure\WP\MCP\Abilities;
 
 use IvyForms\Common\Helpers\McpHelpers\McpPermissionsHelper;
 use IvyForms\Infrastructure\WP\MCP\McpAbilityPermissions;
+use IvyForms\Services\Permissions\PermissionCatalog;
 use WP_Error;
 
 /**
@@ -99,18 +100,30 @@ class IvyFormsPermissionsAbilitiesRegistrar
         ]);
     }
 
+    /**
+     * The valid keys come from the permission catalog, so a permission behind a release
+     * flag is listed only while that flag is on.
+     */
+    private static function grantRolePermissionDescription(): string
+    {
+        return sprintf(
+            /* translators: %s: comma-separated list of permission keys */
+            __(
+                'Grant one or more IvyForms permissions to a WordPress role. Administrator access required. '
+                . 'Optionally limit the grant to specific form IDs (omit formIds to grant globally). '
+                . 'Valid permission keys: %s. '
+                . 'Use list-permission-keys to discover keys/roles and get-access-rules to review the result.',
+                'ivyforms'
+            ),
+            implode(', ', array_column(PermissionCatalog::definitions(), 'key'))
+        );
+    }
+
     private static function registerGrantRolePermission(): void
     {
         wp_register_ability('ivyforms/grant-role-permission', [
             'label'       => __('Grant Role Permission', 'ivyforms'),
-            'description' => __(
-                'Grant one or more IvyForms permissions to a WordPress role. Administrator access required. '
-                . 'Optionally limit the grant to specific form IDs (omit formIds to grant globally). '
-                . 'Valid permission keys: view_forms_list, add_edit_forms, delete_forms, '
-                . 'access_settings_page, view_entries_admin, delete_entries_admin. '
-                . 'Use list-permission-keys to discover keys/roles and get-access-rules to review the result.',
-                'ivyforms'
-            ),
+            'description' => self::grantRolePermissionDescription(),
             'category'    => 'ivyforms',
             'input_schema' => [
                 'type'       => 'object',

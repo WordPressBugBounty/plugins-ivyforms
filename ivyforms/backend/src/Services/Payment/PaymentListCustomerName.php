@@ -52,13 +52,38 @@ class PaymentListCustomerName
     }
 
     /**
+     * Entry field keys the customer cell reads for a form and gateway: the mapped billing name
+     * field, then the mapped buyer email field. Empty when not mapped.
+     *
+     * @param mixed $formIntegrationSettings
+     * @return array{name: string, email: string}
+     */
+    public function mappedFieldKeys($formIntegrationSettings, string $paymentMethod): array
+    {
+        $gatewaySettings = $this->gatewaySettings($formIntegrationSettings, $paymentMethod);
+
+        return [
+            'name' => (string) ($gatewaySettings['billingNameField'] ?? ''),
+            'email' => (string) ($gatewaySettings['buyerEmailField'] ?? ''),
+        ];
+    }
+
+    /**
      * @param array<string, mixed> $row
      * @return array<string, mixed>
      */
     private function gatewaySettingsFromRow(array $row): array
     {
-        $all = $this->decodeIntegrationSettings($row['formIntegrationSettings'] ?? null);
-        $method = (string) ($row['paymentMethod'] ?? '');
+        return $this->gatewaySettings($row['formIntegrationSettings'] ?? null, (string) ($row['paymentMethod'] ?? ''));
+    }
+
+    /**
+     * @param mixed $formIntegrationSettings
+     * @return array<string, mixed>
+     */
+    private function gatewaySettings($formIntegrationSettings, string $method): array
+    {
+        $all = $this->decodeIntegrationSettings($formIntegrationSettings);
         if ($method !== '' && is_array($all[$method] ?? null)) {
             return $all[$method];
         }

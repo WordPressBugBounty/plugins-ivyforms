@@ -43,13 +43,24 @@ trait ColumnRepositoryTrait
     {
         $ids = array_map('intval', $ids);
         $placeholders = implode(',', array_fill(0, count($ids), '%d'));
-        $query = "UPDATE {$this->table} SET {$column} = %s, dateEdited = %s WHERE id IN ($placeholders)";
+        $query = "UPDATE {$this->table} SET {$column} = %s, dateEdited = %s WHERE id IN ($placeholders)"
+            . $this->bulkUpdateScopeClause();
         $params = array_merge([$value, current_time('mysql')], $ids);
         $result = $this->wpdb->query($this->wpdb->prepare($query, ...$params));
 
         return $result;
     }
 
+
+    /**
+     * Extra `AND ...` condition that limits which rows a bulk update may touch. Empty by default.
+     *
+     * @return string
+     */
+    protected function bulkUpdateScopeClause(): string
+    {
+        return '';
+    }
 
     /**
      * Get allowed columns for bulk update operations.

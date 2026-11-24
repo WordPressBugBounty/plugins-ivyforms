@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: IvyForms\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-09 14:32+0000\n"
+"POT-Creation-Date: 2026-11-23 12:56+0000\n"
 "PO-Revision-Date: 2026-07-15T17:12+02:00\n"
 "Last-Translator: \n"
 "Language-Team: \n"
@@ -172,6 +172,9 @@ msgstr ""
 msgid "Net promoter"
 msgstr ""
 
+msgid "Ranking"
+msgstr ""
+
 msgid "Likert"
 msgstr ""
 
@@ -226,6 +229,9 @@ msgid "I agree to the terms and conditions."
 msgstr ""
 
 msgid "This field is required"
+msgstr ""
+
+msgid "Option 4"
 msgstr ""
 
 msgid "Good"
@@ -304,16 +310,15 @@ msgid ""
 "this to discover valid permission keys before granting/revoking."
 msgstr ""
 
-msgid "Grant Role Permission"
-msgstr ""
-
+#, php-format
 msgid ""
 "Grant one or more IvyForms permissions to a WordPress role. Administrator "
 "access required. Optionally limit the grant to specific form IDs (omit "
-"formIds to grant globally). Valid permission keys: view_forms_list, "
-"add_edit_forms, delete_forms, access_settings_page, view_entries_admin, "
-"delete_entries_admin. Use list-permission-keys to discover keys/roles and "
-"get-access-rules to review the result."
+"formIds to grant globally). Valid permission keys: %s. Use list-permission-"
+"keys to discover keys/roles and get-access-rules to review the result."
+msgstr ""
+
+msgid "Grant Role Permission"
 msgstr ""
 
 msgid "Role slug, e.g. subscriber, editor"
@@ -1041,29 +1046,61 @@ msgstr ""
 msgid "step must be a positive number (>0)."
 msgstr ""
 
-msgid "Added a Slack integration that sends new form submissions to Slack."
+msgid ""
+"Added a Dashboard page with an overview of your forms, entries, and recent "
+"activity."
 msgstr ""
 
 msgid ""
-"Added a What's New page with the latest IvyForms updates, tutorials, and "
-"blog posts."
-msgstr ""
-
-msgid "Added WPML and Polylang support for multilingual forms."
-msgstr ""
-
-msgid "Fixed a security issue in the payment integration connection flow."
+"Added the Hidden field for passing values such as URL parameters with each "
+"submission."
 msgstr ""
 
 msgid ""
-"Fixed the Gutenberg block preview staying on the loading skeleton after "
-"switching forms."
+"Added a History panel to the form builder for going back to earlier versions "
+"of a form."
 msgstr ""
 
-msgid "Fixed sitemaps failing with a memory error on sites with many forms."
+msgid ""
+"Added Trash for forms and entries, so deleted items can be restored or "
+"deleted permanently."
 msgstr ""
 
-msgid "Fixed CC and BCC recipients not being saved in notification settings."
+msgid ""
+"Added style controls for colors, fonts, and spacing to the IvyForms "
+"Gutenberg block."
+msgstr ""
+
+msgid ""
+"Added a notifications panel in the header with IvyForms updates and "
+"announcements."
+msgstr ""
+
+msgid ""
+"Added a View/Download Uploaded Files permission to control who can open "
+"uploaded files."
+msgstr ""
+
+msgid "Added Undo and Redo to the Styles tab of the form builder."
+msgstr ""
+
+msgid "Improved the form builder so its header stays visible while scrolling."
+msgstr ""
+
+msgid "Fixed Payments list pagination loading the wrong page."
+msgstr ""
+
+msgid ""
+"Fixed Payments list search returning no results and the Status filter having "
+"no effect."
+msgstr ""
+
+msgid "Fixed sorting payments by Customer showing an empty table."
+msgstr ""
+
+msgid ""
+"Fixed the saved payment currency showing USD after reload and resetting on "
+"the next save."
 msgstr ""
 
 msgid "View forms list"
@@ -1082,6 +1119,9 @@ msgid "View entries from the admin area"
 msgstr ""
 
 msgid "Delete entries from the admin area"
+msgstr ""
+
+msgid "View/Download uploaded files"
 msgstr ""
 
 msgid "— Select Form —"
@@ -1502,6 +1542,9 @@ msgid "Too many files."
 msgstr ""
 
 msgid "Thank you!"
+msgstr ""
+
+msgid "This form is not accepting submissions right now."
 msgstr ""
 
 msgid "This field"
@@ -1931,6 +1974,176 @@ msgstr ""
 msgid "Dashboard"
 msgstr ""
 
+msgid "Your form activity at a glance"
+msgstr ""
+
+msgid ""
+"We couldn't load your dashboard data. Please refresh the page and try again."
+msgstr ""
+
+msgid "Total forms"
+msgstr ""
+
+msgid "Total entries"
+msgstr ""
+
+msgid "Unread entries"
+msgstr ""
+
+msgid "Top forms by entries"
+msgstr ""
+
+msgid ""
+"Your most active forms will show up here once they start collecting entries."
+msgstr ""
+
+msgid "higher than last week"
+msgstr ""
+
+msgid "lower than last week"
+msgstr ""
+
+msgid "Latest entries"
+msgstr ""
+
+msgid "Quick Actions"
+msgstr ""
+
+msgid "Manage forms"
+msgstr ""
+
+msgid "Review submissions"
+msgstr ""
+
+msgid "Resources"
+msgstr ""
+
+msgid "Documentation"
+msgstr ""
+
+msgid "Read guides & APIs"
+msgstr ""
+
+msgid "Support Ticket"
+msgstr ""
+
+msgid "Get help from team"
+msgstr ""
+
+msgid "Leave a Review"
+msgstr ""
+
+msgid "Share feedback"
+msgstr ""
+
+msgid "Featured video"
+msgstr ""
+
+msgid "Master IvyForms step-by-step"
+msgstr ""
+
+msgid ""
+"The fastest way to get comfortable with the builder: form structure, "
+"styling, integrations and publishing your first live form."
+msgstr ""
+
+msgid "IvyForms video tutorial"
+msgstr ""
+
+msgid "Improve IvyForms. Enable data usage"
+msgstr ""
+
+msgid "Included in the {plan} plan"
+msgstr ""
+
+msgid "Build better forms with IvyForms {plan}"
+msgstr ""
+
+msgid ""
+"Add advanced fields, smarter logic and richer notifications to capture "
+"better data."
+msgstr ""
+
+msgid "And much more..."
+msgstr ""
+
+msgid "Upgrade to {plan}"
+msgstr ""
+
+msgid "Essentials"
+msgstr ""
+
+msgid "Growth"
+msgstr ""
+
+msgid "Agency"
+msgstr ""
+
+msgid "Conditional logic"
+msgstr ""
+
+msgid "File uploads"
+msgstr ""
+
+msgid "Custom email templates"
+msgstr ""
+
+msgid "Multi-step forms"
+msgstr ""
+
+msgid "Signature & rating fields"
+msgstr ""
+
+msgid "Likert & Net Promoter fields"
+msgstr ""
+
+msgid "Zapier integration"
+msgstr ""
+
+msgid "Webhooks integration"
+msgstr ""
+
+msgid "Salesforce integration"
+msgstr ""
+
+msgid "Unlimited webhooks"
+msgstr ""
+
+msgid "Public REST API"
+msgstr ""
+
+msgid "Have an Idea?"
+msgstr ""
+
+msgid ""
+"We're eager to hear your thoughts! Share your feature requests with us and "
+"help shape the future of IvyForms."
+msgstr ""
+
+msgid "Request a feature"
+msgstr ""
+
+msgid "Changelog"
+msgstr ""
+
+msgid "View changelog"
+msgstr ""
+
+msgid "You are currently using {version}"
+msgstr ""
+
+msgid "Version {version}."
+msgstr ""
+
+msgid "New update - version {version}."
+msgstr ""
+
+msgid "You are running the latest version."
+msgstr ""
+
+msgid "Update on the Plugin page"
+msgstr ""
+
 msgid "Actions"
 msgstr ""
 
@@ -1953,6 +2166,32 @@ msgid ""
 "will be deleted as well."
 msgstr ""
 
+msgid ""
+"Are you sure you want to permanently delete this form? Its entries, "
+"notifications and confirmations will be deleted as well."
+msgstr ""
+
+msgid ""
+"Are you sure you want to permanently delete these forms? Their entries, "
+"notifications and confirmations will be deleted as well."
+msgstr ""
+
+msgid "Are you sure you want to move this form to Trash?"
+msgstr ""
+
+msgid "Are you sure you want to move these forms to Trash?"
+msgstr ""
+
+msgid ""
+"Are you sure you want to permanently delete the form in Trash? Its entries, "
+"notifications and confirmations will be deleted as well."
+msgstr ""
+
+msgid ""
+"Are you sure you want to permanently delete all forms in Trash? Their "
+"entries, notifications and confirmations will be deleted as well."
+msgstr ""
+
 msgid "Author"
 msgstr ""
 
@@ -1971,7 +2210,13 @@ msgstr ""
 msgid "Date filter"
 msgstr ""
 
+msgid "Date trashed"
+msgstr ""
+
 msgid "Are you sure you want to delete this form?"
+msgstr ""
+
+msgid "Delete permanently"
 msgstr ""
 
 msgid "Duplicate this form?"
@@ -1999,6 +2244,17 @@ msgid "Once you create a form it will appear here"
 msgstr ""
 
 msgid "We didn't find any forms"
+msgstr ""
+
+msgid ""
+"Forms you delete are kept here until you restore them or delete them "
+"permanently"
+msgstr ""
+
+msgid "Trash is empty"
+msgstr ""
+
+msgid "Empty Trash"
 msgstr ""
 
 msgid "Error deleting form:"
@@ -2034,6 +2290,15 @@ msgstr ""
 msgid "Failed to duplicate form."
 msgstr ""
 
+msgid "No forms were deleted: they are no longer in Trash."
+msgstr ""
+
+msgid "Failed to empty Trash:"
+msgstr ""
+
+msgid "Failed to restore forms:"
+msgstr ""
+
 msgid "Failed to parse address field settings"
 msgstr ""
 
@@ -2055,10 +2320,19 @@ msgstr ""
 msgid "Form deleted successfully"
 msgstr ""
 
+msgid "Form deleted permanently"
+msgstr ""
+
 msgid "Form loaded successfully"
 msgstr ""
 
+msgid "Form moved to Trash"
+msgstr ""
+
 msgid "Form published successfully"
+msgstr ""
+
+msgid "Form restored"
 msgstr ""
 
 msgid "Form moved to favorites"
@@ -2073,6 +2347,15 @@ msgstr ""
 msgid "Forms deleted successfully"
 msgstr ""
 
+msgid "Forms deleted permanently: {count}"
+msgstr ""
+
+msgid "Forms moved to Trash: {count}"
+msgstr ""
+
+msgid "Forms restored: {count}"
+msgstr ""
+
 msgid ""
 "The getCurrentState method must be implemented by the store that uses this "
 "handler:"
@@ -2082,6 +2365,12 @@ msgid "ID"
 msgstr ""
 
 msgid "Menu button element not found"
+msgstr ""
+
+msgid "You can restore it from Trash at any time."
+msgstr ""
+
+msgid "You can restore them from Trash at any time."
 msgstr ""
 
 msgid "Reset filters"
@@ -2390,6 +2679,9 @@ msgid "Form updated"
 msgstr ""
 
 msgid "Restored version"
+msgstr ""
+
+msgid "Saved version"
 msgstr ""
 
 msgid "No history yet. Your changes will appear here."
@@ -3552,6 +3844,24 @@ msgstr ""
 msgid "Show the form title"
 msgstr ""
 
+msgid "Schedule this form"
+msgstr ""
+
+msgid "Set a start and end date when this form accepts submissions."
+msgstr ""
+
+msgid "Scheduling & Limits"
+msgstr ""
+
+msgid "Form Scheduling & Entry Limits"
+msgstr ""
+
+msgid "Limit entries"
+msgstr ""
+
+msgid "Stop accepting submissions after a maximum number of entries."
+msgstr ""
+
 msgid "Store entries in database"
 msgstr ""
 
@@ -3700,6 +4010,35 @@ msgstr ""
 msgid "Are you sure you want to delete this entry?"
 msgstr ""
 
+msgid "Are you sure you want to permanently delete these entries?"
+msgstr ""
+
+msgid "Are you sure you want to permanently delete this entry?"
+msgstr ""
+
+msgid "Are you sure you want to move these entries to Trash?"
+msgstr ""
+
+msgid ""
+"Are you sure you want to move all submitted entries of this form to Trash? "
+"Drafts are not moved."
+msgstr ""
+
+msgid "Are you sure you want to move this entry to Trash?"
+msgstr ""
+
+msgid "There were no entries to move to Trash."
+msgstr ""
+
+msgid "No entries were deleted: they are no longer in Trash."
+msgstr ""
+
+msgid "Are you sure you want to permanently delete the entry in Trash?"
+msgstr ""
+
+msgid "Are you sure you want to permanently delete all entries in Trash?"
+msgstr ""
+
 msgid "Browser"
 msgstr ""
 
@@ -3715,6 +4054,15 @@ msgstr ""
 msgid "Entries deleted successfully"
 msgstr ""
 
+msgid "Entries deleted permanently: {count}"
+msgstr ""
+
+msgid "Entries moved to Trash: {count}"
+msgstr ""
+
+msgid "Entries restored: {count}"
+msgstr ""
+
 msgid "We didn't find any entries"
 msgstr ""
 
@@ -3727,6 +4075,11 @@ msgstr ""
 msgid "Try again with different keywords or filters."
 msgstr ""
 
+msgid ""
+"Entries you delete are kept here until you restore them or delete them "
+"permanently"
+msgstr ""
+
 msgid "Entry"
 msgstr ""
 
@@ -3736,10 +4089,25 @@ msgstr ""
 msgid "Entry deleted successfully"
 msgstr ""
 
+msgid "Entry deleted permanently"
+msgstr ""
+
 msgid "Entry ID"
 msgstr ""
 
+msgid "Entry moved to Trash"
+msgstr ""
+
 msgid "Entry marked as read"
+msgstr ""
+
+msgid "Entry restored"
+msgstr ""
+
+msgid "This entry is in Trash"
+msgstr ""
+
+msgid "Restore it to edit it or change its status."
 msgstr ""
 
 msgid "Entry moved to favorites"
@@ -3793,6 +4161,9 @@ msgstr ""
 msgid "Failed to get entry:"
 msgstr ""
 
+msgid "Failed to restore entries:"
+msgstr ""
+
 msgid "Failed to update entry"
 msgstr ""
 
@@ -3827,6 +4198,24 @@ msgid "Show empty fields"
 msgstr ""
 
 msgid "Source URL"
+msgstr ""
+
+msgid "Progress"
+msgstr ""
+
+msgid "Draft"
+msgstr ""
+
+msgid "Draft – Expiring Soon"
+msgstr ""
+
+msgid "Submitted"
+msgstr ""
+
+msgid "Saved {date} at {time}"
+msgstr ""
+
+msgid "Expires {date}"
 msgstr ""
 
 msgid "Submitted on"
@@ -4902,6 +5291,12 @@ msgstr ""
 msgid "0 = no limit"
 msgstr ""
 
+msgid "Enable Password Protection"
+msgstr ""
+
+msgid "Anyone who opens the file link will need this password."
+msgstr ""
+
 msgid "Save uploads to"
 msgstr ""
 
@@ -5032,6 +5427,15 @@ msgid "Print"
 msgstr ""
 
 msgid "Published"
+msgstr ""
+
+msgid "Pending"
+msgstr ""
+
+msgid "Expired"
+msgstr ""
+
+msgid "Limit reached"
 msgstr ""
 
 msgid "URL parameter"
@@ -5213,6 +5617,12 @@ msgstr ""
 msgid "Trash"
 msgstr ""
 
+msgid "Move to Trash"
+msgstr ""
+
+msgid "Move all to Trash"
+msgstr ""
+
 msgid "Uninstall"
 msgstr ""
 
@@ -5312,6 +5722,21 @@ msgstr ""
 msgid "Entry not found."
 msgstr ""
 
+msgid ""
+"IvyForms cannot save uploaded files: it could not create a private folder "
+"outside the web root, so uploads to the IvyForms default location are "
+"rejected. Set IVYFORMS_PRIVATE_UPLOADS_DIR in wp-config.php to a writable "
+"folder outside the web root."
+msgstr ""
+
+#, php-format
+msgid ""
+"IvyForms: the private folder for uploaded files belongs to another site. If "
+"this site is a copy (for example staging), delete its %1$s option (wp option "
+"delete %1$s) so it gets its own folder. If the database or table prefix of "
+"this site was renamed, delete the file %2$s in %3$s instead."
+msgstr ""
+
 msgid "Error in beforeSaveFields hook:"
 msgstr ""
 
@@ -5348,6 +5773,12 @@ msgstr ""
 msgid "Failed to delete records with IDs %s from table %s"
 msgstr ""
 
+msgid "Saving progress is not available."
+msgstr ""
+
+msgid "This entry is not a draft."
+msgstr ""
+
 #, php-format
 msgid "Failed to bulk update column %s for IDs %s in table %s"
 msgstr ""
@@ -5362,6 +5793,11 @@ msgid "Form ID is required."
 msgstr ""
 
 msgid "Form not found."
+msgstr ""
+
+msgid ""
+"A permanent delete that has already started can only be finished with Delete "
+"permanently."
 msgstr ""
 
 msgid "Forbidden"
@@ -5482,6 +5918,11 @@ msgstr ""
 
 #, php-format
 msgid "IvyForms migration error: failed to add %s column(s) to the %s table"
+msgstr ""
+
+#, php-format
+msgid ""
+"IvyForms migration error: failed to add the %1$s index to the %2$s table"
 msgstr ""
 
 msgid "No confirmation IDs provided for deletion."
@@ -5642,6 +6083,9 @@ msgstr ""
 msgid "Unable to fetch form names for entries in "
 msgstr ""
 
+msgid "Unable to load dashboard statistics in "
+msgstr ""
+
 msgid "Unable to search entries in "
 msgstr ""
 
@@ -5658,6 +6102,9 @@ msgid "Unexpected HTTP status code"
 msgstr ""
 
 msgid "Unknown error"
+msgstr ""
+
+msgid "Uploaded file not found."
 msgstr ""
 
 msgid "width must be between 20 and 100."
@@ -11795,6 +12242,12 @@ msgstr ""
 msgid "What's new in "
 msgstr ""
 
+msgid "IvyForms Lite"
+msgstr ""
+
+msgid "IvyForms Pro"
+msgstr ""
+
 msgid "New features"
 msgstr ""
 
@@ -11998,6 +12451,27 @@ msgid "No matching posts"
 msgstr ""
 
 msgid "Try a different search or another tab."
+msgstr ""
+
+msgid "No notifications yet"
+msgstr ""
+
+msgid "Product updates and new videos will show up here."
+msgstr ""
+
+msgid "You are all caught up"
+msgstr ""
+
+msgid "Mark all as read"
+msgstr ""
+
+msgid "Open"
+msgstr ""
+
+msgid "Pin"
+msgstr ""
+
+msgid "Unpin"
 msgstr ""
 
 msgid "Failed to load What's New posts."

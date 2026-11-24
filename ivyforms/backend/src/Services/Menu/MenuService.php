@@ -3,11 +3,14 @@
 namespace IvyForms\Services\Menu;
 
 use IvyForms\Common\Features\Features;
+use IvyForms\Common\Helpers\TrashQueryHelper;
 use IvyForms\Routes\Routes;
 use IvyForms\Services\Ai\AiAvailability;
 use IvyForms\Services\Payment\PaymentsFeature;
 use IvyForms\Services\Settings\SettingsService;
 use IvyForms\Services\Permissions\IvyFormsAccess;
+use IvyForms\Services\Entry\UploadedFileAccessFeature;
+use IvyForms\Services\Permissions\PermissionGate;
 use IvyForms\Services\Permissions\RoutePermissionService;
 use IvyForms\Services\Translations\BackendStrings;
 
@@ -18,9 +21,18 @@ class MenuService
 {
     private ?RoutePermissionService $routePermissionService;
 
-    public function __construct(?RoutePermissionService $routePermissionService = null)
-    {
+    private SettingsService $settingsService;
+
+    private ?PermissionGate $permissionGate;
+
+    public function __construct(
+        ?RoutePermissionService $routePermissionService = null,
+        ?SettingsService $settingsService = null,
+        ?PermissionGate $permissionGate = null
+    ) {
         $this->routePermissionService = $routePermissionService;
+        $this->settingsService = $settingsService ?? new SettingsService();
+        $this->permissionGate = $permissionGate;
     }
 
     /**
@@ -38,7 +50,7 @@ class MenuService
             return [];
         }
 
-        return [
+        $permissions = [
             'view_forms_list'      => $perm->canViewForms(),
             'add_edit_forms'       => $perm->canEditForms(),
             'delete_forms'         => $perm->canDeleteForms(),
@@ -46,6 +58,13 @@ class MenuService
             'delete_entries_admin' => $perm->canDeleteEntries(),
             'access_settings_page' => $perm->canAccessSettings(),
         ];
+
+        if (UploadedFileAccessFeature::isEnabled()) {
+            $permissions['view_download_uploaded_files'] = $this->permissionGate !== null
+                && $this->permissionGate->canDownloadUploadedFiles();
+        }
+
+        return $permissions;
     }
 
     /**
@@ -250,19 +269,18 @@ class MenuService
                 'aiConnectorsUrl'  => $aiAvailability['connectorsUrl'],
                 'paymentsEnabled'  => PaymentsFeature::isEnabled(),
                 'slackEnabled'     => Features::enabled('slack'),
-                'features'         => Features::all(),
+                // `trash` also waits for its schema, so the admin never offers a Trash the backend refuses.
+                'features'         => array_merge(Features::all(), ['trash' => TrashQueryHelper::isTrashEnabled()]),
             ]
         );
 
         wp_localize_script(
             $scriptId,
             'wpIvyDateFormat',
-            [
-                'dateFormat'     => get_option('date_format'),
-                'timeFormat'     => get_option('time_format'),
-                'dateTimeFormat' => get_option('date_format') . ' ' . get_option('time_format'),
-                'locale'         => get_locale(),
-            ]
+            array_merge(
+                $this->settingsService->getDateTimeFormats(),
+                ['locale' => get_locale()]
+            )
         );
     }
 }

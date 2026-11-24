@@ -2,6 +2,7 @@
 
 namespace IvyForms\Controllers\Payment;
 
+use IvyForms\Common\Features\Features;
 use IvyForms\Common\Sanitizer\Sanitizer;
 use IvyForms\Controllers\Controller;
 use IvyForms\Factory\Payment\PaymentFactory;
@@ -22,7 +23,9 @@ class SearchPaymentsController extends Controller
     public function handle(WP_REST_Request $data): WP_REST_Response
     {
         Sanitizer::verifyNonce($data->get_header('X-WP-Nonce'));
-        $params = Sanitizer::sanitizeSearchParams($data->get_query_params());
+        $params = Features::enabled('payments-search-status')
+            ? Sanitizer::sanitizePaymentSearchParams($data->get_query_params())
+            : Sanitizer::sanitizeSearchParams($data->get_query_params());
 
         $result = $this->paymentManager->searchPayments($params);
         $payments = array_map(

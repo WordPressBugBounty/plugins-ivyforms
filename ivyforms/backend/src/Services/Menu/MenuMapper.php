@@ -29,13 +29,13 @@ class MenuMapper
     {
         $menus =
             [
-//                [
-//                    'parentSlug' => 'ivyforms',
-//                    'pageTitle'  => 'Dashboard',
-//                    'menuTitle'  => BackendStrings::getDashboardStrings()['dashboard'],
-//                    'capability' => 'manage_options',
-//                    'menuSlug'   => 'ivyforms-dashboard',
-//                ],
+                [
+                    'parentSlug' => 'ivyforms',
+                    'pageTitle'  => 'Dashboard',
+                    'menuTitle'  => BackendStrings::getDashboardStrings()['dashboard'],
+                    'capability' => IvyFormsAccess::CAP_ACCESS_PLUGIN,
+                    'menuSlug'   => 'ivyforms-dashboard',
+                ],
                 [
                     'parentSlug' => 'ivyforms',
                     'pageTitle'  => 'All Forms',
@@ -93,6 +93,13 @@ class MenuMapper
             $menus = array_values(array_filter(
                 $menus,
                 static fn(array $menu): bool => $menu['menuSlug'] !== 'ivyforms-payments'
+            ));
+        }
+
+        if (!Features::enabled('dashboard-page')) {
+            $menus = array_values(array_filter(
+                $menus,
+                static fn(array $menu): bool => $menu['menuSlug'] !== 'ivyforms-dashboard'
             ));
         }
 

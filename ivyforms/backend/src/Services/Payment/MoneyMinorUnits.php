@@ -32,16 +32,17 @@ final class MoneyMinorUnits
 
     /**
      * Convert a major-unit amount to the integer minor units for the currency.
+     *
+     * Rounds half up on the decimal amount, the same on every PHP version: 1.005 * 100 is
+     * 100.49999999999999 as a float, which PHP 8.4's round() takes to 100 and older versions to 101.
+     * Rounding to 6 places first drops that float noise, so 1.005 USD is 101 cents everywhere.
      */
     public static function toMinor(float $amount, string $currency): int
     {
         $code = strtoupper(trim($currency));
+        $minor = in_array($code, self::ZERO_DECIMAL, true) ? $amount : $amount * 100;
 
-        if (in_array($code, self::ZERO_DECIMAL, true)) {
-            return (int) round($amount);
-        }
-
-        return (int) round($amount * 100);
+        return (int) round(round($minor, 6));
     }
 
     /**

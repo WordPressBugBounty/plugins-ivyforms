@@ -6,7 +6,7 @@ Tags: form, contact form, custom form, form builder, wp forms
 Requires at least: 5.0
 Tested up to: 7.1.4
 Requires PHP: 7.4
-Stable tag: 1.5.3
+Stable tag: 1.6
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -143,6 +143,7 @@ Get an instant Slack notification the moment someone submits a form, so your tea
 -   **Rating** - Star-style ratings for feedback and reviews.
 -   **Slider** - Pick a value along a range with a simple slider.
 -   **GDPR Agreement** - Add a consent checkbox for compliant data collection.
+-   **Hidden** - Pass values such as URL parameters with each submission without showing them.
 -   **HTML** - Insert custom HTML content anywhere in the form.
 -   **File Upload** - Let users attach documents, images or files.
 -   **Product** - Add purchasable items for order and payment forms.
@@ -191,7 +192,7 @@ Apply polished, predefined style themes in a single click and give every form a 
 
 ### Pro Form Fields
 
-Unlock advanced fields built for richer data collection: Rich Text, Section, DateTime, Likert Scale, Net Promoter Score (NPS) and Multi-file upload - perfect for surveys, feedback, agreements and detailed submissions.
+Unlock advanced fields built for richer data collection: Rich Text, Section, DateTime, Likert Scale, Net Promoter Score (NPS), Multi-file upload and Repeater - perfect for surveys, feedback, agreements and detailed submissions.
 
 If you want to use these advanced features, check our [lifetime and annual plans](https://ivyforms.com/pricing/?utm_source=wp_org&utm_medium=lifetime-and-annual-plans&utm_content=ivy&utm_campaign=ivy) and choose the one that suits your needs. You'll get everything in Lite, all Pro features, and every future Lite feature we release.
 
@@ -203,7 +204,7 @@ Once both are active, the Pro tools appear right inside your form builder. From 
 
 ## Coming Soon
 
-Square payments (Lite), Repeater field (Pro), Save & continue later (Pro), Surveys (Pro), and email integrations.
+Square payments (Lite) and email integrations.
 
 ## USEFUL LINKS FOR OUR FORMS
 
@@ -260,6 +261,21 @@ This service is provided by "https://ipwhois.io":
 - Privacy policy: https://ipwhois.io/privacy
 
 == Changelog ==
+= 1.6 =
+* Added a Dashboard page with an overview of your forms, entries, and recent activity.
+* Added the Hidden field for passing values such as URL parameters with each submission.
+* Added a History panel to the form builder for going back to earlier versions of a form.
+* Added Trash for forms and entries, so deleted items can be restored or deleted permanently.
+* Added style controls for colors, fonts, and spacing to the IvyForms Gutenberg block.
+* Added a notifications panel in the header with IvyForms updates and announcements.
+* Added a View/Download Uploaded Files permission to control who can open uploaded files.
+* Added Undo and Redo to the Styles tab of the form builder.
+* Improved the form builder so its header stays visible while scrolling.
+* Fixed Payments list pagination loading the wrong page.
+* Fixed Payments list search returning no results and the Status filter having no effect.
+* Fixed sorting payments by Customer showing an empty table.
+* Fixed the saved payment currency showing USD after reload and resetting on the next save.
+
 = 1.5.3 =
 * Added a Slack integration that sends new form submissions to Slack.
 * Added a What's New page with the latest IvyForms updates, tutorials, and blog posts.

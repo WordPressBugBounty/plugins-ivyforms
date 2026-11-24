@@ -76,4 +76,54 @@ interface EntryRepositoryInterface extends BaseRepositoryInterface
      * @return array<int, int> entryId => formId
      */
     public function getFormIdsByEntryIds(array $entryIds): array;
+
+    /**
+     * Draft, submitted and expiring-soon totals for the lifecycle filter.
+     *
+     * @param array<string, mixed>|null $params
+     * @return array{draftCount: int, submittedCount: int, expiringSoonCount: int}
+     */
+    public function getLifecycleCounts(?array $params = null): array;
+
+    /**
+     * Stamp or clear `dateTrashed` for the given entries.
+     *
+     * @param list<int> $entryIds
+     * @param string|null $dateTrashed `null` restores the entries
+     * @return list<int> IDs whose trash state changed
+     */
+    public function setDateTrashed(array $entryIds, ?string $dateTrashed): array;
+
+    /**
+     * IDs of individually trashed entries whose form is still active — the same rows the
+     * entries Trash view lists. Entries of a trashed form travel with the form instead.
+     *
+     * @param int $formId Limit to one form, as the entries list does when filtered by form; 0 for every form
+     * @return list<int>
+     */
+    public function getTrashedIds(int $formId = 0): array;
+
+    /**
+     * @param list<int> $entryIds
+     * @return list<int> The given entries that sit in Trash; none while Trash is off
+     */
+    public function filterTrashedIds(array $entryIds): array;
+
+    /**
+     * IDs of the submitted entries of a form that are not in Trash: the rows the entries list
+     * shows for that form without a lifecycle filter. Drafts are left out.
+     *
+     * @param int $formId
+     * @return list<int>
+     */
+    public function getActiveSubmittedIdsByFormId(int $formId): array;
+
+    /**
+     * IDs of every entry on the given forms, including individually trashed ones.
+     * Permanent form deletion removes those rows; list queries hide them.
+     *
+     * @param list<int> $formIds
+     * @return list<int>
+     */
+    public function getIdsByFormIds(array $formIds): array;
 }

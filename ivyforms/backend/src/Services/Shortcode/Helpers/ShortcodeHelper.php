@@ -370,12 +370,10 @@ class ShortcodeHelper
         wp_localize_script(
             $scriptId,
             'wpIvyDateFormat',
-            [
-                'dateFormat'     => get_option('date_format'),
-                'timeFormat'     => get_option('time_format'),
-                'dateTimeFormat' => get_option('date_format') . ' ' . get_option('time_format'),
-                'locale'         => get_locale(),
-            ]
+            array_merge(
+                (new SettingsService())->getDateTimeFormats(),
+                ['locale' => get_locale()]
+            )
         );
     }
 

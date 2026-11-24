@@ -11,6 +11,7 @@ use IvyForms\Services\InstallActions\Migrations\AddProviderMetaToPayments;
 use IvyForms\Services\InstallActions\Migrations\AllowPaymentsWithoutEntries;
 use IvyForms\Services\InstallActions\Migrations\AddNamePositionToConfirmations;
 use IvyForms\Services\InstallActions\Migrations\AddPageIdToFields;
+use IvyForms\Services\InstallActions\Migrations\AddPartialEntryColumnsToEntries;
 use IvyForms\Services\InstallActions\Migrations\AddReplyToToNotifications;
 use IvyForms\Services\InstallActions\Migrations\AddRowColumnLayoutToFields;
 use IvyForms\Services\InstallActions\Migrations\AddShowEmptyFieldsToNotifications;
@@ -22,6 +23,7 @@ use IvyForms\Services\InstallActions\Migrations\EnsureUniquePaymentTransactionId
 use IvyForms\Services\InstallActions\Migrations\ExpandFormSettingsColumnsToLongtext;
 use IvyForms\Services\InstallActions\Migrations\ExpandReceiverColumnInNotifications;
 use IvyForms\Services\InstallActions\Migrations\SeedRowIndexForFields;
+use IvyForms\Services\InstallActions\Migrations\TrashSchemaMigrations;
 
 /**
  * Runs database migrations during plugin activation.
@@ -62,5 +64,8 @@ class DatabaseMigrationRunner
         AddCcBccToNotifications::run();
         ExpandReceiverColumnInNotifications::run();
         ExpandFormSettingsColumnsToLongtext::run();
+        AddPartialEntryColumnsToEntries::ensureCurrent();
+        // Logs its own failures; reads ignore dateTrashed until it reports the schema ready.
+        TrashSchemaMigrations::run();
     }
 }

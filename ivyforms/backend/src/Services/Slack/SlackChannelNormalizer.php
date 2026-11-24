@@ -14,69 +14,45 @@ class SlackChannelNormalizer
      */
     public function buildChannelPickerEntries(array $conversations, ?array $users): array
     {
-        $userNames = is_array($users) ? $this->mapUserDisplayNames($users) : [];
-
         $channels = [];
-        $listedImUserIds = [];
         foreach ($conversations as $channel) {
-            $normalized = $this->normalizeChannelEntry($channel, $userNames);
-            if ($normalized === null) {
-                continue;
+            $normalized = $this->normalizeChannelEntry($channel);
+            if ($normalized !== null) {
+                $channels[] = $normalized;
             }
-
-            if ($normalized['type'] === 'im' && !empty($channel['user'])) {
-                $listedImUserIds[(string) $channel['user']] = true;
-            }
-
-            $channels[] = $normalized;
         }
 
         if (!is_array($users)) {
             return $channels;
         }
 
-        return array_merge(
-            $channels,
-            $this->normalizeUsersAsDirectMessages($users, $listedImUserIds)
-        );
+        return array_merge($channels, $this->normalizeUsersAsDirectMessages($users));
     }
 
     /**
-     * @param array<string, mixed>  $channel
-     * @param array<string, string> $userNames
+     * @param array<string, mixed> $channel
      * @return array{id: string, name: string, type: string}|null
      */
-    public function normalizeChannelEntry(array $channel, array $userNames): ?array
+    public function normalizeChannelEntry(array $channel): ?array
     {
         $id = isset($channel['id']) ? (string) $channel['id'] : '';
-        if ($id === '') {
-            return null;
-        }
-
-        $isIm = !empty($channel['is_im']);
         $name = isset($channel['name']) ? (string) $channel['name'] : '';
-        if ($name === '' && $isIm && !empty($channel['user'])) {
-            $userId = (string) $channel['user'];
-            $name = $userNames[$userId] ?? $userId;
-        }
-
-        if ($name === '') {
+        if ($id === '' || $name === '') {
             return null;
         }
 
         return [
             'id'   => $id,
             'name' => $name,
-            'type' => $isIm ? 'im' : 'channel',
+            'type' => 'channel',
         ];
     }
 
     /**
      * @param array<int, array<string, mixed>> $users
-     * @param array<string, true>              $excludeUserIds
      * @return array<int, array{id: string, name: string, type: string}>
      */
-    public function normalizeUsersAsDirectMessages(array $users, array $excludeUserIds): array
+    public function normalizeUsersAsDirectMessages(array $users): array
     {
         $directMessages = [];
         foreach ($users as $user) {
@@ -85,10 +61,6 @@ class SlackChannelNormalizer
             }
 
             $userId = (string) $user['id'];
-            if (isset($excludeUserIds[$userId])) {
-                continue;
-            }
-
             $directMessages[] = [
                 'id'   => $userId,
                 'name' => $this->displayNameFromSlackUser($user, $userId),
@@ -97,25 +69,6 @@ class SlackChannelNormalizer
         }
 
         return $directMessages;
-    }
-
-    /**
-     * @param array<int, array<string, mixed>> $users
-     * @return array<string, string>
-     */
-    public function mapUserDisplayNames(array $users): array
-    {
-        $names = [];
-        foreach ($users as $user) {
-            if (empty($user['id']) || !empty($user['deleted'])) {
-                continue;
-            }
-
-            $userId = (string) $user['id'];
-            $names[$userId] = $this->displayNameFromSlackUser($user, $userId);
-        }
-
-        return $names;
     }
 
     /**

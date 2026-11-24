@@ -6,6 +6,7 @@ use IvyForms\Common\Exceptions\InvalidArgumentException;
 use IvyForms\Common\Exceptions\NotFoundException;
 use IvyForms\Common\Exceptions\QueryExecutionException;
 use IvyForms\Common\Exceptions\ValidationException;
+use IvyForms\Common\Helpers\TrashQueryHelper;
 use IvyForms\Entity\Form\Form;
 use IvyForms\Factory\Form\FormFactory;
 use IvyForms\Repository\Form\FormRepositoryInterface;
@@ -82,6 +83,72 @@ class FormService
     }
 
     /**
+     * Get a form that is not in Trash. Every path that opens, renders, submits or edits
+     * a single form goes through here; restore and permanent delete keep getFormById().
+     *
+     * @param int $formId
+     *
+     * @return object FormEntity
+     *
+     * @throws NotFoundException If the form is missing or trashed
+     */
+    public function getActiveFormById(int $formId): object
+    {
+        $form = $this->getFormById($formId);
+
+        // While Trash is off a stamped form is just a form, the same as in every list.
+        if (TrashQueryHelper::isTrashEnabled() && method_exists($form, 'isTrashed') && $form->isTrashed()) {
+            throw new NotFoundException(
+                BackendStrings::getExceptionStrings()['form_not_found']
+            );
+        }
+
+        return $form;
+    }
+
+    /**
+     * Whether the form exists and sits in Trash. Always false while Trash is off, and for a form
+     * that no longer exists (its orphaned entries stay readable, as before).
+     *
+     * @param int $formId
+     * @return bool
+     */
+    public function isFormTrashed(int $formId): bool
+    {
+        if (!TrashQueryHelper::isTrashEnabled()) {
+            return false;
+        }
+
+        try {
+            $form = $this->getFormById($formId);
+        } catch (NotFoundException $exception) {
+            unset($exception);
+
+            return false;
+        }
+
+        return method_exists($form, 'isTrashed') && $form->isTrashed();
+    }
+
+    /**
+     * Refuses a change to what hangs off a form in Trash (notifications, confirmations, Slack feeds,
+     * Google Sheets integrations): like the form itself, it stays read-only until Restore.
+     * No-op while Trash is off and for an id of no form.
+     *
+     * @param int $formId
+     * @return void
+     * @throws NotFoundException
+     */
+    public function assertFormNotTrashed(int $formId): void
+    {
+        if ($formId > 0 && $this->isFormTrashed($formId)) {
+            throw new NotFoundException(
+                BackendStrings::getExceptionStrings()['form_not_found']
+            );
+        }
+    }
+
+    /**
      * Update an existing form.
      *
      * @param int $formId
@@ -137,7 +204,7 @@ class FormService
             return $rawParams;
         }
 
-        $existing = $this->getFormById($formId);
+        $existing = $this->getActiveFormById($formId);
 
         if ($needsFormType && method_exists($existing, 'getFormType')) {
             $rawParams['formType'] = $existing->getFormType();
@@ -157,9 +224,12 @@ class FormService
      * @param mixed $value
      *
      * @return bool
+     * @throws NotFoundException If the form is missing or trashed
      */
     public function updateFormStarred(int $formId, $value): bool
     {
+        $this->assertActiveForm($formId);
+
         return $this->formRepository->updateFormStarred($formId, $value);
     }
 
@@ -170,14 +240,17 @@ class FormService
      * @param mixed $value
      *
      * @return bool
+     * @throws NotFoundException If the form is missing or trashed
      */
     public function updateFormStatus(int $formId, $value): bool
     {
+        $this->assertActiveForm($formId);
+
         return $this->formRepository->updateFormStatus($formId, $value);
     }
 
     /**
-     * Delete a form by its ID.
+     * Permanently delete a form row by its ID. Moving a form to Trash is FormTrashService.
      *
      * @param int $formId
      *
@@ -186,7 +259,9 @@ class FormService
     public function deleteForm(int $formId): int
     {
         /**
-         * Fires before a form is deleted.
+         * Fires before a form row is permanently removed. Not fired when a form is only
+         * moved to Trash, so listeners (e.g. Google Sheets cleanup) can safely tear down
+         * linked resources.
          *
          * @param int $formId The ID of the form being deleted.
          */
@@ -196,7 +271,7 @@ class FormService
     }
 
     /**
-     * Delete multiple forms by their IDs.
+     * Permanently delete multiple form rows by their IDs.
      *
      * @param array<int> $formIds
      *
@@ -206,7 +281,7 @@ class FormService
     {
         foreach ($formIds as $formId) {
             /**
-             * Fires before a form is deleted.
+             * Fires before a form row is permanently removed. See deleteForm().
              *
              * @param int $formId The ID of the form being deleted.
              */
@@ -229,7 +304,7 @@ class FormService
     public function duplicateForm(int $formId): int
     {
         // Retrieve the original form
-        $originalForm = $this->getFormById($formId);
+        $originalForm = $this->getActiveFormById($formId);
 
         // Duplicate the form's parameters, excluding the ID
         $newFormData = $originalForm->toArray();
@@ -254,6 +329,47 @@ class FormService
     public function formExists(int $formId): bool
     {
         return $this->formRepository->exists($formId);
+    }
+
+    /**
+     * Availability status per form for the All Forms list, set by add-ons (Pro form scheduling).
+     * The server decides the status; lite only shows it. Unknown statuses and ids are dropped.
+     *
+     * @param array<int, array<string, mixed>> $formRows Form rows already loaded for the list page
+     * @return array<int, string> Form id => `not_open_yet`, `closed` or `limit_reached`
+     */
+    public function getListAvailabilityStatuses(array $formRows): array
+    {
+        $formIds = array_map('intval', array_column($formRows, 'id'));
+        $forms = [];
+        foreach ($formRows as $row) {
+            try {
+                $forms[(int) $row['id']] = FormFactory::create($row);
+            } catch (ValidationException $e) {
+                // The add-on loads this form itself.
+                continue;
+            }
+        }
+
+        /**
+         * @param array<int, string> $statuses Form id => status
+         * @param int[] $formIds Forms on the current list page
+         * @param array<int, Form> $forms Form id => form built from the list rows, so add-ons don't load them again
+         */
+        $statuses = apply_filters('ivyforms/forms/list_availability_statuses', [], $formIds, $forms);
+        if (!is_array($statuses)) {
+            return [];
+        }
+
+        $allowed = ['not_open_yet', 'closed', 'limit_reached'];
+        $sanitized = [];
+        foreach ($statuses as $formId => $status) {
+            if (in_array((int) $formId, $formIds, true) && in_array($status, $allowed, true)) {
+                $sanitized[(int) $formId] = $status;
+            }
+        }
+
+        return $sanitized;
     }
 
     /**
@@ -295,5 +411,20 @@ class FormService
     public function bulkUpdateColumn(string $column, $value, array $ids): int
     {
         return $this->formRepository->bulkUpdateColumn($column, $value, $ids);
+    }
+
+    /**
+     * Cheaper than loading the form: one COUNT that already treats a trashed form as missing.
+     *
+     * @throws NotFoundException If the form is missing or trashed
+     * @throws QueryExecutionException
+     */
+    private function assertActiveForm(int $formId): void
+    {
+        if (!$this->formRepository->exists($formId)) {
+            throw new NotFoundException(
+                BackendStrings::getExceptionStrings()['form_not_found']
+            );
+        }
     }
 }

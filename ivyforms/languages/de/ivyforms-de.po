@@ -173,6 +173,11 @@ msgstr ""
 msgid "A page label is required."
 msgstr ""
 
+msgid ""
+"A permanent delete that has already started can only be finished with Delete "
+"permanently."
+msgstr ""
+
 msgid "A simple contact form with essential fields."
 msgstr "Ein einfaches Kontaktformular mit den wichtigsten Basisfeldern."
 
@@ -332,6 +337,11 @@ msgstr ""
 msgid "Add a product field to the form, then link this quantity field to it."
 msgstr ""
 
+msgid ""
+"Add advanced fields, smarter logic and richer notifications to capture "
+"better data."
+msgstr ""
+
 msgid "Add and edit forms"
 msgstr ""
 
@@ -423,18 +433,45 @@ msgstr ""
 msgid "Added %d fields successfully."
 msgstr "%d Felder erfolgreich hinzugefügt."
 
-msgid "Added WPML and Polylang support for multilingual forms."
+msgid ""
+"Added Trash for forms and entries, so deleted items can be restored or "
+"deleted permanently."
 msgstr ""
 
-msgid "Added a Slack integration that sends new form submissions to Slack."
+msgid "Added Undo and Redo to the Styles tab of the form builder."
 msgstr ""
 
 msgid ""
-"Added a What's New page with the latest IvyForms updates, tutorials, and "
-"blog posts."
+"Added a Dashboard page with an overview of your forms, entries, and recent "
+"activity."
+msgstr ""
+
+msgid ""
+"Added a History panel to the form builder for going back to earlier versions "
+"of a form."
+msgstr ""
+
+msgid ""
+"Added a View/Download Uploaded Files permission to control who can open "
+"uploaded files."
+msgstr ""
+
+msgid ""
+"Added a notifications panel in the header with IvyForms updates and "
+"announcements."
 msgstr ""
 
 msgid "Added page"
+msgstr ""
+
+msgid ""
+"Added style controls for colors, fonts, and spacing to the IvyForms "
+"Gutenberg block."
+msgstr ""
+
+msgid ""
+"Added the Hidden field for passing values such as URL parameters with each "
+"submission."
 msgstr ""
 
 msgid "Added {field}"
@@ -572,6 +609,9 @@ msgstr "Erklärung zu Alter & Geschäftsfähigkeit"
 msgid "Age ranges"
 msgstr "Altersbereiche"
 
+msgid "Agency"
+msgstr ""
+
 msgid "Agree"
 msgstr ""
 
@@ -689,6 +729,9 @@ msgstr "Eine exakte Kopie wird Ihren Formularen hinzugefügt."
 msgid "An exact copy will be added to your notifications."
 msgstr "Eine exakte Kopie wird Ihren Benachrichtigungen hinzugefügt."
 
+msgid "And much more..."
+msgstr ""
+
 msgid "Anesthesia consent form"
 msgstr "Einwilligungserklärung zur Anästhesie"
 
@@ -740,6 +783,9 @@ msgstr "Besondere Wünsche oder Hinweise"
 
 msgid "Any special requirements or notes"
 msgstr "Besondere Anforderungen oder Hinweise"
+
+msgid "Anyone who opens the file link will need this password."
+msgstr ""
 
 msgid "Apartment rental application form"
 msgstr ""
@@ -819,6 +865,55 @@ msgstr ""
 "Felder werden ebenfalls entfernt."
 
 msgid "Are you sure you want to disconnect this account?"
+msgstr ""
+
+msgid ""
+"Are you sure you want to move all submitted entries of this form to Trash? "
+"Drafts are not moved."
+msgstr ""
+
+msgid "Are you sure you want to move these entries to Trash?"
+msgstr ""
+
+msgid "Are you sure you want to move these forms to Trash?"
+msgstr ""
+
+msgid "Are you sure you want to move this entry to Trash?"
+msgstr ""
+
+msgid "Are you sure you want to move this form to Trash?"
+msgstr ""
+
+msgid "Are you sure you want to permanently delete all entries in Trash?"
+msgstr ""
+
+msgid ""
+"Are you sure you want to permanently delete all forms in Trash? Their "
+"entries, notifications and confirmations will be deleted as well."
+msgstr ""
+
+msgid "Are you sure you want to permanently delete the entry in Trash?"
+msgstr ""
+
+msgid ""
+"Are you sure you want to permanently delete the form in Trash? Its entries, "
+"notifications and confirmations will be deleted as well."
+msgstr ""
+
+msgid "Are you sure you want to permanently delete these entries?"
+msgstr ""
+
+msgid ""
+"Are you sure you want to permanently delete these forms? Their entries, "
+"notifications and confirmations will be deleted as well."
+msgstr ""
+
+msgid "Are you sure you want to permanently delete this entry?"
+msgstr ""
+
+msgid ""
+"Are you sure you want to permanently delete this form? Its entries, "
+"notifications and confirmations will be deleted as well."
 msgstr ""
 
 msgid ""
@@ -1178,6 +1273,9 @@ msgstr "Erstellen"
 msgid "Build a guided, chat-style flow that feels natural for respondents."
 msgstr ""
 
+msgid "Build better forms with IvyForms {plan}"
+msgstr ""
+
 msgid "Building / Department / Room"
 msgstr "Gebäude / Abteilung / Raum"
 
@@ -1368,6 +1466,9 @@ msgid "Change request forms"
 msgstr "Formulare für Änderungsanträge"
 
 msgid "Change spreadsheet"
+msgstr ""
+
+msgid "Changelog"
 msgstr ""
 
 msgid "Changelog retrieved successfully"
@@ -1712,6 +1813,9 @@ msgid "Computer"
 msgstr ""
 
 msgid "Computer science"
+msgstr ""
+
+msgid "Conditional logic"
 msgstr ""
 
 msgid "Conference"
@@ -2297,6 +2401,9 @@ msgstr "Benutzerdefinierte URL"
 msgid "Custom cake order form"
 msgstr "Benutzerdefiniertes Kuchenbestellformular"
 
+msgid "Custom email templates"
+msgstr ""
+
 msgid "Custom event t-shirt bulk order form"
 msgstr ""
 
@@ -2431,6 +2538,9 @@ msgstr "Datumswähler"
 msgid "Date submitted"
 msgstr "Einreichungsdatum"
 
+msgid "Date trashed"
+msgstr ""
+
 msgid "Day"
 msgstr "Tag"
 
@@ -2487,6 +2597,9 @@ msgid "Delete entries from the admin area"
 msgstr ""
 
 msgid "Delete forms"
+msgstr ""
+
+msgid "Delete permanently"
 msgstr ""
 
 msgid "Deleted page"
@@ -2772,6 +2885,9 @@ msgstr "Arzt/Facharzt"
 msgid "Doctor appointment booking form"
 msgstr "Formular zur Buchung eines Arzttermins"
 
+msgid "Documentation"
+msgstr ""
+
 msgid "Does not meet expectations"
 msgstr "Entspricht nicht den Erwartungen"
 
@@ -2783,6 +2899,12 @@ msgstr "Spendenformulare"
 
 msgid "Download"
 msgstr "Herunterladen"
+
+msgid "Draft"
+msgstr ""
+
+msgid "Draft – Expiring Soon"
+msgstr ""
 
 msgid "Drag file here or click to upload"
 msgstr ""
@@ -3028,6 +3150,9 @@ msgstr ""
 msgid "Employment status"
 msgstr ""
 
+msgid "Empty Trash"
+msgstr ""
+
 msgid "Empty payment message"
 msgstr ""
 
@@ -3042,6 +3167,9 @@ msgstr ""
 
 msgid "Enable MCP for AI assistants"
 msgstr "MCP für KI-Assistenten aktivieren"
+
+msgid "Enable Password Protection"
+msgstr ""
 
 msgid "Enable Welcome Page"
 msgstr ""
@@ -3594,8 +3722,22 @@ msgstr "Unterhaltungsprogramm erforderlich?"
 msgid "Entries"
 msgstr "Einträge"
 
+msgid "Entries deleted permanently: {count}"
+msgstr ""
+
 msgid "Entries deleted successfully"
 msgstr "Einträge wurden erfolgreich gelöscht"
+
+msgid "Entries moved to Trash: {count}"
+msgstr ""
+
+msgid "Entries restored: {count}"
+msgstr ""
+
+msgid ""
+"Entries you delete are kept here until you restore them or delete them "
+"permanently"
+msgstr ""
 
 msgid "Entry"
 msgstr "Eintrag"
@@ -3612,6 +3754,9 @@ msgstr "Eintrag-ID ist erforderlich."
 msgid "Entry created successfully"
 msgstr ""
 
+msgid "Entry deleted permanently"
+msgstr ""
+
 msgid "Entry deleted successfully"
 msgstr "Eintrag erfolgreich gelöscht"
 
@@ -3624,6 +3769,9 @@ msgstr "Eintrag als gelesen markiert"
 msgid "Entry marked as unread"
 msgstr "Eintrag als ungelesen markiert"
 
+msgid "Entry moved to Trash"
+msgstr ""
+
 msgid "Entry moved to favorites"
 msgstr "Eintrag zu den Favoriten hinzugefügt"
 
@@ -3632,6 +3780,9 @@ msgstr "Eintrag nicht gefunden."
 
 msgid "Entry removed from favorites"
 msgstr "Eintrag aus den Favoriten entfernt"
+
+msgid "Entry restored"
+msgstr ""
 
 msgid "Entry updated successfully"
 msgstr "Eintrag erfolgreich aktualisiert"
@@ -3772,6 +3923,9 @@ msgstr "Fehler beim Aktualisieren des Formulars:"
 
 msgid "Error updating notification:"
 msgstr "Fehler beim Aktualisieren der Benachrichtigung:"
+
+msgid "Essentials"
+msgstr ""
 
 msgid "Estimated cost"
 msgstr "Voraussichtliche Kosten"
@@ -3922,6 +4076,12 @@ msgstr "Fachwissen"
 msgid "Expiration date"
 msgstr ""
 
+msgid "Expired"
+msgstr ""
+
+msgid "Expires {date}"
+msgstr ""
+
 msgid "Explore Collection"
 msgstr ""
 
@@ -4067,6 +4227,9 @@ msgstr "Benachrichtigung konnte nicht dupliziert werden"
 msgid "Failed to duplicate the field."
 msgstr "Feld konnte nicht dupliziert werden."
 
+msgid "Failed to empty Trash:"
+msgstr ""
+
 msgid "Failed to execute reCAPTCHA invisible"
 msgstr "reCAPTCHA Invisible konnte nicht ausgeführt werden"
 
@@ -4153,6 +4316,12 @@ msgstr "JSON für Standard-Formularstile konnte nicht gelesen werden: %s"
 msgid "Failed to read file"
 msgstr "Datei konnte nicht gelesen werden"
 
+msgid "Failed to restore entries:"
+msgstr ""
+
+msgid "Failed to restore forms:"
+msgstr ""
+
 msgid "Failed to save Google Sheet integration."
 msgstr ""
 
@@ -4235,6 +4404,9 @@ msgstr "Lieblingsküche"
 
 msgid "Favorites"
 msgstr "Favoriten"
+
+msgid "Featured video"
+msgstr ""
 
 msgid "Features, performance, design…"
 msgstr "Funktionen, Leistung, Design…"
@@ -4335,6 +4507,9 @@ msgstr ""
 msgid "File upload failed."
 msgstr ""
 
+msgid "File uploads"
+msgstr ""
+
 msgid "Fill in the required fields before paying with PayPal."
 msgstr ""
 
@@ -4383,18 +4558,20 @@ msgstr "Anmeldeformular für Fitnesskurse"
 msgid "Fitness goals"
 msgstr "Fitnessziele"
 
-msgid "Fixed CC and BCC recipients not being saved in notification settings."
-msgstr ""
-
-msgid "Fixed a security issue in the payment integration connection flow."
-msgstr ""
-
-msgid "Fixed sitemaps failing with a memory error on sites with many forms."
+msgid "Fixed Payments list pagination loading the wrong page."
 msgstr ""
 
 msgid ""
-"Fixed the Gutenberg block preview staying on the loading skeleton after "
-"switching forms."
+"Fixed Payments list search returning no results and the Status filter having "
+"no effect."
+msgstr ""
+
+msgid "Fixed sorting payments by Customer showing an empty table."
+msgstr ""
+
+msgid ""
+"Fixed the saved payment currency showing USD after reload and resetting on "
+"the next save."
 msgstr ""
 
 msgid "Flexibility"
@@ -4511,6 +4688,9 @@ msgstr ""
 msgid "Form ID not found, please save the form first."
 msgstr "Formular-ID nicht gefunden. Bitte speichern Sie das Formular zuerst."
 
+msgid "Form Scheduling & Entry Limits"
+msgstr ""
+
 msgid "Form Settings"
 msgstr "Formulareinstellungen"
 
@@ -4543,6 +4723,9 @@ msgstr ""
 
 msgid "Form data not found (wpIvyFormData is undefined)"
 msgstr "Formulardaten nicht gefunden (wpIvyFormData ist undefiniert)"
+
+msgid "Form deleted permanently"
+msgstr ""
 
 msgid "Form deleted successfully"
 msgstr "Formular erfolgreich gelöscht"
@@ -4810,6 +4993,9 @@ msgstr "Formular erfolgreich geladen"
 msgid "Form message"
 msgstr "Formularnachricht"
 
+msgid "Form moved to Trash"
+msgstr ""
+
 msgid "Form moved to favorites"
 msgstr "Formular zu Favoriten hinzugefügt"
 
@@ -4833,6 +5019,9 @@ msgstr "Formular erfolgreich veröffentlicht"
 
 msgid "Form removed from favorites"
 msgstr "Formular aus Favoriten entfernt"
+
+msgid "Form restored"
+msgstr ""
 
 msgid "Form restored to the selected version"
 msgstr ""
@@ -4970,6 +5159,9 @@ msgstr ""
 msgid "Forms"
 msgstr "Formulare"
 
+msgid "Forms deleted permanently: {count}"
+msgstr ""
+
 msgid "Forms deleted successfully"
 msgstr "Formulare erfolgreich gelöscht"
 
@@ -4978,6 +5170,17 @@ msgstr "Formulare erfolgreich exportiert"
 
 msgid "Forms imported successfully"
 msgstr "Formulare erfolgreich importiert"
+
+msgid "Forms moved to Trash: {count}"
+msgstr ""
+
+msgid "Forms restored: {count}"
+msgstr ""
+
+msgid ""
+"Forms you delete are kept here until you restore them or delete them "
+"permanently"
+msgstr ""
 
 msgid "Founder / CEO"
 msgstr "Gründer / CEO"
@@ -5379,6 +5582,9 @@ msgstr ""
 "NICHT annehmen, dass dadurch Daten geändert werden. - Dies vor "
 "Bearbeitungsoperationen NICHT überspringen."
 
+msgid "Get help from team"
+msgstr ""
+
 msgid ""
 "Get help or contact our support team for assistance with any issues or "
 "questions."
@@ -5468,13 +5674,12 @@ msgstr ""
 msgid "Grant User Permission"
 msgstr ""
 
+#, php-format
 msgid ""
 "Grant one or more IvyForms permissions to a WordPress role. Administrator "
 "access required. Optionally limit the grant to specific form IDs (omit "
-"formIds to grant globally). Valid permission keys: view_forms_list, "
-"add_edit_forms, delete_forms, access_settings_page, view_entries_admin, "
-"delete_entries_admin. Use list-permission-keys to discover keys/roles and "
-"get-access-rules to review the result."
+"formIds to grant globally). Valid permission keys: %s. Use list-permission-"
+"keys to discover keys/roles and get-access-rules to review the result."
 msgstr ""
 
 msgid ""
@@ -5504,6 +5709,9 @@ msgstr "Gruppeninteraktion"
 
 msgid "Grouped Position"
 msgstr "Position in der Gruppe"
+
+msgid "Growth"
+msgstr ""
 
 msgid "Guest"
 msgstr "Gast"
@@ -5574,6 +5782,9 @@ msgstr ""
 
 msgid "Happy 10th birthday!"
 msgstr "Alles Gute zum 10. Geburtstag!"
+
+msgid "Have an Idea?"
+msgstr ""
 
 msgid "Header button"
 msgstr "Header-Button"
@@ -5900,6 +6111,12 @@ msgstr "Importieren..."
 msgid "Improve IvyForms"
 msgstr ""
 
+msgid "Improve IvyForms. Enable data usage"
+msgstr ""
+
+msgid "Improved the form builder so its header stays visible while scrolling."
+msgstr ""
+
 msgid "Improvements"
 msgstr "Verbesserungen"
 
@@ -5920,6 +6137,9 @@ msgstr "Geschenkverpackung hinzufügen"
 
 msgid "Include team logo?"
 msgstr "Teamlogo einfügen?"
+
+msgid "Included in the {plan} plan"
+msgstr ""
 
 msgid "Increase value"
 msgstr "Wert erhöhen"
@@ -6281,6 +6501,27 @@ msgstr "Einträge pro Seite"
 msgid "IvyForms"
 msgstr ""
 
+#, php-format
+msgid ""
+"IvyForms: the private folder for uploaded files belongs to another site. If "
+"this site is a copy (for example staging), delete its %1$s option (wp option "
+"delete %1$s) so it gets its own folder. If the database or table prefix of "
+"this site was renamed, delete the file %2$s in %3$s instead."
+msgstr ""
+
+msgid "IvyForms Lite"
+msgstr ""
+
+msgid "IvyForms Pro"
+msgstr ""
+
+msgid ""
+"IvyForms cannot save uploaded files: it could not create a private folder "
+"outside the web root, so uploads to the IvyForms default location are "
+"rejected. Set IVYFORMS_PRIVATE_UPLOADS_DIR in wp-config.php to a writable "
+"folder outside the web root."
+msgstr ""
+
 msgid "IvyForms default"
 msgstr ""
 
@@ -6293,8 +6534,16 @@ msgstr ""
 "IvyForms-Migrationsfehler: Hinzufügen von %s Spalte(n) zur Tabelle %s "
 "fehlgeschlagen"
 
+#, php-format
+msgid ""
+"IvyForms migration error: failed to add the %1$s index to the %2$s table"
+msgstr ""
+
 msgid "IvyForms plugin is not installed or activated"
 msgstr "Das IvyForms-Plugin ist nicht installiert oder aktiviert"
+
+msgid "IvyForms video tutorial"
+msgstr ""
 
 msgid ""
 "IvyForms – Contact Form Builder for WordPress. Manage forms, entries/"
@@ -6419,6 +6668,9 @@ msgstr "Letzter Monat"
 msgid "Last name"
 msgstr "Nachname"
 
+msgid "Latest entries"
+msgstr ""
+
 msgid "Layout"
 msgstr ""
 
@@ -6442,6 +6694,9 @@ msgstr "Lernziele"
 
 msgid "Leave"
 msgstr "Abwesenheit"
+
+msgid "Leave a Review"
+msgstr ""
 
 msgid "Leave end date"
 msgstr "Abwesenheit: Enddatum"
@@ -6505,7 +6760,13 @@ msgstr "Wahrscheinlich"
 msgid "Likert"
 msgstr ""
 
+msgid "Likert & Net Promoter fields"
+msgstr ""
+
 msgid "Likes"
+msgstr ""
+
+msgid "Limit entries"
 msgstr ""
 
 msgid "Limit maximum length"
@@ -6519,6 +6780,9 @@ msgstr "Min.- und/oder Max.-Wert begrenzen"
 
 msgid "Limit min and/or max time"
 msgstr "Min.- und/oder Max.-Uhrzeit begrenzen"
+
+msgid "Limit reached"
+msgstr ""
 
 msgid "Limit to specific forms"
 msgstr ""
@@ -6727,6 +6991,9 @@ msgstr "Studienfach"
 msgid "Making API call for field {fieldKey}"
 msgstr "API-Aufruf für das Feld {fieldKey} wird gestartet"
 
+msgid "Manage forms"
+msgstr ""
+
 msgid "Manage integrations"
 msgstr "Integrationen verwalten"
 
@@ -6747,6 +7014,9 @@ msgstr ""
 
 msgid "Marble"
 msgstr "Marmor"
+
+msgid "Mark all as read"
+msgstr ""
 
 msgid ""
 "Mark an IvyForms entry as starred or unstarred (favorite toggle).\n"
@@ -6838,6 +7108,9 @@ msgid "Marketing specialization"
 msgstr ""
 
 msgid "Massage"
+msgstr ""
+
+msgid "Master IvyForms step-by-step"
 msgstr ""
 
 msgid "Master degree"
@@ -7109,6 +7382,9 @@ msgstr "Motivation / Ziele"
 msgid "Motivation letter"
 msgstr ""
 
+msgid "Move all to Trash"
+msgstr ""
+
 msgid "Move block"
 msgstr ""
 
@@ -7120,6 +7396,9 @@ msgstr "Nach links verschieben"
 
 msgid "Move right"
 msgstr "Nach rechts verschieben"
+
+msgid "Move to Trash"
+msgstr ""
 
 msgid "Move to folder"
 msgstr "In Ordner verschieben"
@@ -7153,6 +7432,9 @@ msgstr ""
 msgid ""
 "Multi-page order form for sports teams to order custom jerseys and t-shirts "
 "with roster uploads, design specs, sizing, and production scheduling."
+msgstr ""
+
+msgid "Multi-step forms"
 msgstr ""
 
 msgid "Multi user"
@@ -7291,6 +7573,9 @@ msgstr ""
 msgid "New theme saved successfully"
 msgstr ""
 
+msgid "New update - version {version}."
+msgstr ""
+
 msgid "Newsletter sign-up forms"
 msgstr "Newsletter-Anmeldeformulare"
 
@@ -7332,6 +7617,9 @@ msgstr ""
 msgid "No duplicates"
 msgstr "Keine Duplikate"
 
+msgid "No entries were deleted: they are no longer in Trash."
+msgstr ""
+
 msgid "No entry IDs provided for deletion."
 msgstr "Keine Eintrags-IDs zum Löschen angegeben."
 
@@ -7356,6 +7644,9 @@ msgstr "Keine Formular-IDs zum Löschen angegeben."
 msgid "No form IDs provided for export."
 msgstr "Keine Formular-IDs für den Export angegeben."
 
+msgid "No forms were deleted: they are no longer in Trash."
+msgstr ""
+
 msgid "No forms were imported."
 msgstr "Es wurden keine Formulare importiert."
 
@@ -7379,6 +7670,9 @@ msgstr ""
 
 msgid "No notification IDs provided for deletion."
 msgstr "Keine Benachrichtigungs-IDs für das Löschen angegeben."
+
+msgid "No notifications yet"
+msgstr ""
 
 msgid "No payments match your filters"
 msgstr ""
@@ -7606,6 +7900,9 @@ msgstr "Hoppla! Sieht so aus, als gäbe es hier nichts!"
 msgid "Oops! Looks like there’s nothing here."
 msgstr "Hoppla! Sieht so aus, als gäbe es hier nichts."
 
+msgid "Open"
+msgstr ""
+
 msgid "Open Connectors"
 msgstr ""
 
@@ -7634,6 +7931,9 @@ msgid "Option 2"
 msgstr ""
 
 msgid "Option 3"
+msgstr ""
+
+msgid "Option 4"
 msgstr ""
 
 msgid "Option button"
@@ -7933,6 +8233,9 @@ msgstr "Pädiatrie"
 msgid "Pedicure"
 msgstr "Pediküre"
 
+msgid "Pending"
+msgstr ""
+
 msgid ""
 "Perfect for a fast start - customize essential styles with just a few clicks."
 msgstr ""
@@ -8009,6 +8312,9 @@ msgid "Physical capability confirmation"
 msgstr ""
 
 msgid "Pilates"
+msgstr ""
+
+msgid "Pin"
 msgstr ""
 
 msgid "Placeholder"
@@ -8401,6 +8707,9 @@ msgstr "Produktqualität"
 msgid "Product type"
 msgstr ""
 
+msgid "Product updates and new videos will show up here."
+msgstr ""
+
 msgid "Products / Description"
 msgstr "Produkte / Beschreibung"
 
@@ -8436,6 +8745,9 @@ msgid "Professionalism & attitude"
 msgstr "Professionalität & Haltung"
 
 msgid "Programming languages known"
+msgstr ""
+
+msgid "Progress"
 msgstr ""
 
 msgid "Progress Bar"
@@ -8510,6 +8822,9 @@ msgstr "Anbieter 1"
 msgid "Provider 2"
 msgstr "Anbieter 2"
 
+msgid "Public REST API"
+msgstr ""
+
 msgid ""
 "Publish or unpublish an IvyForms form. Controls whether a form is live "
 "(public) or in draft (hidden). WHEN TO USE: - Use when user wants to make a "
@@ -8572,6 +8887,9 @@ msgstr "Fragen oder Kommentare"
 msgid "Quick"
 msgstr "Schnell"
 
+msgid "Quick Actions"
+msgstr ""
+
 msgid "Quick start"
 msgstr "Schnellstart"
 
@@ -8627,6 +8945,9 @@ msgstr "Bereich von"
 msgid "Range to"
 msgstr "Bereich bis"
 
+msgid "Ranking"
+msgstr ""
+
 msgid "Rating"
 msgstr "Bewertung"
 
@@ -8641,6 +8962,9 @@ msgstr "Gelesen"
 
 msgid "Read-only text field"
 msgstr "Schreibgeschütztes Textfeld"
+
+msgid "Read guides & APIs"
+msgstr ""
 
 msgid "Read only"
 msgstr "Schreibgeschützt"
@@ -8875,6 +9199,9 @@ msgstr "Berichtsformulare"
 msgid "Reporting & analytics"
 msgstr "Reporting & Analytics"
 
+msgid "Request a feature"
+msgstr ""
+
 msgid "Request forms"
 msgstr "Antragsformulare"
 
@@ -8965,6 +9292,9 @@ msgstr "Widerstand gegen Feedback"
 msgid "Resized field"
 msgstr ""
 
+msgid "Resources"
+msgstr ""
+
 msgid "Response time"
 msgstr "Reaktionszeit"
 
@@ -8973,6 +9303,9 @@ msgstr ""
 
 msgid "Restore"
 msgstr "Wiederherstellen"
+
+msgid "Restore it to edit it or change its status."
+msgstr ""
 
 msgid "Restore this version?"
 msgstr ""
@@ -9392,6 +9725,9 @@ msgstr ""
 "notifications\") für Benachrichtigungen, \"settings/integrations\" für "
 "Integrationen, \"results/entries\" für Formulareinträge/Übermittlungen."
 
+msgid "Review submissions"
+msgstr ""
+
 msgid "Review your contact details and shipping address to place the order"
 msgstr "Kontaktdaten und Lieferadresse prüfen, um die Bestellung abzusenden"
 
@@ -9495,6 +9831,9 @@ msgstr "Vertriebsmitarbeitende"
 msgid "Salesforce"
 msgstr ""
 
+msgid "Salesforce integration"
+msgstr ""
+
 msgid "Sample projects"
 msgstr ""
 
@@ -9534,8 +9873,23 @@ msgstr ""
 msgid "Save uploads to"
 msgstr ""
 
+msgid "Saved version"
+msgstr ""
+
+msgid "Saved {date} at {time}"
+msgstr ""
+
+msgid "Saving progress is not available."
+msgstr ""
+
+msgid "Schedule this form"
+msgstr ""
+
 msgid "Scheduled"
 msgstr "Geplant"
+
+msgid "Scheduling & Limits"
+msgstr ""
 
 msgid "School / University"
 msgstr ""
@@ -10192,6 +10546,9 @@ msgstr ""
 msgid "Set a default value for this field"
 msgstr "Einen Standardwert für dieses Feld festlegen"
 
+msgid "Set a start and end date when this form accepts submissions."
+msgstr ""
+
 msgid "Setting retrieved successfully"
 msgstr "Einstellung erfolgreich abgerufen"
 
@@ -10235,6 +10592,9 @@ msgstr "Gib technisches oder Usability-Feedback"
 
 msgid "Share any thoughts about working with us"
 msgstr "Teilen Sie uns gerne Ihre Gedanken zur Zusammenarbeit mit uns mit"
+
+msgid "Share feedback"
+msgstr ""
 
 msgid "Share ideas to improve the course content"
 msgstr "Teilen Sie uns Ideen zur Verbesserung der Kursinhalte mit"
@@ -10357,6 +10717,9 @@ msgstr "Registrierungsformulare"
 
 msgid "Signature"
 msgstr "Signatur"
+
+msgid "Signature & rating fields"
+msgstr ""
 
 msgid "Signed"
 msgstr ""
@@ -10768,6 +11131,9 @@ msgstr "Bereits ergriffene Maßnahmen"
 msgid "Still working…"
 msgstr ""
 
+msgid "Stop accepting submissions after a maximum number of entries."
+msgstr ""
+
 msgid "Store entries in database"
 msgstr "Einträge in der Datenbank speichern"
 
@@ -10885,6 +11251,9 @@ msgstr "Einreichung / Genehmigung"
 msgid "Submit"
 msgstr "Absenden"
 
+msgid "Submitted"
+msgstr ""
+
 msgid "Submitted on"
 msgstr "Abgesendet am"
 
@@ -10925,6 +11294,9 @@ msgid "Supervisor name"
 msgstr "Name der Führungskraft"
 
 msgid "Support"
+msgstr ""
+
+msgid "Support Ticket"
 msgstr ""
 
 msgid "Support agent helpfulness"
@@ -11167,6 +11539,11 @@ msgid ""
 msgstr ""
 
 msgid ""
+"The fastest way to get comfortable with the builder: form structure, "
+"styling, integrations and publishing your first live form."
+msgstr ""
+
+msgid ""
 "The form will be reverted to this version. A new history entry is created, "
 "so your newer changes are not lost."
 msgstr ""
@@ -11211,6 +11588,9 @@ msgstr "Therapeut:in A"
 msgid "Therapist B"
 msgstr "Therapeut:in B"
 
+msgid "There were no entries to move to Trash."
+msgstr ""
+
 msgid "This Pro feature requires license activation"
 msgstr "Diese Pro-Funktion erfordert die Aktivierung einer Lizenz"
 
@@ -11238,6 +11618,12 @@ msgstr ""
 "Diese Einwilligung gilt für [specify duration, e.g., The academic year]"
 
 msgid "This currency is shown with all product amounts on this form."
+msgstr ""
+
+msgid "This entry is in Trash"
+msgstr ""
+
+msgid "This entry is not a draft."
 msgstr ""
 
 msgid "This feature is available in the Pro version."
@@ -11278,6 +11664,9 @@ msgid "This form's currency does not match your Square account currency."
 msgstr ""
 
 msgid "This form's currency does not match your Stripe account currency."
+msgstr ""
+
+msgid "This form is not accepting submissions right now."
 msgstr ""
 
 msgid ""
@@ -11471,13 +11860,22 @@ msgstr ""
 msgid "Top 50 movie genres"
 msgstr ""
 
+msgid "Top forms by entries"
+msgstr ""
+
 msgid "Topics / Questions to discuss"
 msgstr "Themen / Fragen zur Diskussion"
 
 msgid "Total"
 msgstr "Gesamt"
 
+msgid "Total entries"
+msgstr ""
+
 msgid "Total field"
+msgstr ""
+
+msgid "Total forms"
 msgstr ""
 
 msgid "Total number of days"
@@ -11545,6 +11943,9 @@ msgstr "Übersetzen"
 
 msgid "Trash"
 msgstr "Papierkorb"
+
+msgid "Trash is empty"
+msgstr ""
 
 msgid "Travel request forms"
 msgstr "Dienstreiseantragsformulare"
@@ -11687,6 +12088,9 @@ msgstr ""
 msgid "Unable to find by id in "
 msgstr "Suche nach ID fehlgeschlagen in "
 
+msgid "Unable to load dashboard statistics in "
+msgstr ""
+
 msgid "Unable to save data in "
 msgstr "Daten konnten nicht gespeichert werden in "
 
@@ -11775,6 +12179,9 @@ msgstr "Unwahrscheinlich"
 msgid "Unlimited Pages"
 msgstr "Unbegrenzte Seiten"
 
+msgid "Unlimited webhooks"
+msgstr ""
+
 msgid "Unlink corners"
 msgstr "Ecken entkoppeln"
 
@@ -11790,11 +12197,17 @@ msgstr ""
 msgid "Unpaid leave"
 msgstr "Unbezahlte Freistellung"
 
+msgid "Unpin"
+msgstr ""
+
 msgid "Unpublished"
 msgstr "Unveröffentlicht"
 
 msgid "Unread"
 msgstr "Ungelesen"
+
+msgid "Unread entries"
+msgstr ""
 
 msgid "Unrealistic expectations"
 msgstr "Unrealistische Erwartungen"
@@ -11914,6 +12327,9 @@ msgstr ""
 "COMMON MISTAKES TO AVOID: - Do NOT modify fields here. - Do NOT assume "
 "content structure changes. - Do NOT use for entry-level operations."
 
+msgid "Update on the Plugin page"
+msgstr ""
+
 msgid ""
 "Update only the core settings of an IvyForms email notification. This is a "
 "simplified update focused on commonly edited fields from the UI. WHEN TO "
@@ -11992,6 +12408,9 @@ msgstr ""
 "Upgraden Sie auf Pro, um Fortschrittsindikatoren für mehrseitige Formulare "
 "freizuschalten"
 
+msgid "Upgrade to {plan}"
+msgstr ""
+
 msgid "Upgrade type"
 msgstr "Upgrade-Typ"
 
@@ -12007,6 +12426,9 @@ msgid ""
 msgstr ""
 "Laden Sie Ihre JSON-Datei hoch, um Formulare in diese Website zu "
 "importieren. Importierte Formulare werden immer als neue Formulare erstellt."
+
+msgid "Uploaded file not found."
+msgstr ""
 
 msgid "Uploading"
 msgstr ""
@@ -12123,6 +12545,9 @@ msgstr "Veranstaltungsort oder Plattform"
 msgid "Verify you are human"
 msgstr "Bitte bestätigen Sie, dass Sie kein Roboter sind"
 
+msgid "Version {version}."
+msgstr ""
+
 msgid "Vertical spacing"
 msgstr "Vertikaler Abstand"
 
@@ -12163,6 +12588,12 @@ msgid "Video release forms"
 msgstr "Einwilligungsformulare für Videoaufnahmen"
 
 msgid "View"
+msgstr ""
+
+msgid "View/Download uploaded files"
+msgstr ""
+
+msgid "View changelog"
 msgstr ""
 
 msgid "View demo"
@@ -12253,8 +12684,17 @@ msgstr "Wurde Ihr Anliegen gelöst?"
 msgid "Watch on YouTube"
 msgstr ""
 
+msgid ""
+"We're eager to hear your thoughts! Share your feature requests with us and "
+"help shape the future of IvyForms."
+msgstr ""
+
 msgid "We are working on it."
 msgstr "Wir arbeiten daran."
+
+msgid ""
+"We couldn't load your dashboard data. Please refresh the page and try again."
+msgstr ""
 
 msgid ""
 "We couldn't understand that description. Try describing the fields your form "
@@ -12285,6 +12725,9 @@ msgid "Webex"
 msgstr ""
 
 msgid "Webhooks"
+msgstr ""
+
+msgid "Webhooks integration"
 msgstr ""
 
 msgid "Webinar"
@@ -12637,6 +13080,21 @@ msgstr "Yogamatte"
 msgid "You"
 msgstr ""
 
+msgid "You are all caught up"
+msgstr ""
+
+msgid "You are currently using {version}"
+msgstr ""
+
+msgid "You are running the latest version."
+msgstr ""
+
+msgid "You can restore it from Trash at any time."
+msgstr ""
+
+msgid "You can restore them from Trash at any time."
+msgstr ""
+
 msgid "You can upload at most {max} files."
 msgstr ""
 
@@ -12686,7 +13144,14 @@ msgstr "Sie müssen prüfen, ob die korrekte Formular-ID vorhanden ist."
 msgid "Your Square account was disconnected from IvyForms."
 msgstr ""
 
+msgid "Your form activity at a glance"
+msgstr ""
+
 msgid "Your form is ready to be imported into IvyForms."
+msgstr ""
+
+msgid ""
+"Your most active forms will show up here once they start collecting entries."
 msgstr ""
 
 msgid "Your name"
@@ -12705,6 +13170,9 @@ msgstr ""
 "Bestätigungsnachricht."
 
 msgid "Zapier"
+msgstr ""
+
+msgid "Zapier integration"
 msgstr ""
 
 msgid "Zip"
@@ -12844,6 +13312,9 @@ msgstr "hCaptcha-Verifizierung mit HTTP-Code fehlgeschlagen: %s"
 msgid "hCaptcha verification required."
 msgstr "hCaptcha-Verifizierung erforderlich."
 
+msgid "higher than last week"
+msgstr ""
+
 msgid "https://"
 msgstr ""
 
@@ -12851,6 +13322,9 @@ msgid "is required."
 msgstr "ist erforderlich."
 
 msgid "jpg/png files with a size less than 500KB."
+msgstr ""
+
+msgid "lower than last week"
 msgstr ""
 
 msgid "mb"

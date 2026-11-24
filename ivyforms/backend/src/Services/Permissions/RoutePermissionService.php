@@ -26,9 +26,14 @@ class RoutePermissionService
 {
     private PermissionResolver $permissionResolver;
 
-    public function __construct(PermissionResolver $permissionResolver)
-    {
+    private PermissionGate $permissionGate;
+
+    public function __construct(
+        PermissionResolver $permissionResolver,
+        PermissionGate $permissionGate
+    ) {
         $this->permissionResolver = $permissionResolver;
+        $this->permissionGate = $permissionGate;
     }
 
     public function canViewForms(?int $formId = null): bool
@@ -111,25 +116,12 @@ class RoutePermissionService
 
     private function checkPermission(string $permissionKey, ?int $formId = null): bool
     {
-        if (IvyFormsAccess::hasImplicitElevatedAccess()) {
-            return true;
-        }
-        $user = $this->getCurrentUser();
-        if (!$user) {
-            return false;
-        }
-
-        return $this->permissionResolver->userCanIncludingFormScoped($permissionKey, $user, $formId);
+        return $this->permissionGate->allows($permissionKey, $formId);
     }
 
     private function getCurrentUser(): ?WP_User
     {
-        $user = wp_get_current_user();
-        if (!$user instanceof WP_User || (int) $user->ID <= 0) {
-            return null;
-        }
-
-        return $user;
+        return $this->permissionGate->currentUser();
     }
 
     /**

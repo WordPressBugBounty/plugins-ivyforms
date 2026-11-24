@@ -4,6 +4,7 @@ namespace IvyForms\Services\Slack;
 
 use IvyForms\Common\Exceptions\NotFoundException;
 use IvyForms\Entity\Slack\SlackFeed;
+use IvyForms\Services\Entry\UploadedFileRecipientLink;
 use IvyForms\Services\Form\FormService;
 use IvyForms\Services\Placeholder\PlaceholderService;
 use IvyForms\Services\Submission\SubmissionIntegrationFieldValueResolver;
@@ -51,11 +52,12 @@ class SlackMessageBuilder
             return null;
         }
 
+        // Feeds have read the stored values for smart logic; the message carries signed file links.
         $context = new SlackMessageContext(
             $form->toArray(),
             PlaceholderService::buildFieldLabels($formFields),
             $formFields,
-            $submissionData,
+            UploadedFileRecipientLink::signStoredFilesInList($submissionData, $formId, (int) $entryId),
             $entryId
         );
         $context->setTitleFieldData(

@@ -4,8 +4,10 @@ namespace IvyForms\Controllers\Notification;
 
 use IvyForms\Common\Exceptions\ForbiddenException;
 use IvyForms\Common\Exceptions\InvalidArgumentException;
+use IvyForms\Common\Exceptions\NotFoundException;
 use IvyForms\Controllers\Controller;
 use IvyForms\Common\Sanitizer\Sanitizer;
+use IvyForms\Services\Form\FormService;
 use IvyForms\Services\Notification\NotificationService;
 use IvyForms\Services\Permissions\PermissionResourceResolver;
 use IvyForms\Services\Permissions\RoutePermissionService;
@@ -26,14 +28,18 @@ class DeleteNotificationsController extends Controller
 
     private PermissionResourceResolver $permissionResourceResolver;
 
+    private FormService $formService;
+
     public function __construct(
         NotificationService $notificationService,
         RoutePermissionService $routePermissionService,
-        PermissionResourceResolver $permissionResourceResolver
+        PermissionResourceResolver $permissionResourceResolver,
+        FormService $formService
     ) {
         $this->notificationService            = $notificationService;
         $this->routePermissionService         = $routePermissionService;
         $this->permissionResourceResolver     = $permissionResourceResolver;
+        $this->formService                    = $formService;
     }
 
     /**
@@ -43,6 +49,7 @@ class DeleteNotificationsController extends Controller
      *
      * @throws InvalidArgumentException
      * @throws ForbiddenException
+     * @throws NotFoundException
      */
     public function handle(WP_REST_Request $data): WP_REST_Response
     {
@@ -60,6 +67,8 @@ class DeleteNotificationsController extends Controller
             if ($formId === null || !$this->routePermissionService->canEditForms($formId)) {
                 throw new ForbiddenException('forbidden');
             }
+            // A form in Trash is read-only until Restore, its notifications included.
+            $this->formService->assertFormNotTrashed($formId);
         }
 
         $this->notificationService->deleteNotifications($notificationIds);

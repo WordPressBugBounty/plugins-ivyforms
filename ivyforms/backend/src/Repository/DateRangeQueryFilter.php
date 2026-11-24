@@ -19,6 +19,45 @@ if (!defined('ABSPATH')) {
 final class DateRangeQueryFilter
 {
     /**
+     * The `dateRange` pair from search params as strings, or an empty list when absent.
+     *
+     * @param array<string, mixed>|null $params
+     * @return array<int, string>
+     */
+    public static function fromParams(?array $params): array
+    {
+        if (!is_array($params) || !isset($params['dateRange']) || !is_array($params['dateRange'])) {
+            return [];
+        }
+
+        $dateRange = [];
+        foreach (array_values($params['dateRange']) as $value) {
+            $dateRange[] = is_scalar($value) ? (string) $value : '';
+        }
+
+        return $dateRange;
+    }
+
+    /**
+     * The range as one SQL condition, for a count that binds different columns per `SUM()`.
+     * `1 = 1` with no params when there is no range.
+     *
+     * @param array<int|string, mixed> $dateRange
+     * @return array{sql: string, params: list<string>}
+     */
+    public static function condition(array $dateRange, string $columnExpression): array
+    {
+        $clauses = [];
+        $params  = [];
+        self::apply($dateRange, $columnExpression, $clauses, $params);
+
+        return [
+            'sql'    => $clauses === [] ? '1 = 1' : implode(' AND ', $clauses),
+            'params' => array_map('strval', $params),
+        ];
+    }
+
+    /**
      * @param array<int|string, mixed> $dateRange
      * @param array<int, string> $whereClauses
      * @param array<int|string, mixed> $queryParams

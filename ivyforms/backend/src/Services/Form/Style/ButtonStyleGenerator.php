@@ -160,19 +160,30 @@ class ButtonStyleGenerator implements StyleGeneratorInterface
     }
 
     /**
-     * Get button selectors
+     * Get button selectors: submit and Previous / Next, as direct children only, so add-on
+     * components next to the submit button (`.ivyforms-after-submit-actions`, e.g. Save & Continue)
+     * keep their own look. Keep in sync with `formActionButtonSelectors()` in formStyleGenerator.ts.
      *
      * @param string $baseSelector
      * @return string[]
      */
     private function getButtonSelectors(string $baseSelector): array
     {
-        return [
-            $baseSelector . ' .ivyforms-form-submit .ivyforms-button-action',
-            $baseSelector . ' .ivyforms-form-submit button.ivyforms-button-action',
-            $baseSelector . ' .ivyforms-form-page-navigation .ivyforms-button-action',
-            $baseSelector . ' .ivyforms-form-page-navigation button.ivyforms-button-action',
+        $containers = [
+            '.ivyforms-form-submit',
+            '.ivyforms-form-page-navigation',
+            '.ivyforms-form-page-navigation__buttons-right',
+            '.ivyforms-form-page-navigation__button-group',
         ];
+
+        $selectors = [];
+        foreach ($containers as $container) {
+            $wrapper = $baseSelector . ' ' . $container . ' > .ivyforms-button-wrapper';
+            $selectors[] = $wrapper . ' > .ivyforms-button-action';
+            $selectors[] = $wrapper . ' > button.ivyforms-button-action';
+        }
+
+        return $selectors;
     }
 
     /**

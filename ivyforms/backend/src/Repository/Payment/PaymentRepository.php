@@ -6,8 +6,6 @@ use IvyForms\Common\Exceptions\QueryExecutionException;
 use IvyForms\Entity\Payment\Payment;
 use IvyForms\Factory\Payment\PaymentFactory;
 use IvyForms\Repository\AbstractRepository;
-use IvyForms\Services\InstallActions\DB\EntryField\EntryFieldsTable;
-use IvyForms\Services\InstallActions\DB\Field\FieldsTable;
 use IvyForms\Services\InstallActions\DB\Form\FormsTable;
 use IvyForms\Services\Translations\BackendStrings;
 
@@ -173,7 +171,8 @@ class PaymentRepository extends AbstractRepository implements PaymentRepositoryI
         $perPage = max(1, min(100, (int) ($params['perPage'] ?? 20)));
         $offset = ($page - 1) * $perPage;
 
-        $orderBy = $this->resolveOrderColumn($params);
+        $orderParams = [];
+        $orderBy = $this->resolveOrderColumn($params, $orderParams);
         $order = strtoupper((string) ($params['order'] ?? 'DESC')) === 'ASC' ? 'ASC' : 'DESC';
 
         $sql = "SELECT p.*, f.name AS formName, f.integrationSettings AS formIntegrationSettings
@@ -183,7 +182,7 @@ class PaymentRepository extends AbstractRepository implements PaymentRepositoryI
                 ORDER BY {$orderBy} {$order}
                 LIMIT %d OFFSET %d";
 
-        $mainParams = array_merge($queryParams, [$perPage, $offset]);
+        $mainParams = array_merge($queryParams, $orderParams, [$perPage, $offset]);
         $results = $this->wpdb->get_results($this->wpdb->prepare($sql, $mainParams), ARRAY_A);
 
         if ($results === false) {
@@ -238,14 +237,7 @@ class PaymentRepository extends AbstractRepository implements PaymentRepositoryI
         $whereClauses = ['1=1'];
 
         if (!empty($params['search'])) {
-            $searchEscaped = '%' . $this->wpdb->esc_like($params['search']) . '%';
-            $whereClauses[] = '(p.transactionId LIKE %s OR f.name LIKE %s OR '
-                . $this->customerNameSearchSql()
-                . ')';
-            $queryParams[] = $searchEscaped;
-            $queryParams[] = $searchEscaped;
-            $queryParams[] = $searchEscaped;
-            $queryParams[] = $searchEscaped;
+            $whereClauses[] = (new PaymentSearchClause($this->wpdb))->build((string) $params['search'], $queryParams);
         }
 
         if (!empty($params['filters']['formId'])) {
@@ -275,48 +267,30 @@ class PaymentRepository extends AbstractRepository implements PaymentRepositoryI
     }
 
     /**
-     * Matches persisted customerName or the same entry name/email fields used
-     * when that column is empty. Two %s placeholders.
+     * @param array<string, mixed>|null $params
+     * @param array<int|string, mixed> $orderParams Receives the values for the column's placeholders.
      */
-    private function customerNameSearchSql(): string
+    private function resolveOrderColumn(?array $params, array &$orderParams): string
     {
-        $entryFieldsTable = EntryFieldsTable::getTableName();
-        $fieldsTable = FieldsTable::getTableName();
-
-        return "(p.customerName LIKE %s
-            OR (
-                (p.customerName IS NULL OR TRIM(p.customerName) = '')
-                AND p.entryId > 0
-                AND EXISTS (
-                    SELECT 1
-                    FROM {$entryFieldsTable} ef
-                    INNER JOIN {$fieldsTable} fld ON fld.id = ef.fieldId
-                    WHERE ef.entryId = p.entryId
-                      AND (fld.parentId IS NULL OR fld.parentId = 0)
-                      AND fld.type IN ('name', 'email')
-                      AND ef.fieldValue LIKE %s
-                )
-            ))";
+        return PaymentListOrder::column($params, $orderParams);
     }
 
     /**
-     * @param array<string, mixed>|null $params
+     * Each form and gateway that has payments, with the form's integration settings.
+     *
+     * @return array<int, array<string, mixed>>
      */
-    private function resolveOrderColumn(?array $params): string
+    public function findFormGatewaySettings(): array
     {
-        $orderBy = (string) ($params['orderBy'] ?? 'dateCreated');
-        $map = [
-            'id' => 'p.id',
-            'transactionId' => 'p.transactionId',
-            'formName' => 'f.name',
-            'customerName' => 'p.customerName',
-            'amount' => 'p.amount',
-            'paymentMethod' => 'p.paymentMethod',
-            'status' => 'p.status',
-            'dateCreated' => 'p.dateCreated',
-        ];
+        $formsTable = FormsTable::getTableName();
+        $rows = $this->wpdb->get_results(
+            "SELECT pf.formId, pf.paymentMethod, f.integrationSettings
+             FROM (SELECT DISTINCT formId, paymentMethod FROM {$this->table}) pf
+             INNER JOIN {$formsTable} f ON f.id = pf.formId",
+            ARRAY_A
+        );
 
-        return $map[$orderBy] ?? 'p.dateCreated';
+        return is_array($rows) ? $rows : [];
     }
 
     public function selectQuery(): string

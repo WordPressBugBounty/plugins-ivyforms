@@ -2,10 +2,8 @@
 
 namespace IvyForms\Services\Entry\Managers;
 
-use IvyForms\Common\Exceptions\InvalidArgumentException;
 use IvyForms\Repository\Entry\EntryRepositoryInterface;
 use IvyForms\Repository\EntryField\EntryFieldRepositoryInterface;
-use IvyForms\Services\Translations\BackendStrings;
 
 /**
  * Handles bulk entry deletion operations across forms.
@@ -31,7 +29,12 @@ class EntryDeletionManager
      */
     public function deleteEntry(int $id): int
     {
-        return $this->entryRepository->delete($id);
+        $deleted = $this->entryRepository->delete($id);
+        if ($deleted > 0) {
+            do_action('ivyforms/entry/deleted', [$id]);
+        }
+
+        return $deleted;
     }
 
     /**
@@ -45,7 +48,12 @@ class EntryDeletionManager
         if (empty($ids)) {
             return 0;
         }
-        return $this->entryRepository->deleteMany($ids);
+        $deleted = $this->entryRepository->deleteMany($ids);
+        if ($deleted > 0) {
+            do_action('ivyforms/entry/deleted', array_values(array_map('intval', $ids)));
+        }
+
+        return $deleted;
     }
 
     /**
@@ -64,26 +72,5 @@ class EntryDeletionManager
             return 0;
         }
         return $this->entryFieldRepository->deleteMany($allFields);
-    }
-
-    /**
-     * Delete all entries for multiple form IDs in bulk.
-     *
-     * @param int[] $formIds
-     * @return int Number of deleted entries
-     * @throws InvalidArgumentException
-     */
-    public function deleteEntriesByFormIds(array $formIds): int
-    {
-        if (empty($formIds)) {
-            throw new InvalidArgumentException(
-                BackendStrings::getExceptionStrings()['no_form_ids_provided']
-            );
-        }
-
-        // Delete entry fields by form IDs using a subquery
-        $this->entryFieldRepository->deleteByFormIds($formIds);
-        // Delete entries by formId
-        return $this->entryRepository->deleteManyByForeignKeyValues($formIds);
     }
 }

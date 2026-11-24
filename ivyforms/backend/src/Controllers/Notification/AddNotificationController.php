@@ -4,10 +4,12 @@ namespace IvyForms\Controllers\Notification;
 
 use IvyForms\Common\Exceptions\ForbiddenException;
 use IvyForms\Common\Exceptions\InvalidArgumentException;
+use IvyForms\Common\Exceptions\NotFoundException;
 use IvyForms\Common\Exceptions\QueryExecutionException;
 use IvyForms\Common\Sanitizer\Sanitizer;
 use IvyForms\Controllers\Controller;
 use IvyForms\Factory\Notification\NotificationFactory;
+use IvyForms\Services\Form\FormService;
 use IvyForms\Services\Notification\NotificationService;
 use IvyForms\Services\Translations\BackendStrings;
 use WP_REST_Request;
@@ -22,9 +24,12 @@ class AddNotificationController extends Controller
 {
     private NotificationService $notificationService;
 
-    public function __construct(NotificationService $notificationService)
+    private FormService $formService;
+
+    public function __construct(NotificationService $notificationService, FormService $formService)
     {
         $this->notificationService = $notificationService;
+        $this->formService = $formService;
     }
 
     /**
@@ -34,6 +39,7 @@ class AddNotificationController extends Controller
      *
      * @throws QueryExecutionException
      * @throws InvalidArgumentException
+     * @throws NotFoundException
      * @throws ForbiddenException
      */
     public function handle(WP_REST_Request $data): WP_REST_Response
@@ -52,6 +58,9 @@ class AddNotificationController extends Controller
         $params = Sanitizer::sanitizeNotificationData($data->get_params());
 
         $notification = NotificationFactory::create($params);
+
+        // A form in Trash is read-only until Restore, its notifications included.
+        $this->formService->assertFormNotTrashed($notification->getFormId());
 
         $notificationId = $this->notificationService->createNotification($notification);
 

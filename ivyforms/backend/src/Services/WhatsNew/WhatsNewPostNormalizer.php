@@ -12,6 +12,8 @@ namespace IvyForms\Services\WhatsNew;
  */
 class WhatsNewPostNormalizer
 {
+    private const ALLOWED_CATEGORIES = ['blog', 'video', 'update', 'documentation'];
+
     /**
      * @param array<int, mixed> $posts
      * @return array<int, array<string, mixed>>
@@ -35,7 +37,7 @@ class WhatsNewPostNormalizer
     private function normalizePost(array $post): array
     {
         return [
-            'id' => $post['id'] ?? '',
+            'id' => $this->sanitizeId($post['id'] ?? ''),
             'title' => wp_strip_all_tags((string) ($post['title'] ?? '')),
             'description' => wp_strip_all_tags((string) ($post['description'] ?? '')),
             'date' => (string) ($post['date'] ?? ''),
@@ -43,7 +45,7 @@ class WhatsNewPostNormalizer
             'thumbnail' => $this->sanitizeThumbnail($post['thumbnail'] ?? ''),
             'type' => (string) ($post['type'] ?? 'post'),
             'source' => (string) ($post['source'] ?? 'blog'),
-            'category' => $post['category'] ?? '',
+            'category' => $this->sanitizeCategory($post['category'] ?? ''),
         ];
     }
 
@@ -70,5 +72,29 @@ class WhatsNewPostNormalizer
         }
 
         return esc_url_raw($thumbnail);
+    }
+
+    /**
+     * Only scalar IDs are kept; an array or object would break the thumbnail URL and the read/pin key.
+     *
+     * @param mixed $id
+     */
+    private function sanitizeId($id): string
+    {
+        return is_scalar($id) ? sanitize_text_field((string) $id) : '';
+    }
+
+    /**
+     * @param mixed $category
+     */
+    private function sanitizeCategory($category): string
+    {
+        if (!is_string($category)) {
+            return '';
+        }
+
+        $value = sanitize_key($category);
+
+        return in_array($value, self::ALLOWED_CATEGORIES, true) ? $value : '';
     }
 }

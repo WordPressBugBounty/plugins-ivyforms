@@ -4,8 +4,11 @@ namespace IvyForms\Services\Entry\Managers;
 
 use IvyForms\Common\Exceptions\InvalidArgumentException;
 use IvyForms\Common\Exceptions\NotFoundException;
+use IvyForms\Common\Features\Features;
+use IvyForms\Common\Helpers\TrashQueryHelper;
 use IvyForms\Entity\Entry\Entry;
 use IvyForms\Repository\Entry\EntryRepositoryInterface;
+use IvyForms\Services\Entry\DraftEntryService;
 use IvyForms\Services\Translations\BackendStrings;
 
 /**
@@ -70,7 +73,12 @@ class EntryManager
      */
     public function getFilterCount(?array $params = null): array
     {
-        return $this->entryRepository->getFilterCount($params);
+        $counts = $this->entryRepository->getFilterCount($params);
+        if (!Features::enabled(DraftEntryService::FEATURE_FLAG)) {
+            return $counts;
+        }
+
+        return $counts + $this->entryRepository->getLifecycleCounts($params);
     }
 
     /**
@@ -90,9 +98,11 @@ class EntryManager
      * @param int $entryId
      * @param bool $value
      * @return void
+     * @throws NotFoundException If the entry is in Trash
      */
     public function updateEntryStarred(int $entryId, bool $value): void
     {
+        $this->assertNotInTrash($entryId);
         $this->entryRepository->updateEntryStarred($entryId, $value);
     }
 
@@ -102,10 +112,31 @@ class EntryManager
      * @param int $entryId
      * @param string $status
      * @return void
+     * @throws NotFoundException If the entry is in Trash
      */
     public function updateEntryStatus(int $entryId, string $status): void
     {
+        $this->assertNotInTrash($entryId);
         $this->entryRepository->updateEntryStatus($entryId, $status);
+    }
+
+    /**
+     * An entry in Trash keeps the read/starred state it gets back on Restore.
+     *
+     * @throws NotFoundException
+     */
+    private function assertNotInTrash(int $entryId): void
+    {
+        if (!TrashQueryHelper::isTrashEnabled()) {
+            return;
+        }
+
+        $entry = $this->entryRepository->getById($entryId);
+        if ($entry instanceof Entry && $entry->isTrashed()) {
+            throw new NotFoundException(
+                BackendStrings::getExceptionStrings()['entry_not_found']
+            );
+        }
     }
 
     /**

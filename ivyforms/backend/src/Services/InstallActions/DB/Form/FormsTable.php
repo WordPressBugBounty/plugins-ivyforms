@@ -38,6 +38,7 @@ class FormsTable extends AbstractDatabaseTable
                    `published` INT(1) NULL,
                    `dateCreated` DATETIME NULL,
                    `dateEdited` DATETIME NULL,
+                   `dateTrashed` DATETIME NULL,
                    `settings` LONGTEXT NOT NULL,
                    `integrationSettings` LONGTEXT NOT NULL,
                    `styleSettings` LONGTEXT NULL,

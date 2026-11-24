@@ -14,6 +14,10 @@ use IvyForms\Repository\Notification\NotificationRepository;
 use IvyForms\Repository\Notification\NotificationRepositoryInterface;
 use IvyForms\Repository\Confirmation\ConfirmationRepository;
 use IvyForms\Repository\Confirmation\ConfirmationRepositoryInterface;
+use IvyForms\Repository\Dashboard\DashboardStatsRepository;
+use IvyForms\Repository\Dashboard\DashboardStatsRepositoryInterface;
+use IvyForms\Repository\Entry\DraftEntryRepository;
+use IvyForms\Repository\Entry\DraftEntryRepositoryInterface;
 use IvyForms\Repository\Entry\EntryRepository;
 use IvyForms\Repository\Entry\EntryRepositoryInterface;
 use IvyForms\Repository\EntryField\EntryFieldNameEmailRepository;
@@ -65,6 +69,10 @@ return [
         return new EntryRepository(EntriesTable::getTableName());
     },
 
+    DraftEntryRepositoryInterface::class => function () {
+        return new DraftEntryRepository(EntriesTable::getTableName());
+    },
+
     EntryFieldRepositoryInterface::class => function () {
         return new EntryFieldRepository(EntryFieldsTable::getTableName());
     },
@@ -95,5 +103,9 @@ return [
 
     StringRegistrySnapshotRepositoryInterface::class => function () {
         return new StringRegistrySnapshotRepository();
+    },
+
+    DashboardStatsRepositoryInterface::class => function () {
+        return new DashboardStatsRepository(FormsTable::getTableName(), EntriesTable::getTableName());
     },
 ];

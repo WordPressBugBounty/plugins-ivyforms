@@ -42,6 +42,7 @@ class McpFieldAbilitiesHelper
         'date_time',
         'likert',
         'nps',
+        'ranking',
         'rich_text',
     ];
 

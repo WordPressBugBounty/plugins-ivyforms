@@ -66,7 +66,7 @@ class AbstractRepository
     public function getAll(): array
     {
         $rows = $this->wpdb->get_results(
-            $this->selectQuery(),
+            $this->selectQuery() . $this->getAllScopeClause(),
             ARRAY_A
         );
 
@@ -77,6 +77,16 @@ class AbstractRepository
         }
 
         return $result;
+    }
+
+    /**
+     * Optional ` WHERE ...` that limits which rows getAll() returns. Empty by default.
+     *
+     * @return string
+     */
+    protected function getAllScopeClause(): string
+    {
+        return '';
     }
 
     /**

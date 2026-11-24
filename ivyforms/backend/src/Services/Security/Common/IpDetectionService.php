@@ -34,10 +34,10 @@ class IpDetectionService
     ];
 
     /**
-     * Cloudflare IP ranges for validation
+     * Cloudflare IP ranges for validation, as published at https://www.cloudflare.com/ips-v4
+     * and https://www.cloudflare.com/ips-v6.
      */
     private const CLOUDFLARE_IP_RANGES = [
-        '199.27.128.0/21',
         '173.245.48.0/20',
         '103.21.244.0/22',
         '103.22.200.0/22',
@@ -49,9 +49,17 @@ class IpDetectionService
         '197.234.240.0/22',
         '198.41.128.0/17',
         '162.158.0.0/15',
-        '104.16.0.0/12',
+        '104.16.0.0/13',
+        '104.24.0.0/14',
         '172.64.0.0/13',
-        '131.0.72.0/22'
+        '131.0.72.0/22',
+        '2400:cb00::/32',
+        '2606:4700::/32',
+        '2803:f800::/32',
+        '2405:b500::/32',
+        '2405:8100::/32',
+        '2a06:98c0::/29',
+        '2c0f:f248::/32',
     ];
 
     /**
@@ -138,6 +146,24 @@ class IpDetectionService
     public static function isCloudflareRequest(): bool
     {
         return self::isCloudflare();
+    }
+
+    /**
+     * The visitor's address from CF-Connecting-IP, only when the connection itself
+     * (REMOTE_ADDR, IPv4 or IPv6) comes from a Cloudflare range; null otherwise. Unlike
+     * isCloudflareRequest(), no header the client sends decides this, so a rate limit can
+     * count by it.
+     */
+    public static function cloudflareVisitorIp(): ?string
+    {
+        $remoteAddr = self::validateAndCleanIp(self::getServerVariable('REMOTE_ADDR'), true);
+        if ($remoteAddr === '' || !self::isCloudflareIp($remoteAddr)) {
+            return null;
+        }
+
+        $visitorIp = self::validateAndCleanIp(self::getServerVariable('HTTP_CF_CONNECTING_IP'), true);
+
+        return $visitorIp !== '' ? $visitorIp : null;
     }
 
     /**
@@ -237,6 +263,8 @@ class IpDetectionService
      */
     private static function isCloudflareIp(string $ip): bool
     {
+        $ip = self::unmapIpv4($ip);
+
         foreach (self::CLOUDFLARE_IP_RANGES as $range) {
             if (self::ipInRange($ip, $range)) {
                 return true;
@@ -289,7 +317,7 @@ class IpDetectionService
     }
 
     /**
-     * Check if an IP address is within a given CIDR range
+     * Check if an IP address is within a given CIDR range, IPv4 or IPv6
      *
      * @param string $ip The IP address to check
      * @param string $range The IP range in CIDR notation
@@ -297,17 +325,52 @@ class IpDetectionService
      */
     private static function ipInRange(string $ip, string $range): bool
     {
-        if (strpos($range, '/') === false) {
-            $range .= '/32';
+        [$subnet, $prefixLength] = array_pad(explode('/', $range, 2), 2, null);
+        if (filter_var($ip, FILTER_VALIDATE_IP) === false || filter_var($subnet, FILTER_VALIDATE_IP) === false) {
+            return false;
         }
 
-        [$subnet, $netmask] = explode('/', $range, 2);
-        $rangeDecimal = ip2long($subnet);
-        $ipDecimal = ip2long($ip);
-        $wildcardDecimal = pow(2, (32 - (int)$netmask)) - 1;
-        $netmaskDecimal = ~$wildcardDecimal;
+        $ipBytes = (string) inet_pton($ip);
+        $subnetBytes = (string) inet_pton((string) $subnet);
+        if ($ipBytes === '' || strlen($ipBytes) !== strlen($subnetBytes)) {
+            return false;
+        }
 
-        return ($ipDecimal & $netmaskDecimal) === ($rangeDecimal & $netmaskDecimal);
+        $maxBits = strlen($ipBytes) * 8;
+        if ($prefixLength !== null && (!ctype_digit($prefixLength) || (int) $prefixLength > $maxBits)) {
+            // A malformed prefix matches nothing, instead of everything.
+            return false;
+        }
+
+        $bits = $prefixLength === null ? $maxBits : (int) $prefixLength;
+        $wholeBytes = intdiv($bits, 8);
+        if (substr($ipBytes, 0, $wholeBytes) !== substr($subnetBytes, 0, $wholeBytes)) {
+            return false;
+        }
+
+        $remainingBits = $bits % 8;
+        if ($remainingBits === 0) {
+            return true;
+        }
+
+        $mask = (0xff << (8 - $remainingBits)) & 0xff;
+
+        return (ord($ipBytes[$wholeBytes]) & $mask) === (ord($subnetBytes[$wholeBytes]) & $mask);
+    }
+
+    /**
+     * `::ffff:a.b.c.d`, how a dual-stack socket reports an IPv4 client, as `a.b.c.d`.
+     */
+    private static function unmapIpv4(string $ip): string
+    {
+        $bytes = filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6) !== false ? inet_pton($ip) : false;
+        if (!is_string($bytes) || strncmp($bytes, str_repeat("\0", 10) . "\xff\xff", 12) !== 0) {
+            return $ip;
+        }
+
+        $ipv4 = inet_ntop(substr($bytes, 12));
+
+        return is_string($ipv4) ? $ipv4 : $ip;
     }
 
     /**

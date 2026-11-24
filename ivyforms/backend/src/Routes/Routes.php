@@ -13,6 +13,7 @@ use IvyForms\Vendor\DI\DependencyException;
 use IvyForms\Vendor\DI\NotFoundException;
 use IvyForms\Routes\Ai\AiRoutes;
 use IvyForms\Routes\Confirmation\Confirmation;
+use IvyForms\Routes\Dashboard\Dashboard;
 use IvyForms\Routes\Entry\Entry;
 use IvyForms\Routes\Feedback\Feedback;
 use IvyForms\Routes\Form\Form;
@@ -51,8 +52,12 @@ class Routes
         Template::registerRoutes($container, self::$routeNamespace);
         Settings::registerRoutes($container, self::$routeNamespace);
         Changelog::registerRoutes($container, self::$routeNamespace);
-        if (Features::enabled('whats-new-page')) {
+        // The header notifications drawer reads the latest video from the same feed.
+        if (Features::enabled('whats-new-page') || Features::enabled('header-notifications')) {
             WhatsNew::registerRoutes($container, self::$routeNamespace);
+        }
+        if (Features::enabled('dashboard-page')) {
+            Dashboard::registerRoutes($container, self::$routeNamespace);
         }
         AiRoutes::registerRoutes($container, self::$routeNamespace);
 

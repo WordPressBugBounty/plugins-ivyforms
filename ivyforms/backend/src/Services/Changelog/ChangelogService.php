@@ -19,28 +19,70 @@ class ChangelogService
     {
         $changelogData = [
             'version' => IVYFORMS_VERSION,
-            'release_date' => '2026-11-10',
+            'release_date' => '2026-11-23',
             'features' => [
-                ['text' => __('Added a Slack integration that sends new form submissions to Slack.', 'ivyforms')],
                 [
                     'text' => __(
-                        'Added a What\'s New page with the latest IvyForms updates, tutorials, and blog posts.',
+                        'Added a Dashboard page with an overview of your forms, entries, and recent activity.',
                         'ivyforms'
                     ),
                 ],
-                ['text' => __('Added WPML and Polylang support for multilingual forms.', 'ivyforms')],
+                [
+                    'text' => __(
+                        'Added the Hidden field for passing values such as URL parameters with each submission.',
+                        'ivyforms'
+                    ),
+                ],
+                [
+                    'text' => __(
+                        'Added a History panel to the form builder for going back to earlier versions of a form.',
+                        'ivyforms'
+                    ),
+                ],
+                [
+                    'text' => __(
+                        'Added Trash for forms and entries, so deleted items can be restored or deleted permanently.',
+                        'ivyforms'
+                    ),
+                ],
+                [
+                    'text' => __(
+                        'Added style controls for colors, fonts, and spacing to the IvyForms Gutenberg block.',
+                        'ivyforms'
+                    ),
+                ],
+                [
+                    'text' => __(
+                        'Added a notifications panel in the header with IvyForms updates and announcements.',
+                        'ivyforms'
+                    ),
+                ],
+                [
+                    'text' => __(
+                        'Added a View/Download Uploaded Files permission to control who can open uploaded files.',
+                        'ivyforms'
+                    ),
+                ],
             ],
-            'improvements' => [],
+            'improvements' => [
+                ['text' => __('Added Undo and Redo to the Styles tab of the form builder.', 'ivyforms')],
+                ['text' => __('Improved the form builder so its header stays visible while scrolling.', 'ivyforms')],
+            ],
             'bugfixes' => [
-                ['text' => __('Fixed a security issue in the payment integration connection flow.', 'ivyforms')],
+                ['text' => __('Fixed Payments list pagination loading the wrong page.', 'ivyforms')],
                 [
                     'text' => __(
-                        'Fixed the Gutenberg block preview staying on the loading skeleton after switching forms.',
+                        'Fixed Payments list search returning no results and the Status filter having no effect.',
                         'ivyforms'
                     ),
                 ],
-                ['text' => __('Fixed sitemaps failing with a memory error on sites with many forms.', 'ivyforms')],
-                ['text' => __('Fixed CC and BCC recipients not being saved in notification settings.', 'ivyforms')],
+                ['text' => __('Fixed sorting payments by Customer showing an empty table.', 'ivyforms')],
+                [
+                    'text' => __(
+                        'Fixed the saved payment currency showing USD after reload and resetting on the next save.',
+                        'ivyforms'
+                    ),
+                ],
             ],
         ];
 
@@ -51,5 +93,22 @@ class ChangelogService
          * @return array Modified changelog data
          */
         return apply_filters('ivyforms/changelog/get_data', $changelogData);
+    }
+
+    /**
+     * Lite changelog sections for the response, or empty ones when the Lite notes are not shown.
+     *
+     * @param array<string, mixed> $changelogData
+     * @return array{features: mixed[], improvements: mixed[], bugfixes: mixed[]}
+     */
+    public static function getLiteSections(array $changelogData, bool $include): array
+    {
+        $sections = [];
+        foreach (['features', 'improvements', 'bugfixes'] as $section) {
+            $sections[$section] = $include ? (array) ($changelogData[$section] ?? []) : [];
+        }
+
+        /** @var array{features: mixed[], improvements: mixed[], bugfixes: mixed[]} $sections */
+        return $sections;
     }
 }

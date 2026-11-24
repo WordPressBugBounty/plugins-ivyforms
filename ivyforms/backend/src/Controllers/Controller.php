@@ -110,6 +110,11 @@ abstract class Controller
                 $data['code'] = $e->getErrorCode();
             }
 
+            $errorData = $e->getErrorData();
+            if ($errorData !== []) {
+                $data = array_merge($data, $errorData);
+            }
+
             return new WP_REST_Response([
                 'message' => $e->getMessage(),
                 'data'    => $data,

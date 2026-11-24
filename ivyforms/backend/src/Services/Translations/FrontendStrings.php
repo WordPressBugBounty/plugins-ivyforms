@@ -153,6 +153,7 @@ class FrontendStrings
             ),
             'file_upload_error_too_many'          => __('Too many files.', 'ivyforms'),
             'thank_you'                          => __('Thank you!', 'ivyforms'),
+            'form_unavailable'                   => __('This form is not accepting submissions right now.', 'ivyforms'),
             'this_field'                         => __('This field', 'ivyforms'),
             'total'                              => __('Total', 'ivyforms'),
             'discount'                           => __('Discount', 'ivyforms'),

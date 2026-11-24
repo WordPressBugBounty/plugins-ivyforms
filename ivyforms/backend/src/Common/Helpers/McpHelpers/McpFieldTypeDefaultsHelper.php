@@ -32,6 +32,10 @@ class McpFieldTypeDefaultsHelper
             return self::dateTimeFieldDefaults($type);
         }
 
+        if ($type === 'ranking') {
+            return self::rankingFieldDefaults();
+        }
+
         if (in_array($type, ['likert', 'nps', 'rich_text', 'rating', 'radio', 'select', 'phone', 'address'], true)) {
             return self::choiceAndLayoutDefaults($type, $input);
         }
@@ -171,47 +175,73 @@ class McpFieldTypeDefaultsHelper
      */
     private static function choiceAndLayoutDefaults(string $type, array $input): array
     {
-        $builderStrings = self::builderStrings();
+        $defaults = [
+            'nps' => [
+                'negativeStatementLabel' => '',
+                'positiveStatementLabel' => '',
+            ],
+            'rich_text' => [
+                'defaultValue' => sanitize_text_field($input['defaultValue'] ?? ''),
+            ],
+            'likert' => [
+                'likertChoiceType'           => 'radio',
+                'likertSingleRow'            => false,
+                'likertRepeatColumnHeadings' => false,
+                'showValues'                 => true,
+                'likertColumns'              => self::defaultLikertColumns(),
+            ],
+            'rating' => [
+                'fieldOptions' => self::defaultRatingOptions(self::builderStrings()),
+                'showValues'   => false,
+            ],
+            'radio' => [
+                'defaultValue' => 'option1',
+            ],
+            'select' => [
+                'defaultValue' => 'option1',
+            ],
+            'phone' => [
+                'phoneAutoDetect' => true,
+            ],
+            'address' => [
+                'labelPosition' => 'top',
+            ],
+        ];
 
-        switch ($type) {
-            case 'nps':
-                return [
-                    'negativeStatementLabel' => '',
-                    'positiveStatementLabel' => '',
-                ];
-            case 'rich_text':
-                return [
-                    'defaultValue' => sanitize_text_field($input['defaultValue'] ?? ''),
-                ];
-            case 'likert':
-                return [
-                    'likertChoiceType'           => 'radio',
-                    'likertSingleRow'            => false,
-                    'likertRepeatColumnHeadings' => false,
-                    'showValues'                 => true,
-                    'likertColumns'              => self::defaultLikertColumns(),
-                ];
-            case 'rating':
-                return [
-                    'fieldOptions' => self::defaultRatingOptions($builderStrings),
-                    'showValues'   => false,
-                ];
-            case 'radio':
-            case 'select':
-                return [
-                    'defaultValue' => 'option1',
-                ];
-            case 'phone':
-                return [
-                    'phoneAutoDetect' => true,
-                ];
-            case 'address':
-                return [
-                    'labelPosition' => 'top',
-                ];
-            default:
-                return [];
+        return $defaults[$type] ?? [];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private static function rankingFieldDefaults(): array
+    {
+        $componentStrings = self::componentStrings();
+        $labels           = [
+            1 => $componentStrings['option_1'] ?? __('Option 1', 'ivyforms'),
+            2 => $componentStrings['option_2'] ?? __('Option 2', 'ivyforms'),
+            3 => $componentStrings['option_3'] ?? __('Option 3', 'ivyforms'),
+            4 => $componentStrings['option_4'] ?? __('Option 4', 'ivyforms'),
+        ];
+
+        $fieldOptions = [];
+        foreach ($labels as $position => $optionLabel) {
+            $fieldOptions[] = [
+                'id'        => $position - 1,
+                'label'     => $optionLabel,
+                'value'     => 'option' . $position,
+                'isDefault' => false,
+                'position'  => $position,
+            ];
         }
+
+        return [
+            'shuffleOptions' => false,
+            'showValues'     => false,
+            'limitRanking'   => false,
+            'maxRankedItems' => null,
+            'fieldOptions'   => $fieldOptions,
+        ];
     }
 
     /**

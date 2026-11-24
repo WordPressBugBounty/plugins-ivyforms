@@ -10,6 +10,7 @@ use IvyForms\Services\Menu\MenuService;
 use IvyForms\Services\Integrations\PluginInstaller;
 use IvyForms\Services\Integrations\IntegrationRegistry;
 use IvyForms\Services\Integrations\IntegrationService;
+use IvyForms\Services\Permissions\PermissionGate;
 use IvyForms\Services\Permissions\PermissionResolver;
 use IvyForms\Services\Permissions\RoutePermissionService;
 use IvyForms\Controllers\Integrations\InstallPluginController;
@@ -19,6 +20,8 @@ use IvyForms\Controllers\Form\ExportFormController;
 use IvyForms\Controllers\Form\ImportFormController;
 use IvyForms\Services\Form\FormService;
 use IvyForms\Services\Form\FormImportExportService;
+use IvyForms\Repository\Entry\DraftEntryRepositoryInterface;
+use IvyForms\Services\Entry\DraftEntryService;
 use IvyForms\Services\Entry\EntryService;
 use IvyForms\Services\Field\FieldDuplicateValidationService;
 use IvyForms\Services\Field\FieldService;
@@ -52,6 +55,8 @@ use IvyForms\Controllers\GoogleSheets\GoogleSheetsUpdateController;
 use IvyForms\Controllers\GoogleSheets\GoogleSheetsUpdateStatusController;
 use IvyForms\Services\Settings\SettingsService;
 use IvyForms\Services\Usage\UsageTrackingService;
+use IvyForms\Services\Dashboard\DashboardService;
+use IvyForms\Repository\Dashboard\DashboardStatsRepositoryInterface;
 use IvyForms\Vendor\Melograno\UsageTracker\Collectors\Plugin\IvyFormsCollector;
 use IvyForms\Services\Payment\FormSubmissionPaymentService;
 use IvyForms\Services\Payment\OrderManager;
@@ -79,7 +84,11 @@ return [
 
     MenuManager::class => function ($container) {
         return new MenuManager(
-            new MenuService($container->get(RoutePermissionService::class)),
+            new MenuService(
+                $container->get(RoutePermissionService::class),
+                $container->get(SettingsService::class),
+                $container->get(PermissionGate::class)
+            ),
             new MenuMapper($container->get(PermissionResolver::class))
         );
     },
@@ -124,7 +133,15 @@ return [
             $container->get(MailerService::class),
             $container->get(ConfirmationService::class),
             $container->get(FormSubmissionPaymentService::class),
-            $container->get(SubmissionLanguageResolver::class)
+            $container->get(SubmissionLanguageResolver::class),
+            $container->get(DraftEntryService::class)
+        );
+    },
+
+    DraftEntryService::class => static function ($container) {
+        return new DraftEntryService(
+            $container->get(DraftEntryRepositoryInterface::class),
+            $container->get(EntryService::class)
         );
     },
 
@@ -203,7 +220,8 @@ return [
 
     GoogleSheetsManagerService::class => static function ($container) {
         return new GoogleSheetsManagerService(
-            $container->get(GoogleSheetsRepositoryInterface::class)
+            $container->get(GoogleSheetsRepositoryInterface::class),
+            $container->get(FormService::class)
         );
     },
 
@@ -217,7 +235,8 @@ return [
 
     GoogleSheetsEntryHooks::class => static function ($container) {
         return new GoogleSheetsEntryHooks(
-            $container->get(GoogleSheetsDispatcherService::class)
+            $container->get(GoogleSheetsDispatcherService::class),
+            $container->get(EntryService::class)
         );
     },
 
@@ -319,7 +338,8 @@ return [
             $container->get(FieldService::class),
             $container->get(NotificationService::class),
             $container->get(ConfirmationService::class),
-            $container->get(\IvyForms\Services\Permissions\AccessRulesFormScopeExtender::class)
+            $container->get(\IvyForms\Services\Permissions\AccessRulesFormScopeExtender::class),
+            $container->get(SettingsService::class)
         );
     },
 
@@ -342,6 +362,14 @@ return [
 
     UsageTrackingService::class => function ($container) {
         return new UsageTrackingService($container->get(IvyFormsCollector::class));
+    },
+
+    DashboardService::class => function ($container) {
+        return new DashboardService(
+            $container->get(DashboardStatsRepositoryInterface::class),
+            $container->get(FormRepositoryInterface::class),
+            $container->get(UsageTrackingService::class)
+        );
     },
 
     PaymentGatewayRegistry::class => function ($container) {

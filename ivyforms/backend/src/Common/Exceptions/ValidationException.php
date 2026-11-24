@@ -19,6 +19,9 @@ class ValidationException extends Exception
 
     private string $errorCode = '';
 
+    /** @var array<string, mixed> */
+    private array $errorData;
+
     /**
      * ValidationException constructor.
      *
@@ -26,15 +29,18 @@ class ValidationException extends Exception
      * @param int            $code
      * @param Exception|null $previous
      * @param array<string, string|array{code: string}> $fieldErrors
+     * @param array<string, mixed> $errorData Extra payload merged into the REST error `data` object.
      */
     public function __construct(
         $message = 'validation_failed',
         $code = 0,
         ?Exception $previous = null,
-        array $fieldErrors = []
+        array $fieldErrors = [],
+        array $errorData = []
     ) {
         parent::__construct($message, $code, $previous);
         $this->fieldErrors = $fieldErrors;
+        $this->errorData = $errorData;
     }
 
     /**
@@ -59,5 +65,13 @@ class ValidationException extends Exception
     public function getErrorCode(): string
     {
         return $this->errorCode;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function getErrorData(): array
+    {
+        return $this->errorData;
     }
 }

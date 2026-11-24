@@ -64,7 +64,8 @@ class GetFormController extends Controller
         // Sanitize the input data
         $formId = Sanitizer::sanitizeId($data->get_param('id'));
 
-        $form      = $this->formService->getFormById($formId);
+        // Every builder screen loads through this call, so a trashed id reads as missing here too.
+        $form      = $this->formService->getActiveFormById($formId);
         $fieldsMap = $this->fieldService->getAllFieldsWithOptions($form->getId());
         $form->setFields($fieldsMap);
 

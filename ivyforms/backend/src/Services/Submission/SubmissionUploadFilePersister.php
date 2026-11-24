@@ -12,6 +12,8 @@ namespace IvyForms\Services\Submission;
 use IvyForms\Common\Exceptions\FieldValidationException;
 use IvyForms\Entity\Field\Field as FieldEntity;
 use IvyForms\Infrastructure\WP\REST\SubmissionMultipartReader;
+use IvyForms\Services\Entry\UploadedFileAccessFeature;
+use IvyForms\Services\Entry\UploadedFileRegistry;
 use IvyForms\Services\Translations\BackendStrings;
 
 /**
@@ -79,12 +81,40 @@ final class SubmissionUploadFilePersister
         $fileStruct = SubmissionUploadFiletypeFilter::applySniffedFilename($fileStruct);
         SubmissionUploadFileValidator::assertAllowedExtension($fileStruct, $fieldEntity, $logicalKey);
 
+        if (
+            UploadedFileAccessFeature::isEnabled()
+            && self::shouldUseIvyformsEntryDirectory($fieldEntity)
+            && !UploadedFileDirectoryGuard::acceptsUploads()
+        ) {
+            // Visitors get the generic upload error; the admin notice explains the setup.
+            error_log('IvyForms: ' . BackendStrings::getExceptionStrings()['entry_uploads_unavailable']);
+            self::throwUploadFieldError($logicalKey, 'file_upload_failed');
+        }
+
         $result = self::storeUploadedFile($fileStruct, $fieldEntity);
         if (isset($result['error'])) {
             self::throwUploadFieldError($logicalKey, 'file_upload_failed');
         }
 
-        return self::resolvePublicFileUrl($result, $fieldEntity, $logicalKey);
+        $url = self::resolvePublicFileUrl($result, $fieldEntity, $logicalKey);
+        self::recordPrivateUpload($url, $fieldEntity);
+
+        return $url;
+    }
+
+    /**
+     * Remember a file saved to private entry storage, so this request's notifications can
+     * sign a link for it (and nothing else).
+     */
+    private static function recordPrivateUpload(string $url, ?FieldEntity $fieldEntity): void
+    {
+        if (
+            $fieldEntity instanceof FieldEntity
+            && UploadedFileAccessFeature::isEnabled()
+            && self::shouldUseIvyformsEntryDirectory($fieldEntity)
+        ) {
+            UploadedFileRegistry::record($url, (int) $fieldEntity->getId());
+        }
     }
 
     /**
@@ -117,6 +147,12 @@ final class SubmissionUploadFilePersister
             );
             if (!is_array($overrides)) {
                 $overrides = ['test_form' => false];
+            }
+            if ($useIvyformsEntryDir && UploadedFileAccessFeature::isEnabled()) {
+                $overrides['unique_filename_callback'] = [
+                    SubmissionUploadDirectoryFilter::class,
+                    'uniqueEntryFilename',
+                ];
             }
 
             $tmp = isset($fileStruct['tmp_name']) ? (string) $fileStruct['tmp_name'] : '';

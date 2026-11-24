@@ -7,6 +7,7 @@ use IvyForms\Common\Exceptions\InvalidArgumentException;
 use IvyForms\Common\Exceptions\NotFoundException;
 use IvyForms\Common\Sanitizer\Sanitizer;
 use IvyForms\Controllers\Controller;
+use IvyForms\Services\Form\FormService;
 use IvyForms\Services\Notification\NotificationService;
 use IvyForms\Services\Translations\BackendStrings;
 use WP_REST_Request;
@@ -21,9 +22,12 @@ class DeleteNotificationController extends Controller
 {
     private NotificationService $notificationService;
 
-    public function __construct(NotificationService $notificationService)
+    private FormService $formService;
+
+    public function __construct(NotificationService $notificationService, FormService $formService)
     {
         $this->notificationService = $notificationService;
+        $this->formService = $formService;
     }
 
     /**
@@ -32,6 +36,7 @@ class DeleteNotificationController extends Controller
      * @return WP_REST_Response
      *
      * @throws InvalidArgumentException
+     * @throws NotFoundException
      * @throws ForbiddenException
      */
     public function handle(WP_REST_Request $data): WP_REST_Response
@@ -45,6 +50,11 @@ class DeleteNotificationController extends Controller
                 BackendStrings::getExceptionStrings()['notification_id_required']
             );
         }
+
+        // A form in Trash is read-only until Restore, its notifications included.
+        $this->formService->assertFormNotTrashed(
+            $this->notificationService->getNotificationById($notificationId)->getFormId()
+        );
 
         $this->notificationService->deleteNotification($notificationId);
 

@@ -5,6 +5,7 @@ namespace IvyForms\Routes\Form;
 use IvyForms\Vendor\DI\Container;
 use IvyForms\Vendor\DI\DependencyException;
 use IvyForms\Vendor\DI\NotFoundException;
+use IvyForms\Common\Helpers\TrashQueryHelper;
 use IvyForms\Controllers\Form\AddFormController;
 use IvyForms\Controllers\Form\BulkUpdateFormController;
 use IvyForms\Controllers\Form\DeleteFormController;
@@ -34,6 +35,9 @@ class Form
     public static function registerRoutes(Container $container, string $routeNamespace): void
     {
         self::registerFormCrudRoutes($container, $routeNamespace);
+        if (TrashQueryHelper::isTrashEnabled()) {
+            FormTrash::registerRoutes($container, $routeNamespace);
+        }
         self::registerFormManagementRoutes($container, $routeNamespace);
         self::registerFormSubmissionRoutes($container, $routeNamespace);
         self::registerFormImportExportRoutes($container, $routeNamespace);
@@ -127,7 +131,7 @@ class Form
              ]
         );
 
-        // Delete multiple forms
+        // Move multiple forms to Trash
         register_rest_route(
             $routeNamespace,
             '/forms/delete',

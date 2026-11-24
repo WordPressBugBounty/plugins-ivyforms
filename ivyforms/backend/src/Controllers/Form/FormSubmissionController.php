@@ -58,6 +58,7 @@ class FormSubmissionController extends Controller
         if (isset($params['language'])) {
             $params['language'] = is_string($params['language']) ? Sanitizer::sanitizeText($params['language']) : '';
         }
+        $params['resumeToken'] = Sanitizer::sanitizeResumeToken($params['resumeToken'] ?? null);
         $formId = Sanitizer::sanitizeId((int) ($params['formId'] ?? 0));
         Sanitizer::verifySubmissionNonce(isset($params['nonce']) ? (string) $params['nonce'] : null, $formId);
 

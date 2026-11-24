@@ -261,7 +261,7 @@ class SquareOAuthService
 
     public function notifyAdminDisconnected(): void
     {
-        $adminEmail = get_option('admin_email');
+        $adminEmail = $this->settingsService->getAdminEmail();
         if (!is_email($adminEmail)) {
             return;
         }

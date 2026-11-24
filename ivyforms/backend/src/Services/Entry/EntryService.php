@@ -5,6 +5,7 @@ namespace IvyForms\Services\Entry;
 use IvyForms\Services\Entry\Managers\EntryManager;
 use IvyForms\Services\Entry\Managers\EntryFieldManager;
 use IvyForms\Services\Entry\Managers\EntryDeletionManager;
+use IvyForms\Services\Entry\Managers\EntryTrashManager;
 
 /**
  * Main entry service - provides access to entry managers.
@@ -15,15 +16,18 @@ class EntryService
     private EntryManager $entryManager;
     private EntryFieldManager $entryFieldManager;
     private EntryDeletionManager $deletionManager;
+    private EntryTrashManager $trashManager;
 
     public function __construct(
         EntryManager $entryManager,
         EntryFieldManager $entryFieldManager,
-        EntryDeletionManager $deletionManager
+        EntryDeletionManager $deletionManager,
+        EntryTrashManager $trashManager
     ) {
         $this->entryManager = $entryManager;
         $this->entryFieldManager = $entryFieldManager;
         $this->deletionManager = $deletionManager;
+        $this->trashManager = $trashManager;
     }
 
     /**
@@ -54,5 +58,15 @@ class EntryService
     public function getDeletionManager(): EntryDeletionManager
     {
         return $this->deletionManager;
+    }
+
+    /**
+     * Get the EntryTrashManager for trash, restore and permanent delete.
+     *
+     * @return EntryTrashManager
+     */
+    public function getTrashManager(): EntryTrashManager
+    {
+        return $this->trashManager;
     }
 }

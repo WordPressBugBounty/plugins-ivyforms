@@ -3,6 +3,7 @@
 namespace IvyForms\Services\Payment;
 
 use IvyForms\Common\Exceptions\QueryExecutionException;
+use IvyForms\Common\Features\Features;
 use IvyForms\Entity\Payment\Payment;
 use IvyForms\Repository\Payment\PaymentRepositoryInterface;
 
@@ -144,6 +145,11 @@ class PaymentManager
      */
     public function searchPayments(array $criteria): array
     {
+        // payments-customer-sort (IVY-1750): sort by the customer the list shows.
+        if (($criteria['orderBy'] ?? '') === 'customerName' && Features::enabled('payments-customer-sort')) {
+            $criteria['customerSortKeys'] = $this->customerSortKeys();
+        }
+
         $result = $this->paymentRepository->search($criteria);
         $items = $this->paymentListCustomerName->attach($result['data'] ?? []);
 
@@ -152,5 +158,27 @@ class PaymentManager
             'total' => (int) ($result['meta']['total'] ?? 0),
             'meta' => $result['meta'],
         ];
+    }
+
+    /**
+     * Mapped Name and Email entry field keys for each form and gateway that has payments.
+     *
+     * @return array<int, array{formId: int, paymentMethod: string, name: string, email: string}>
+     */
+    private function customerSortKeys(): array
+    {
+        $sortKeys = [];
+        foreach ($this->paymentRepository->findFormGatewaySettings() as $row) {
+            $paymentMethod = (string) ($row['paymentMethod'] ?? '');
+            $mapped = $this->paymentListCustomerName->mappedFieldKeys(
+                $row['integrationSettings'] ?? null,
+                $paymentMethod
+            );
+            if ($mapped['name'] !== '' || $mapped['email'] !== '') {
+                $sortKeys[] = ['formId' => (int) ($row['formId'] ?? 0), 'paymentMethod' => $paymentMethod] + $mapped;
+            }
+        }
+
+        return $sortKeys;
     }
 }

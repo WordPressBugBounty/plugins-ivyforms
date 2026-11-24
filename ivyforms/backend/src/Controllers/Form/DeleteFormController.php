@@ -10,13 +10,10 @@ namespace IvyForms\Controllers\Form;
 use IvyForms\Common\Exceptions\ForbiddenException;
 use IvyForms\Common\Exceptions\InvalidArgumentException;
 use IvyForms\Common\Exceptions\QueryExecutionException;
+use IvyForms\Common\Helpers\TrashQueryHelper;
 use IvyForms\Common\Sanitizer\Sanitizer;
 use IvyForms\Controllers\Controller;
-use IvyForms\Services\Confirmation\ConfirmationService;
-use IvyForms\Services\Entry\EntryService;
-use IvyForms\Services\Field\FieldService;
-use IvyForms\Services\Form\FormService;
-use IvyForms\Services\Notification\NotificationService;
+use IvyForms\Services\Form\FormTrashService;
 use IvyForms\Services\Translations\BackendStrings;
 use WP_REST_Request;
 use WP_REST_Response;
@@ -24,28 +21,18 @@ use WP_REST_Response;
 /**
  * Class DeleteFormController
  *
+ * Moves a single form to Trash. Permanent removal is PermanentlyDeleteFormsController.
+ * While Trash is off (flag off or schema not ready), the form is deleted permanently, as before.
+ *
  * @package IvyForms\Controllers\Form
  */
 class DeleteFormController extends Controller
 {
-    private FormService $formService;
-    private FieldService $fieldService;
-    private NotificationService $notificationService;
-    private ConfirmationService $confirmationService;
-    private EntryService $entryService;
+    private FormTrashService $formTrashService;
 
-    public function __construct(
-        FormService $formService,
-        FieldService $fieldService,
-        NotificationService $notificationService,
-        ConfirmationService $confirmationService,
-        EntryService $entryService
-    ) {
-        $this->formService = $formService;
-        $this->fieldService = $fieldService;
-        $this->notificationService = $notificationService;
-        $this->confirmationService = $confirmationService;
-        $this->entryService = $entryService;
+    public function __construct(FormTrashService $formTrashService)
+    {
+        $this->formTrashService = $formTrashService;
     }
 
     /**
@@ -72,11 +59,16 @@ class DeleteFormController extends Controller
         // Sanitize the input data
         $formId = Sanitizer::sanitizeId($data->get_param('id'));
 
-        $this->entryService->getDeletionManager()->deleteEntriesByFormIds([$formId]);
-        $this->confirmationService->deleteConfirmationsByFormIds([$formId]);
-        $this->notificationService->deleteNotificationsByFormIds([$formId]);
-        $this->fieldService->deleteFieldsByFormIds([$formId]);
-        $this->formService->deleteForm($formId);
+        if (!TrashQueryHelper::isTrashEnabled()) {
+            $this->formTrashService->permanentlyDeleteForms([$formId]);
+
+            return new WP_REST_Response([
+                'message' => BackendStrings::getCommonStrings()['ok'],
+                'data'    => []
+            ], 200);
+        }
+
+        $this->formTrashService->trashForms([$formId]);
 
         return new WP_REST_Response([
             'message' => BackendStrings::getCommonStrings()['ok'],

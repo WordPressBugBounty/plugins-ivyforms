@@ -383,16 +383,18 @@
             // panels render outside the wrapper), so the instance CSS can reach them.
             const teleportScopeClass = 'ivyforms-teleport-' + clientId;
 
-            // ServerSideRender only receives the attributes that change the markup. Style is pure
-            // CSS and generated client-side, so style edits cost zero REST requests.
+            // With the style panel on, ServerSideRender only receives the attributes that change
+            // the markup. Style is pure CSS and generated client-side, so style edits cost zero
+            // REST requests. With the panel off it gets every attribute, as before the panel.
             const serverRenderAttributes = useMemo(function () {
                 return {
                     formId: formId,
                     showTitle: showTitle,
                     showDescription: showDescription,
-                    customCssClass: customCssClass
+                    customCssClass: customCssClass,
+                    className: attributes.className
                 };
-            }, [formId, showTitle, showDescription, customCssClass]);
+            }, [formId, showTitle, showDescription, customCssClass, attributes.className]);
 
             // PHP leaves `stylePanel` null while the `gutenberg-block-styles` flag is off.
             const stylePanelEnabled = !!getBootstrapConfig().stylePanel;
@@ -684,7 +686,7 @@
                             className: 'ivyforms-gutenberg-block-preview' +
                                 (!showTitle ? ' ivyforms-hide-title' : '') +
                                 (!showDescription ? ' ivyforms-hide-description' : ''),
-                            'data-ivyforms-instance': clientId,
+                            'data-ivyforms-instance': stylePanelEnabled ? clientId : undefined,
                             'data-ivyforms-teleport-scope': stylePanelEnabled ? teleportScopeClass : undefined,
                             style: {
                                 position: 'relative'
@@ -703,7 +705,7 @@
                             ServerSideRender,
                             {
                                 block: 'ivyforms/gutenberg-block',
-                                attributes: serverRenderAttributes
+                                attributes: stylePanelEnabled ? serverRenderAttributes : attributes
                             }
                         ),
                         wp.element.createElement(

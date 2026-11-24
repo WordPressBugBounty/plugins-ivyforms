@@ -6,6 +6,8 @@
 
 namespace IvyForms\Services\Permissions;
 
+use IvyForms\Services\Entry\UploadedFileAccessFeature;
+
 // phpcs:disable PSR1.Files.SideEffects
 if (!defined('ABSPATH')) {
     exit;
@@ -40,15 +42,20 @@ class PermissionCatalog
             'access_settings_page',
             'view_entries_admin',
             'delete_entries_admin',
+            'view_download_uploaded_files',
         ];
     }
 
     /**
+     * Permissions offered in the admin. "View/Download uploaded files" is listed only while
+     * file access permissions are released; its key stays in keys() so stored grants and
+     * the administrator capability survive the flag.
+     *
      * @return list<array{key:string,label:string}>
      */
     public static function definitions(): array
     {
-        return [
+        $definitions = [
             ['key' => 'view_forms_list', 'label' => __('View forms list', 'ivyforms')],
             ['key' => 'add_edit_forms', 'label' => __('Add and edit forms', 'ivyforms')],
             ['key' => 'delete_forms', 'label' => __('Delete forms', 'ivyforms')],
@@ -56,6 +63,15 @@ class PermissionCatalog
             ['key' => 'view_entries_admin', 'label' => __('View entries from the admin area', 'ivyforms')],
             ['key' => 'delete_entries_admin', 'label' => __('Delete entries from the admin area', 'ivyforms')],
         ];
+
+        if (UploadedFileAccessFeature::isEnabled()) {
+            $definitions[] = [
+                'key'   => 'view_download_uploaded_files',
+                'label' => __('View/Download uploaded files', 'ivyforms'),
+            ];
+        }
+
+        return $definitions;
     }
 
     /**
@@ -86,6 +102,8 @@ class PermissionCatalog
             'add_edit_forms'       => ['view_forms_list'],
             'delete_forms'         => ['view_forms_list'],
             'delete_entries_admin' => ['view_entries_admin'],
+            // Files are listed only on the entry screens, so the grant is unusable without them.
+            'view_download_uploaded_files' => ['view_entries_admin'],
         ];
     }
 

@@ -202,6 +202,26 @@ class Form
     }
 
     /**
+     * Get the date the form was moved to Trash, or null when it is active.
+     *
+     * @return string|null
+     */
+    public function getDateTrashed(): ?string
+    {
+        return $this->form->metadata->getDateTrashed();
+    }
+
+    /**
+     * Whether the form currently sits in Trash.
+     *
+     * @return bool
+     */
+    public function isTrashed(): bool
+    {
+        return $this->form->metadata->isTrashed();
+    }
+
+    /**
      * Get the form fields.
      *
      * @return mixed[] The form fields.
@@ -439,6 +459,7 @@ class Form
                 'published'             => $this->isPublished(),
                 'dateCreated'           => $this->getDateCreated(),
                 'dateEdited'            => $this->getDateEdited(),
+                'dateTrashed'           => $this->getDateTrashed(),
                 'fields'                => $this->getFields(),
                 'description'           => $this->getDescription(),
                 'formType'              => $this->getFormType(),
