@@ -9,18 +9,20 @@ namespace IvyForms\Services\Entry\Hooks;
 
 use IvyForms\Common\Features\Features;
 use IvyForms\Services\Entry\DraftEntryService;
+use IvyForms\Services\Entry\PartialEntryService;
 
 /**
- * Deletes expired Save & Continue drafts once a day. Lite runs it, so abandoned answers are
+ * Deletes expired partial entries once a day: Save & Continue drafts and entries an add-on
+ * stores as not submitted yet with an expiry date. Lite runs it, so unfinished answers are
  * removed on schedule whatever the add-on or license state.
  */
 class DraftEntryCleanupHook
 {
-    private DraftEntryService $draftEntryService;
+    private PartialEntryService $partialEntryService;
 
-    public function __construct(DraftEntryService $draftEntryService)
+    public function __construct(PartialEntryService $partialEntryService)
     {
-        $this->draftEntryService = $draftEntryService;
+        $this->partialEntryService = $partialEntryService;
     }
 
     public function register(): void
@@ -31,10 +33,23 @@ class DraftEntryCleanupHook
 
     public function scheduleCleanup(): void
     {
-        if (
-            !Features::enabled(DraftEntryService::FEATURE_FLAG)
-            || wp_next_scheduled(DraftEntryService::CLEANUP_HOOK) !== false
-        ) {
+        if (wp_next_scheduled(DraftEntryService::CLEANUP_HOOK) !== false) {
+            return;
+        }
+
+        /**
+         * Filters whether the daily cleanup of expired partial entries is scheduled. An add-on
+         * that stores partial entries with an expiry date turns it on.
+         *
+         * @since 1.7.0
+         *
+         * @param bool $enabled True while Save & Continue is on.
+         */
+        $enabled = apply_filters(
+            'ivyforms/entry/partial_cleanup_enabled',
+            Features::enabled(DraftEntryService::FEATURE_FLAG)
+        );
+        if (!$enabled) {
             return;
         }
 
@@ -44,7 +59,7 @@ class DraftEntryCleanupHook
     public function purgeExpiredDrafts(): void
     {
         try {
-            $this->draftEntryService->purgeExpiredDrafts();
+            $this->partialEntryService->purgeExpiredDrafts();
         } catch (\Throwable $exception) {
             if (defined('WP_DEBUG') && WP_DEBUG) {
                 error_log('IvyForms: expired draft cleanup failed: ' . $exception->getMessage());

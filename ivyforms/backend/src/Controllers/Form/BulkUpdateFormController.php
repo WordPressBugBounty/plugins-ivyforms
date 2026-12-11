@@ -67,11 +67,18 @@ class BulkUpdateFormController extends Controller
             ], 400);
         }
 
-        $this->formService->bulkUpdateColumn(
-            $sanitized['column'],
-            $sanitized['value'],
-            $sanitized['ids']
-        );
+        try {
+            $this->formService->bulkUpdateColumn(
+                $sanitized['column'],
+                $sanitized['value'],
+                $sanitized['ids']
+            );
+        } catch (InvalidArgumentException $e) {
+            return new WP_REST_Response([
+                'success' => false,
+                'message' => $e->getMessage(),
+            ], 400);
+        }
 
         return new WP_REST_Response([
             'success' => true,

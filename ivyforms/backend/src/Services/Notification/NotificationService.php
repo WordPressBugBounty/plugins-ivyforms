@@ -2,6 +2,7 @@
 
 namespace IvyForms\Services\Notification;
 
+use IvyForms\Common\Helpers\MessageBeforeSaveFilter;
 use IvyForms\Common\Exceptions\InvalidArgumentException;
 use IvyForms\Common\Exceptions\NotFoundException;
 use IvyForms\Common\Exceptions\QueryExecutionException;
@@ -19,6 +20,7 @@ use IvyForms\Services\Multilingual\FormTranslationApplier;
 
 /**
  * @SuppressWarnings(PHPMD.ExcessiveClassComplexity)
+ * @SuppressWarnings(PHPMD.TooManyPublicMethods)
  */
 class NotificationService
 {
@@ -57,7 +59,10 @@ class NotificationService
     public function createNotification(Notification $notificationData): int
     {
         // Process images in message content before saving
-        $message = $notificationData->getMessage();
+        $message = MessageBeforeSaveFilter::notification(
+            $notificationData->getMessage(),
+            $notificationData->getFormId()
+        );
         if (!empty($message)) {
             $processedMessage = $this->imageService->processImagesInContent($message, 'notification');
             $notificationData->setMessage($processedMessage);
@@ -95,21 +100,41 @@ class NotificationService
     /**
      * Update an existing notification.
      *
-     * @param int $notificationId
+     * The stored form is kept, so an update can never move a notification onto another
+     * form, and a notification ID in the body must match the route ID the permission
+     * check was made for.
+     *
+     * @param int $notificationId Notification ID from the route
      * @param Notification $notificationData
      *
      * @return bool
+     *
+     * @throws InvalidArgumentException|NotFoundException
      */
     public function updateNotification(int $notificationId, Notification $notificationData): bool
     {
+        $submittedId = $notificationData->getId();
+        if ($notificationId < 1 || ($submittedId !== 0 && $submittedId !== $notificationId)) {
+            throw new InvalidArgumentException(
+                BackendStrings::getExceptionStrings()['invalid_request_data']
+            );
+        }
+
+        /** @var Notification $storedNotification */
+        $storedNotification = $this->getNotificationById($notificationId);
+
+        $notificationData->setId($notificationId);
+        $notificationData->setFormId($storedNotification->getFormId());
+
         // Process images in message content before saving
-        $message = $notificationData->getMessage();
+        $message = MessageBeforeSaveFilter::notification(
+            $notificationData->getMessage(),
+            $notificationData->getFormId()
+        );
         if (!empty($message)) {
             $processedMessage = $this->imageService->processImagesInContent($message, 'notification');
             $notificationData->setMessage($processedMessage);
         }
-
-        // Validate notification data before updating
 
         $updated = $this->notificationRepository->update($notificationId, $notificationData);
         if ($updated) {
@@ -315,17 +340,7 @@ class NotificationService
                 continue;
             }
 
-            $shouldSend = apply_filters(
-                'ivyforms/notification/should_send',
-                true,
-                $notification->getSmartLogic(),
-                $submissionData,
-                $formFields,
-                $notification,
-                $formId
-            );
-
-            if (!$shouldSend) {
+            if (!$this->passesSendConditions($notification, $formId, $submissionData, $formFields)) {
                 continue;
             }
 
@@ -348,6 +363,152 @@ class NotificationService
         }
 
         return true;
+    }
+
+    /**
+     * Send notifications of a stored entry again (Pro "Resend notification").
+     *
+     * Each one goes through the same conditions, placeholders, translations and attachments as on
+     * submission; the caller rebuilds the submission context from the stored entry. When
+     * `$recipients` is not empty it replaces To, CC and BCC for this send only.
+     *
+     * @param Notification[] $notifications
+     * @param array{
+     *     formId: int,
+     *     submissionData: array<mixed>,
+     *     formFields: array<mixed>,
+     *     fieldData: array<string, mixed>,
+     *     generalData: array<string, mixed>,
+     *     fieldLabels: array<string, string>
+     * } $context
+     * @param string[] $recipients
+     * @return array{sent: int, skipped: int, failed: int, sentIds: list<int>, error: string} `skipped`:
+     *     conditions not met or no recipient; `error`: the last reason a send failed
+     */
+    public function resendNotifications(
+        array $notifications,
+        array $context,
+        MailerService $mailerService,
+        array $recipients = []
+    ): array {
+        $result = ['sent' => 0, 'skipped' => 0, 'failed' => 0, 'sentIds' => [], 'error' => ''];
+        $recipients = array_values(array_filter($recipients, static function ($address): bool {
+            return is_string($address)
+                && !Sanitizer::containsEmailHeaderInjection($address)
+                && Sanitizer::isValidEmail($address);
+        }));
+
+        $recordMailError = static function ($error) use (&$result): void {
+            if ($error instanceof \WP_Error) {
+                $result['error'] = $error->get_error_message();
+            }
+        };
+        add_action('wp_mail_failed', $recordMailError);
+
+        try {
+            foreach ($notifications as $notification) {
+                $mailFailuresBefore = did_action('wp_mail_failed');
+                $outcome = $this->resendNotification($notification, $context, $mailerService, $recipients);
+                if ($outcome === 'invalid_address') {
+                    $result['failed']++;
+                    $result['error'] = BackendStrings::getExceptionStrings()['notification_invalid_address'];
+                    continue;
+                }
+
+                // A pre_wp_mail short-circuit fails without firing wp_mail_failed, so it gives no reason.
+                if ($outcome === 'failed' && did_action('wp_mail_failed') === $mailFailuresBefore) {
+                    $result['error'] = BackendStrings::getExceptionStrings()['notification_send_failed'];
+                }
+
+                $result[$outcome]++;
+                if ($outcome === 'sent') {
+                    $result['sentIds'][] = $notification->getId();
+                }
+            }
+        } finally {
+            remove_action('wp_mail_failed', $recordMailError);
+        }
+
+        return $result;
+    }
+
+    /**
+     * @param array{
+     *     formId: int,
+     *     submissionData: array<mixed>,
+     *     formFields: array<mixed>,
+     *     fieldData: array<string, mixed>,
+     *     generalData: array<string, mixed>,
+     *     fieldLabels: array<string, string>
+     * } $context
+     * @param string[] $recipients
+     * @return string sent|skipped|failed|invalid_address
+     */
+    private function resendNotification(
+        Notification $notification,
+        array $context,
+        MailerService $mailerService,
+        array $recipients
+    ): string {
+        $formId = $context['formId'];
+        $hasRecipient = $recipients !== [] || $notification->getNotificationContact()->getReceiver() !== '';
+        if (
+            !$hasRecipient
+            || !$this->passesSendConditions($notification, $formId, $context['submissionData'], $context['formFields'])
+        ) {
+            return 'skipped';
+        }
+
+        $exceptionStrings = BackendStrings::getExceptionStrings();
+        $entryId = (int) ($context['generalData']['entry_id'] ?? 0);
+        $this->applySubmissionTranslations($notification, $formId, null);
+        $hydrated = $this->hydrateNotificationForSend(
+            $notification,
+            UploadedFileRecipientLink::signStoredFilesInList($context['fieldData'], $formId, $entryId),
+            $context['generalData'],
+            $context['fieldLabels'],
+            $exceptionStrings,
+            $recipients
+        );
+        if (!$hydrated) {
+            return 'invalid_address';
+        }
+
+        $sent = $this->sendHydratedNotificationEmail(
+            $notification,
+            $formId,
+            $entryId,
+            $context['submissionData'],
+            $context['formFields'],
+            $context['fieldData'],
+            $mailerService,
+            $exceptionStrings
+        );
+
+        return $sent ? 'sent' : 'failed';
+    }
+
+    /**
+     * Whether a notification's conditions (Pro smart logic) let it send for this submission.
+     *
+     * @param array<mixed> $submissionData
+     * @param array<mixed> $formFields
+     */
+    private function passesSendConditions(
+        Notification $notification,
+        int $formId,
+        array $submissionData,
+        array $formFields
+    ): bool {
+        return (bool) apply_filters(
+            'ivyforms/notification/should_send',
+            true,
+            $notification->getSmartLogic(),
+            $submissionData,
+            $formFields,
+            $notification,
+            $formId
+        );
     }
 
     /**
@@ -414,17 +575,21 @@ class NotificationService
      * @param array<string, mixed> $generalData
      * @param array<string, string> $fieldLabels
      * @param array<string, string> $exceptionStrings
+     * @param string[] $recipients Validated addresses that replace To, CC and BCC, when not empty
      */
     private function hydrateNotificationForSend(
         Notification $notification,
         array $fieldData,
         array $generalData,
         array $fieldLabels,
-        array $exceptionStrings
+        array $exceptionStrings,
+        array $recipients = []
     ): bool {
         $contact = $notification->getNotificationContact();
         $sender = $this->resolveAddress($contact->getSender(), $fieldData, $generalData, $fieldLabels);
-        $receiver = $this->resolveAddress($contact->getReceiver(), $fieldData, $generalData, $fieldLabels);
+        $receiver = $recipients !== []
+            ? implode(', ', $recipients)
+            : $this->resolveAddress($contact->getReceiver(), $fieldData, $generalData, $fieldLabels);
 
         if ($sender === '' || $receiver === '') {
             error_log(
@@ -439,10 +604,14 @@ class NotificationService
             $this->resolveReplyTo($contact->getReplyTo(), $sender, $fieldData, $generalData, $fieldLabels)
         );
         $contact->setCc(
-            $this->resolveAddressList($contact->getCc(), $fieldData, $generalData, $fieldLabels)
+            $recipients !== []
+                ? ''
+                : $this->resolveAddressList($contact->getCc(), $fieldData, $generalData, $fieldLabels)
         );
         $contact->setBcc(
-            $this->resolveAddressList($contact->getBcc(), $fieldData, $generalData, $fieldLabels)
+            $recipients !== []
+                ? ''
+                : $this->resolveAddressList($contact->getBcc(), $fieldData, $generalData, $fieldLabels)
         );
         $notification->setSubject(
             PlaceholderService::replacePlaceholdersAsSingleLine(
@@ -475,6 +644,7 @@ class NotificationService
      * @param array<string, mixed> $fieldData
      * @param MailerService $mailerService
      * @param array<string, string> $exceptionStrings
+     * @return bool Whether the email was sent
      */
     private function sendHydratedNotificationEmail(
         Notification $notification,
@@ -485,12 +655,14 @@ class NotificationService
         array $fieldData,
         MailerService $mailerService,
         array $exceptionStrings
-    ): void {
+    ): bool {
         $attachments = $this->resolveEmailAttachments(
             $notification,
             $submissionData,
             $formFields,
-            $fieldData
+            $fieldData,
+            $formId,
+            $entryId
         );
         $notification->setMessage(
             UploadedFileRecipientLink::signStoredFiles($notification->getMessage(), $formId, $entryId)
@@ -503,10 +675,12 @@ class NotificationService
         );
 
         if ($sent) {
-            return;
+            return true;
         }
 
         error_log($exceptionStrings['error_log_failed_send'] . ' ' . $formId);
+
+        return false;
     }
 
     /**
@@ -533,13 +707,17 @@ class NotificationService
      * @param array<mixed> $submissionData
      * @param array<mixed> $formFields
      * @param array<string, mixed> $fieldData
+     * @param int $formId
+     * @param int $entryId 0 when the form does not store entries
      * @return string[]
      */
     private function resolveEmailAttachments(
         Notification $notification,
         array $submissionData,
         array $formFields,
-        array $fieldData
+        array $fieldData,
+        int $formId,
+        int $entryId
     ): array {
         /**
          * Local file paths to attach to the notification email (Pro file attachments).
@@ -551,6 +729,8 @@ class NotificationService
          * @param array<string, mixed> $submissionData
          * @param array<int, mixed> $formFields
          * @param array<string, mixed> $fieldData
+         * @param int $formId
+         * @param int $entryId 0 when the form does not store entries
          */
         $attachments = apply_filters(
             'ivyforms/notification/email_attachments',
@@ -558,7 +738,9 @@ class NotificationService
             $notification,
             $submissionData,
             $formFields,
-            $fieldData
+            $fieldData,
+            $formId,
+            $entryId
         );
 
         if (!is_array($attachments)) {

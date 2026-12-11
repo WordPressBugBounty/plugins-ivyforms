@@ -79,6 +79,8 @@ class AddFormController extends Controller
             'showTitle',
             'showDescription',
             'storeEntries',
+            'akismetEnabled',
+            'akismetAction',
             'fields',
             'integrationSettings',
             'styleSettings',

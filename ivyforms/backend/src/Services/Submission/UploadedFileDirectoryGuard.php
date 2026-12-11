@@ -54,6 +54,18 @@ final class UploadedFileDirectoryGuard
     }
 
     /**
+     * Whether this request can find the private uploads this site may hold. WP-CLI names no
+     * document root, so without a configured base directory the default location next to it
+     * is unknown there. A site that never stored uploads privately has nothing to find.
+     */
+    public static function canLocateStorage(): bool
+    {
+        return !UploadedFileStorageKey::hasKey()
+            || UploadedFileBaseDirectory::configured() !== null
+            || UploadedFileWebRoot::path() !== null;
+    }
+
+    /**
      * This site's folder (`<blog id>-<key>`), or null when uploads cannot be stored.
      */
     public static function siteDirectory(): ?string

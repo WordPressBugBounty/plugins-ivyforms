@@ -9,6 +9,12 @@ use IvyForms\Plugin\Plugin;
  */
 class SquareEnvironment
 {
+    /**
+     * Square API version sent with every request. Square expects partner apps to stay on a recent
+     * version, so raise it after reading the release notes of every version in between.
+     */
+    public const API_VERSION = '2026-11-18';
+
     public static function isSandbox(): bool
     {
         if (defined('IVYFORMS_SQUARE_AUTH_URL') && IVYFORMS_SQUARE_AUTH_URL !== '') {

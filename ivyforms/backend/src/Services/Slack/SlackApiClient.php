@@ -5,14 +5,11 @@ namespace IvyForms\Services\Slack;
 use IvyForms\ValueObjects\Slack\SlackDeliveryResult;
 
 /**
- * Slack Web API client with caching and token-revoked handling.
- *
- * @SuppressWarnings(PHPMD.BooleanArgumentFlag)
+ * Slack Web API client with token-revoked handling.
  */
 class SlackApiClient
 {
     private const API_BASE = 'https://slack.com/api/';
-    public const CHANNELS_TRANSIENT = 'ivyforms_slack_channels';
     private const MAX_PAGES = 50;
     private const DEFAULT_REQUEST_TIMEOUT = 20;
 
@@ -21,7 +18,7 @@ class SlackApiClient
      * ok:false (invalid channel, revoked auth, msg_too_long, ...) is a
      * permanent rejection that a retry cannot fix.
      */
-    private const RETRYABLE_SLACK_ERRORS = [
+    public const RETRYABLE_SLACK_ERRORS = [
         'ratelimited',
         'rate_limited',
         'service_unavailable',
@@ -36,60 +33,67 @@ class SlackApiClient
     ];
 
     private SlackOAuthService $slackOAuthService;
-    private SlackChannelNormalizer $channelNormalizer;
 
-    public function __construct(
-        SlackOAuthService $slackOAuthService,
-        SlackChannelNormalizer $channelNormalizer
-    ) {
+    public function __construct(SlackOAuthService $slackOAuthService)
+    {
         $this->slackOAuthService = $slackOAuthService;
-        $this->channelNormalizer = $channelNormalizer;
     }
 
     /**
-     * @return array<int, array{id: string, name: string, type: string}>
+     * Conversations of one type that the bot can see.
+     *
+     * @param string $type public_channel or private_channel. Fetch the types
+     *                     separately: Slack paginates mixed-type requests in tiny
+     *                     pages and can exhaust MAX_PAGES before returning all publics.
+     * @return array<int, array<string, mixed>>|null Null when Slack could not be reached.
      */
-    public function listChannels(bool $forceRefresh = false): array
+    public function listConversations(string $type): ?array
     {
-        if (!$forceRefresh) {
-            $cached = get_transient(self::CHANNELS_TRANSIENT);
-            if (is_array($cached)) {
-                return $cached;
-            }
-        }
-
-        // Fetch types separately — Slack paginates mixed-type requests in
-        // tiny pages and can exhaust MAX_PAGES before returning all publics.
-        $publicChannels = $this->fetchAllPages('conversations.list', [
-            'types'            => 'public_channel',
+        return $this->fetchAllPages('conversations.list', [
+            'types'            => $type,
             'exclude_archived' => 'true',
             'limit'            => '200',
         ], 'channels');
+    }
 
-        // Transient failures must not poison the cache with an empty list.
-        if ($publicChannels === null) {
-            return [];
-        }
+    /**
+     * Workspace members, the DM targets. Listing existing DMs would need
+     * im:read and mpim:read, which the app does not request.
+     *
+     * @return array<int, array<string, mixed>>|null
+     */
+    public function listMembers(): ?array
+    {
+        return $this->fetchAllPages('users.list', ['limit' => '200'], 'members');
+    }
 
-        $privateChannels = $this->fetchAllPages('conversations.list', [
+    /**
+     * users.lookupByEmail; needs the users:read.email scope.
+     *
+     * @return array<string, mixed>|null The decoded response; null when Slack could not be reached.
+     */
+    public function lookupUserByEmail(string $email): ?array
+    {
+        return $this->request('users.lookupByEmail', $this->slackOAuthService->getDecryptedBotToken(), [
+            'email' => $email,
+        ]);
+    }
+
+    /**
+     * IDs of the private channels this Slack user is in, among the ones the bot is in.
+     *
+     * @return array<int, string>|null
+     */
+    public function listUserPrivateChannelIds(string $slackUserId): ?array
+    {
+        $channels = $this->fetchAllPages('users.conversations', [
+            'user'             => $slackUserId,
             'types'            => 'private_channel',
             'exclude_archived' => 'true',
             'limit'            => '200',
         ], 'channels');
 
-        if ($privateChannels === null) {
-            return [];
-        }
-
-        // DM targets come from users.list. Listing existing DMs would need
-        // im:read and mpim:read, which the app does not request.
-        $pages = array_merge($publicChannels, $privateChannels);
-        $users = $this->fetchAllPages('users.list', ['limit' => '200'], 'members');
-        $channels = $this->channelNormalizer->buildChannelPickerEntries($pages, $users);
-
-        set_transient(self::CHANNELS_TRANSIENT, $channels, HOUR_IN_SECONDS);
-
-        return $channels;
+        return $channels !== null ? array_map('strval', array_column($channels, 'id')) : null;
     }
 
     /**
@@ -240,7 +244,7 @@ class SlackApiClient
 
     public function clearCaches(): void
     {
-        delete_transient(self::CHANNELS_TRANSIENT);
+        SlackChannelCache::clearAll();
     }
 
     /**

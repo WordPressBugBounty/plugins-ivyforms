@@ -13,6 +13,7 @@ use IvyForms\Services\Field\FieldService;
 use IvyForms\Services\Notification\NotificationService;
 use IvyForms\Services\Confirmation\ConfirmationService;
 use IvyForms\Services\Permissions\AccessRulesFormScopeExtender;
+use IvyForms\Services\Permissions\RoutePermissionService;
 use IvyForms\Services\Settings\SettingsService;
 use IvyForms\Services\Translations\BackendStrings;
 use IvyForms\Factory\Form\FormFactory;
@@ -28,6 +29,8 @@ class FormImportExportService
 
     private AccessRulesFormScopeExtender $accessRulesFormScopeExtender;
 
+    private RoutePermissionService $routePermissionService;
+
     private SettingsService $settingsService;
 
     public function __construct(
@@ -36,13 +39,15 @@ class FormImportExportService
         NotificationService $notificationService,
         ConfirmationService $confirmationService,
         AccessRulesFormScopeExtender $accessRulesFormScopeExtender,
-        SettingsService $settingsService
+        SettingsService $settingsService,
+        RoutePermissionService $routePermissionService
     ) {
         $this->formService = $formService;
         $this->fieldService = $fieldService;
         $this->notificationService = $notificationService;
         $this->confirmationService = $confirmationService;
         $this->accessRulesFormScopeExtender = $accessRulesFormScopeExtender;
+        $this->routePermissionService = $routePermissionService;
         $this->settingsService = $settingsService;
     }
 
@@ -111,8 +116,11 @@ class FormImportExportService
         $form = $this->formService->getActiveFormById($formId);
         $fields = $this->fieldService->getAllFieldsWithOptions($formId);
         $idToIndexMap = FormImportValidator::buildFieldIdToIndexMap($fields);
-        $notifications = $this->notificationService->getNotificationsByFormId($formId);
-        $confirmations = $this->confirmationService->getConfirmationsById($formId);
+        // Notification and confirmation read routes require add_edit_forms. Callers with only form-list access
+        // get empty sections, which import replaces with the default notification and confirmation.
+        $canEditForm = $this->routePermissionService->canEditForms($formId);
+        $notifications = $canEditForm ? $this->notificationService->getNotificationsByFormId($formId) : [];
+        $confirmations = $canEditForm ? $this->confirmationService->getConfirmationsById($formId) : [];
         $confirmation = !empty($confirmations) ? $confirmations[0] : null;
 
         $formExportData = FormImportValidator::prepareFormDataForExport($form);
@@ -124,7 +132,7 @@ class FormImportExportService
             'form'          => $formExportData,
             'fields'        => FormImportValidator::prepareFieldsDataForExport($fields, $idToIndexMap),
             'notifications' => FormImportValidator::prepareNotificationsDataForExport($notifications),
-            'confirmation'  => FormImportValidator::prepareConfirmationDataForExport($confirmation),
+            'confirmation'  => $canEditForm ? FormImportValidator::prepareConfirmationDataForExport($confirmation) : [],
         ];
 
         /**

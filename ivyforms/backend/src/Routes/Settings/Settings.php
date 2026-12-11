@@ -21,6 +21,8 @@ class Settings
     {
         $routePermissionService = $container->get(RoutePermissionService::class);
 
+        PdfSettings::registerRoutes($container, $routeNamespace);
+
         // Get all settings for admin page
         register_rest_route(
             $routeNamespace,

@@ -18,6 +18,7 @@ use IvyForms\Services\Notification\NotificationService;
 use IvyForms\Services\Permissions\AccessRulesFormScopeExtender;
 use IvyForms\Services\Settings\SettingsService;
 use IvyForms\Services\Translations\BackendStrings;
+use IvyForms\ValueObjects\Form\PrivacySettings;
 
 /**
  * Shared create path for blank/template and AI-generated forms.
@@ -60,7 +61,29 @@ class FormCreateService
      */
     public function createFromSanitizedParams(array $params): array
     {
+        // A new form starts with automatic deletion of old entries off, whatever the payload,
+        // a template or a `mergeable_keys` filter carries: turning it on is a change of its own,
+        // with a confirmation and the permission to delete entries.
+        $params['privacySettings'] = PrivacySettings::withDeletionOff($params['privacySettings'] ?? null);
+
         $form = FormFactory::create($params);
+
+        /**
+         * Fires immediately before a form row is inserted or updated.
+         *
+         * @since 1.6.0
+         *
+         * Arguments:
+         * - array<string, mixed> $sanitizedFormData Sanitized form payload
+         * - int|null $formId Existing form id, or null on create
+         *
+         * Example usage:
+         * add_action('ivyforms/form/validate_before_persist', function ($sanitizedFormData, $formId) {
+         *     // throw new ValidationException('…');
+         * }, 10, 2);
+         */
+        do_action('ivyforms/form/validate_before_persist', $params, null);
+
         $formId = $this->formService->createForm($form);
         if (!$formId) {
             throw new QueryExecutionException(

@@ -57,7 +57,8 @@ class UpdateNotificationController extends Controller
 
         $notification = NotificationFactory::create($params);
 
-        $notificationId = $notification->getId();
+        // The route ID is the one the permission check was made for.
+        $notificationId = (int) ($data->get_url_params()['id'] ?? 0);
 
         // A form in Trash is read-only until Restore, its notifications included.
         $this->formService->assertFormNotTrashed(

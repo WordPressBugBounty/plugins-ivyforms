@@ -11,6 +11,7 @@ namespace IvyForms\Services\Integrations\Gutenberg\Blocks;
 
 use IvyForms\Common\Exceptions\ValidationException;
 use IvyForms\Common\Features\Features;
+use IvyForms\Plugin\Plugin;
 use IvyForms\Routes\Routes;
 use IvyForms\Services\Shortcode\ShortcodeService;
 
@@ -178,27 +179,43 @@ class GutenbergBlockAssets
      */
     private static function getEditorBootstrapData(): array
     {
-        // WordPress hook callbacks are static and live outside the container; the service has
-        // no dependencies of its own.
-        $editorDataService = new GutenbergBlockEditorDataService();
         $bootstrapData = [
             'adminUrl' => admin_url('admin.php?page=ivyforms-builder'),
         ];
 
         if (!Features::enabled(GutenbergBlockConstants::STYLES_FEATURE)) {
-            $bootstrapData['forms'] = $editorDataService->getFormsForSelect();
+            $editorDataService = self::getEditorDataService();
+            $bootstrapData['forms'] = $editorDataService !== null ? $editorDataService->getFormsForSelect() : [];
 
             return $bootstrapData;
         }
 
         return array_merge($bootstrapData, [
             'editorDataPath' => '/' . Routes::$routeNamespace . GutenbergBlockConstants::EDITOR_DATA_ROUTE,
-            'labels'         => $editorDataService->getBootstrapLabels(),
+            'labels'         => GutenbergBlockEditorDataService::getBootstrapLabels(),
             'stylePanel'     => [
                 'script' => self::getStylePanelScriptUrl(),
                 'style'  => self::getStylePanelStyleUrl(),
             ],
         ]);
+    }
+
+    /**
+     * WordPress hook callbacks are static and live outside the container, so the editor data
+     * service (and the form permissions it needs) is resolved from it here.
+     */
+    private static function getEditorDataService(): ?GutenbergBlockEditorDataService
+    {
+        $plugin = Plugin::getInstance();
+        if ($plugin->container === null) {
+            return null;
+        }
+
+        try {
+            return $plugin->container->get(GutenbergBlockEditorDataService::class);
+        } catch (\Throwable $e) {
+            return null;
+        }
     }
 
     /**

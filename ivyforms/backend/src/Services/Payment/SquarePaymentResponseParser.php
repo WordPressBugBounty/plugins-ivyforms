@@ -26,6 +26,27 @@ final class SquarePaymentResponseParser
     }
 
     /**
+     * ID of a payment Square created but did not complete, so the caller can cancel it. Empty when the
+     * response holds no such payment.
+     *
+     * @param array<string, mixed>|\WP_Error $response
+     */
+    public static function uncompletedPaymentId($response): string
+    {
+        $status = (int) wp_remote_retrieve_response_code($response);
+        $decoded = json_decode((string) wp_remote_retrieve_body($response), true);
+        if ($status < 200 || $status >= 300 || !is_array($decoded) || !is_array($decoded['payment'] ?? null)) {
+            return '';
+        }
+
+        $paymentStatus = (string) ($decoded['payment']['status'] ?? '');
+
+        return in_array($paymentStatus, ['APPROVED', 'PENDING'], true)
+            ? (string) ($decoded['payment']['id'] ?? '')
+            : '';
+    }
+
+    /**
      * @return array<string, mixed>
      */
     public static function failure(string $message): array

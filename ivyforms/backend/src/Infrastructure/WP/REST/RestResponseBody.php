@@ -31,6 +31,19 @@ final class RestResponseBody
     }
 
     /**
+     * Write a body that is already in memory (a generated document). The caller sets
+     * the content type.
+     */
+    public static function content(WP_REST_Response $response, string $content): void
+    {
+        self::serve($response, static function () use ($content): void {
+            self::discardOutputBuffers();
+
+            echo $content; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+        });
+    }
+
+    /**
      * Write a complete HTML document (already escaped by the caller).
      */
     public static function html(WP_REST_Response $response, string $html): void

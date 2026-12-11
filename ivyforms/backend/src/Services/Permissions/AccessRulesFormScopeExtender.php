@@ -15,11 +15,16 @@ use IvyForms\Repository\Permissions\AccessRulesRepository;
 use WP_User;
 
 /**
- * When a delegated user creates a form while limited to specific forms, append the new form id
- * to their scoped access rules so they can continue editing it.
+ * When a delegated user creates a form while limited to specific forms, give them access to the new
+ * form so they can continue editing it. Only the creator gets it: their own user rules are extended,
+ * and access coming from a role rule is granted through a user rule, because widening a role rule
+ * would hand the form to every member of that role.
  */
 final class AccessRulesFormScopeExtender
 {
+    /** Site-wide permission; never part of a form-scoped rule */
+    private const SITE_WIDE_PERMISSION = 'access_settings_page';
+
     private AccessRulesRepository $accessRulesRepository;
 
     private PermissionResolver $permissionResolver;
@@ -41,11 +46,16 @@ final class AccessRulesFormScopeExtender
 
         $payload = $this->accessRulesRepository->getPayload();
         $rules   = $payload['rules'];
-        if (!$this->appendFormIdToUserScopedRules($rules, $formId, $user)) {
-            return;
+        $changed = $this->appendFormIdToUserScopedRules($rules, $formId, $user);
+
+        $rolePermissions = $this->collectScopedRolePermissions($rules, $user);
+        if ($rolePermissions !== [] && $this->grantFormToCreator($rules, $formId, $user, $rolePermissions)) {
+            $changed = true;
         }
 
-        $this->persistUpdatedRules($rules);
+        if ($changed) {
+            $this->persistUpdatedRules($rules);
+        }
     }
 
     private function resolveCurrentUserForScopeAppend(int $formId): ?WP_User
@@ -79,7 +89,8 @@ final class AccessRulesFormScopeExtender
         $now     = time();
 
         foreach ($rules as $index => $rule) {
-            if (!is_array($rule) || !$this->ruleGrantsAddEditForUser($rule, $user)) {
+            $isUserRule = is_array($rule) && ($rule['type'] ?? '') === 'user';
+            if (!$isUserRule || !$this->ruleGrantsAddEditForUser($rule, $user)) {
                 continue;
             }
 
@@ -89,6 +100,65 @@ final class AccessRulesFormScopeExtender
         }
 
         return $changed;
+    }
+
+    /**
+     * Permissions the user's form-scoped role rules grant (only rules that allow creating forms).
+     *
+     * @param list<array<string,mixed>> $rules
+     * @return list<string>
+     */
+    private function collectScopedRolePermissions(array $rules, WP_User $user): array
+    {
+        $permissions = [];
+        foreach ($rules as $rule) {
+            if (
+                !is_array($rule)
+                || ($rule['type'] ?? '') !== 'role'
+                || !is_array($rule['form_ids'] ?? null)
+                || !$this->ruleGrantsAddEditForUser($rule, $user)
+            ) {
+                continue;
+            }
+            $permissions = array_merge($permissions, (array) $rule['permissions']);
+        }
+
+        return PermissionCatalog::sanitizeWithDependencies(array_diff($permissions, [self::SITE_WIDE_PERMISSION]));
+    }
+
+    /**
+     * Give the creator the role-derived permissions on the new form through a user rule: reuse their
+     * user rule with exactly these permissions, or add one.
+     *
+     * @param list<array<string,mixed>> $rules
+     * @param list<string> $permissions
+     */
+    private function grantFormToCreator(array &$rules, int $formId, WP_User $user, array $permissions): bool
+    {
+        $now = time();
+        foreach ($rules as $index => $rule) {
+            if (
+                is_array($rule)
+                && ($rule['type'] ?? '') === 'user'
+                && AccessRuleMatcher::matchesUser($rule, $user)
+                && PermissionCatalog::sanitizeWithDependencies((array) ($rule['permissions'] ?? [])) === $permissions
+                && is_array($rule['form_ids'] ?? null)
+            ) {
+                return $this->appendFormIdToRule($rules, $index, $formId, $now);
+            }
+        }
+
+        $rules[] = [
+            'id'          => 'creator-' . wp_generate_uuid4(),
+            'type'        => 'user',
+            'user_id'     => (int) $user->ID,
+            'permissions' => $permissions,
+            'form_ids'    => [$formId],
+            'created_at'  => $now,
+            'updated_at'  => $now,
+        ];
+
+        return true;
     }
 
     /**

@@ -11,6 +11,8 @@ use IvyForms\Common\Exceptions\ForbiddenException;
 use IvyForms\Common\Exceptions\InvalidArgumentException;
 use IvyForms\Common\Sanitizer\Sanitizer;
 use IvyForms\Controllers\Controller;
+use IvyForms\Services\Security\Akismet\AkismetSettingsStore;
+use IvyForms\Services\Settings\SettingsCredentialPolicy;
 use IvyForms\Services\Settings\SettingsService;
 use IvyForms\Services\Translations\BackendStrings;
 use IvyForms\Services\Usage\UsageTrackingService;
@@ -26,13 +28,16 @@ class GetSettingController extends Controller
 {
     private SettingsService $settingsService;
     private UsageTrackingService $usageTrackingService;
+    private AkismetSettingsStore $akismetSettingsStore;
 
     public function __construct(
         SettingsService $settingsService,
-        UsageTrackingService $usageTrackingService
+        UsageTrackingService $usageTrackingService,
+        AkismetSettingsStore $akismetSettingsStore
     ) {
         $this->settingsService = $settingsService;
         $this->usageTrackingService = $usageTrackingService;
+        $this->akismetSettingsStore = $akismetSettingsStore;
     }
 
     /**
@@ -62,10 +67,17 @@ class GetSettingController extends Controller
             $this->usageTrackingService->isSettingEnabled() :
             $this->settingsService->getSetting($settingsCategory, $settingsOption);
 
+        // The stored Akismet setting holds the encrypted key; only its public state is readable.
+        if (AkismetSettingsStore::ownsSetting($settingsCategory, $settingsOption)) {
+            $settingValue = AkismetSettingsStore::isFeatureEnabled()
+                ? $this->akismetSettingsStore->getPublicState()
+                : null;
+        }
+
         return new WP_REST_Response([
             'message' => BackendStrings::getSettingsStrings()['setting_retrieved'],
             'data'    => [
-                'value' => $settingValue,
+                'value' => SettingsCredentialPolicy::redact($settingsCategory, $settingValue),
             ]
         ], 200);
     }

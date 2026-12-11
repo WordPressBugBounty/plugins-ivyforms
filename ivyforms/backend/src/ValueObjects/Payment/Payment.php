@@ -7,6 +7,16 @@ namespace IvyForms\ValueObjects\Payment;
  */
 final class Payment
 {
+    public const TYPE_ONE_TIME = 'one_time';
+
+    /** The charge that started a subscription (or its trial). */
+    public const TYPE_SUBSCRIPTION = 'subscription';
+
+    /** A later charge of a subscription. */
+    public const TYPE_RENEWAL = 'renewal';
+
+    public const TYPES = [self::TYPE_ONE_TIME, self::TYPE_SUBSCRIPTION, self::TYPE_RENEWAL];
+
     public int $id;
     public ?int $entryId;
     public int $formId;
@@ -19,6 +29,12 @@ final class Payment
     public ?string $dateCreated;
     public string $status;
     public ?string $providerMeta;
+
+    /** One of {@see self::TYPES}. */
+    public string $type = self::TYPE_ONE_TIME;
+
+    /** The subscription a subscription or renewal charge belongs to. */
+    public ?int $subscriptionId = null;
 
     /**
      * @param int $id
@@ -78,6 +94,8 @@ final class Payment
             $this->providerMeta
         );
         $copy->status = $this->status;
+        $copy->type = $this->type;
+        $copy->subscriptionId = $this->subscriptionId;
 
         return $copy;
     }
@@ -98,6 +116,8 @@ final class Payment
             $providerMeta
         );
         $copy->status = $this->status;
+        $copy->type = $this->type;
+        $copy->subscriptionId = $this->subscriptionId;
 
         return $copy;
     }
@@ -120,6 +140,8 @@ final class Payment
             'dateCreated' => $this->dateCreated,
             'status' => $this->status,
             'providerMeta' => $this->providerMeta,
+            'type' => $this->type,
+            'subscriptionId' => $this->subscriptionId,
         ];
     }
 }

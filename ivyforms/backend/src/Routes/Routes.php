@@ -16,6 +16,7 @@ use IvyForms\Routes\Confirmation\Confirmation;
 use IvyForms\Routes\Dashboard\Dashboard;
 use IvyForms\Routes\Entry\Entry;
 use IvyForms\Routes\Feedback\Feedback;
+use IvyForms\Routes\Field\DynamicChoices;
 use IvyForms\Routes\Form\Form;
 use IvyForms\Routes\Notification\Notification;
 use IvyForms\Routes\Template\Template;
@@ -29,6 +30,7 @@ use IvyForms\Routes\Permissions\Permissions;
 use IvyForms\Routes\PublicApi\PublicRoutes;
 use IvyForms\Routes\Square\Square;
 use IvyForms\Routes\WhatsNew\WhatsNew;
+use IvyForms\Services\Field\DynamicChoicesService;
 
 /**
  * Class Routes
@@ -46,6 +48,9 @@ class Routes
     public static function registerRoutes(Container $container): void
     {
         Form::registerRoutes($container, self::$routeNamespace);
+        if (Features::enabled(DynamicChoicesService::FLAG)) {
+            DynamicChoices::registerRoutes($container, self::$routeNamespace);
+        }
         Notification::registerRoutes($container, self::$routeNamespace);
         Confirmation::registerRoutes($container, self::$routeNamespace);
         Entry::registerRoutes($container, self::$routeNamespace);
@@ -73,7 +78,10 @@ class Routes
         Integrations::registerRoutes($container, self::$routeNamespace);
         Gutenberg::registerRoutes($container, self::$routeNamespace);
         Feedback::registerRoutes($container, self::$routeNamespace);
-        Square::registerRoutes($container, self::$routeNamespace);
+        Square::registerWebhookRoute($container, self::$routeNamespace);
+        if (Features::enabled('square')) {
+            Square::registerRoutes($container, self::$routeNamespace);
+        }
         Payment::registerRoutes($container, self::$routeNamespace);
         Permissions::registerRoutes($container, self::$routeNamespace);
 

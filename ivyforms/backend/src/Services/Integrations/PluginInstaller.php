@@ -2,6 +2,7 @@
 
 namespace IvyForms\Services\Integrations;
 
+use IvyForms\Common\Features\Features;
 use Plugin_Upgrader;
 use WP_Ajax_Upgrader_Skin;
 use WP_Error;
@@ -21,6 +22,17 @@ class PluginInstaller
     private array $allowedPlugins = [
         'wpdatatables'  => 'wpdatatables/wpdatatables.php',
         'ameliabooking' => 'ameliabooking/ameliabooking.php',
+        'mailpoet'      => 'mailpoet/mailpoet.php',
+    ];
+
+    /**
+     * Plugins that only a feature behind a release flag offers: plugin slug => flag slug.
+     * While the flag is off the plugin cannot be installed from here either.
+     *
+     * @var array<string, string>
+     */
+    private array $flaggedPlugins = [
+        'mailpoet' => 'mailpoet',
     ];
 
     /**
@@ -32,7 +44,7 @@ class PluginInstaller
      */
     public function isPluginAllowed(string $pluginSlug): bool
     {
-        return isset($this->allowedPlugins[$pluginSlug]);
+        return $this->getPluginFile($pluginSlug) !== null;
     }
 
     /**
@@ -44,6 +56,10 @@ class PluginInstaller
      */
     public function getPluginFile(string $pluginSlug): ?string
     {
+        if (isset($this->flaggedPlugins[$pluginSlug]) && !Features::enabled($this->flaggedPlugins[$pluginSlug])) {
+            return null;
+        }
+
         return $this->allowedPlugins[$pluginSlug] ?? null;
     }
 

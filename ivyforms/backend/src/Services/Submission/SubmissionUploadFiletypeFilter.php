@@ -92,6 +92,13 @@ final class SubmissionUploadFiletypeFilter
 
     private static function shouldOverrideFiletype(string $ext, string $realMime): bool
     {
+        if (
+            UploadFileExtensionPolicy::isActiveContentMime($realMime)
+            || UploadFileExtensionPolicy::isActiveContentMime(SubmissionUploadStoredFilename::sniffedMime())
+        ) {
+            return false;
+        }
+
         if (!self::isExtensionPermitted($ext)) {
             return false;
         }

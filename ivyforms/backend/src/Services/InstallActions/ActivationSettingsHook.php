@@ -7,6 +7,8 @@
 namespace IvyForms\Services\InstallActions;
 
 use Exception;
+use IvyForms\Services\Pdf\PdfFeature;
+use IvyForms\Services\Pdf\PdfSettingsService;
 use IvyForms\Services\Settings\SettingsService;
 
 /**
@@ -26,6 +28,9 @@ class ActivationSettingsHook
         self::initGeneralSettings();
         self::initIntegrationsSettings();
         self::initPaymentSettings();
+        if (PdfFeature::isEnabled()) {
+            self::initSettings(PdfSettingsService::CATEGORY, PdfSettingsService::DEFAULTS);
+        }
     }
 
     /**

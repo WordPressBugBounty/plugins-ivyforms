@@ -12,19 +12,18 @@ use IvyForms\Common\Exceptions\InvalidArgumentException;
 use IvyForms\Common\Exceptions\QueryExecutionException;
 use IvyForms\Common\Sanitizer\Sanitizer;
 use IvyForms\Controllers\Controller;
-use IvyForms\Services\Entry\EntryService;
+use IvyForms\Services\Security\Akismet\AkismetReportService;
 use IvyForms\Services\Translations\BackendStrings;
 use WP_REST_Request;
 use WP_REST_Response;
 
 class UpdateEntryStatusController extends Controller
 {
-    private EntryService $entryService;
+    private AkismetReportService $akismetReportService;
 
-    public function __construct(
-        EntryService $entryService
-    ) {
-        $this->entryService = $entryService;
+    public function __construct(AkismetReportService $akismetReportService)
+    {
+        $this->akismetReportService = $akismetReportService;
     }
 
     /**
@@ -56,10 +55,11 @@ class UpdateEntryStatusController extends Controller
             );
         }
 
-        $status = sanitize_text_field($data->get_params()['value'] ?? '');
+        $statusParam = $data->get_params()['value'] ?? '';
+        $status = Sanitizer::sanitizeEntryStatus(is_scalar($statusParam) ? (string) $statusParam : '');
 
-        // Update the status in the database
-        $this->entryService->getEntryManager()->updateEntryStatus($entryId, $status);
+        // Update the status; while Akismet is on, an entry moved into or out of spam is reported.
+        $this->akismetReportService->updateEntryStatus($entryId, $status);
 
         return new WP_REST_Response([
             'message' => BackendStrings::getCommonStrings()['ok'],

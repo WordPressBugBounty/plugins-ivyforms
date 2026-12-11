@@ -12,6 +12,8 @@ use IvyForms\Common\Exceptions\QueryExecutionException;
 use IvyForms\Common\Helpers\DraftEntryQueryHelper;
 use IvyForms\Common\Helpers\EntryBatchUpdater;
 use IvyForms\Common\Helpers\EntryQueryHelper;
+use IvyForms\Common\Helpers\PartialLifecycleHelper;
+use IvyForms\Common\Helpers\SpamEntryQueryHelper;
 use IvyForms\Common\Helpers\TrashQueryHelper;
 use IvyForms\Entity\Entry\Entry;
 use IvyForms\Factory\Entry\EntryFactory;
@@ -70,7 +72,7 @@ class EntryRepository extends AbstractRepository implements EntryRepositoryInter
         $formats = ['%d', '%d', '%s', '%s', '%s', '%s', '%s', '%s', '%d'];
 
         // A submitted row keeps the column defaults, so it saves even before the draft columns exist.
-        if ($entity->isDraft()) {
+        if ($entity->isPartial()) {
             $row += DraftEntryRepository::lifecycleColumns($data);
             $formats = array_merge($formats, ['%s', '%s', '%s', '%s', '%s']);
         }
@@ -294,6 +296,13 @@ class EntryRepository extends AbstractRepository implements EntryRepositoryInter
         // not even in the entries Trash view, which holds only individually trashed rows.
         $whereClauses[] = EntryQueryHelper::getActiveFormClause();
         $whereClauses[] = TrashQueryHelper::visibilityClause('e.' . self::COLUMN_DATE_TRASHED, $params);
+
+        // Spam shows only when asked for; a read or unread filter already leaves it out. The Trash
+        // view lists every trashed entry, spam too.
+        $trashView = TrashQueryHelper::isTrashEnabled() && TrashQueryHelper::isTrashFilter($params);
+        if (($params['filters']['status'] ?? '') === '' && !$trashView) {
+            $whereClauses[] = SpamEntryQueryHelper::notSpamClause('e.');
+        }
 
         VisibleFormIdsQueryFilter::apply($params, $whereClauses, $queryParams, 'e.formId');
     }
@@ -525,17 +534,25 @@ class EntryRepository extends AbstractRepository implements EntryRepositoryInter
      * lifecycle filter does not narrow them; every other filter does.
      *
      * @param array<string, mixed>|null $params
-     * @return array{draftCount: int, submittedCount: int, expiringSoonCount: int}
+     * @return array<string, mixed> `draftCount`, `submittedCount`, `expiringSoonCount`, and
+     *                              `lifecycleCounts` with one total per add-on status
      * @throws QueryExecutionException
      */
     public function getLifecycleCounts(?array $params = null): array
     {
         $counts = ['draftCount' => 0, 'submittedCount' => 0, 'expiringSoonCount' => 0];
+        $addOnStatuses = array_keys(PartialLifecycleHelper::knownStatuses());
+        $addOnCounts = array_fill_keys($addOnStatuses, 0);
         if (!AddPartialEntryColumnsToEntries::isCurrent()) {
-            return $counts;
+            return $counts + ['lifecycleCounts' => $addOnCounts];
         }
 
-        $queryData = DraftEntryQueryHelper::getLifecycleCountQuery($this->table, $params, current_time('mysql'));
+        $queryData = DraftEntryQueryHelper::getLifecycleCountQuery(
+            $this->table,
+            $params,
+            current_time('mysql'),
+            $addOnStatuses
+        );
         $result = $this->wpdb->get_row($this->wpdb->prepare($queryData['sql'], ...$queryData['params']), ARRAY_A);
         if ($result === null) {
             throw new QueryExecutionException(
@@ -546,8 +563,11 @@ class EntryRepository extends AbstractRepository implements EntryRepositoryInter
         foreach (array_keys($counts) as $key) {
             $counts[$key] = (int) ($result[$key] ?? 0);
         }
+        foreach ($addOnStatuses as $index => $status) {
+            $addOnCounts[$status] = (int) ($result['lifecycle_' . $index] ?? 0);
+        }
 
-        return $counts;
+        return $counts + ['lifecycleCounts' => $addOnCounts];
     }
 
     /**
@@ -627,6 +647,66 @@ class EntryRepository extends AbstractRepository implements EntryRepositoryInter
     public function getIdsByFormIds(array $formIds): array
     {
         return EntryQueryHelper::fetchEntryIdsByFormIds($this->wpdb, $this->table, $formIds);
+    }
+
+    /**
+     * @param int $formId
+     * @param string $createdBefore
+     * @param int $limit
+     * @return list<int>
+     * @throws QueryExecutionException
+     */
+    public function getSubmittedIdsCreatedBefore(int $formId, string $createdBefore, int $limit): array
+    {
+        if ($formId <= 0 || $limit <= 0) {
+            return [];
+        }
+
+        $sql    = "SELECT id FROM {$this->table} WHERE formId = %d AND dateCreated < %s";
+        $params = [$formId, $createdBefore];
+        // Before the draft columns exist every entry is a submitted one.
+        if (AddPartialEntryColumnsToEntries::isCurrent()) {
+            $sql     .= ' AND lifecycleStatus = %s';
+            $params[] = Entry::LIFECYCLE_SUBMITTED;
+        }
+        $sql     .= ' ORDER BY id ASC LIMIT %d';
+        $params[] = $limit;
+
+        return TrashQueryHelper::fetchIds($this->wpdb, $this->wpdb->prepare($sql, ...$params));
+    }
+
+    /**
+     * Submitted entries, in Trash or not, with $value in one of the fields, ignoring case and
+     * surrounding spaces.
+     *
+     * @param list<int> $fieldIds
+     * @return list<int>
+     * @throws QueryExecutionException
+     */
+    public function getSubmittedIdsByFieldValue(array $fieldIds, string $value, int $limit, int $offset = 0): array
+    {
+        $fieldIds = EntryQueryHelper::normalizePositiveIds($fieldIds);
+        $value    = trim($value);
+        if ($fieldIds === [] || $value === '' || $limit <= 0) {
+            return [];
+        }
+
+        $entryFieldsTable = EntryFieldsTable::getTableName();
+        $placeholders     = implode(',', array_fill(0, count($fieldIds), '%d'));
+        $sql              = "SELECT DISTINCT e.id FROM {$this->table} e
+            INNER JOIN {$entryFieldsTable} ef ON ef.entryId = e.id
+            WHERE ef.fieldId IN ({$placeholders}) AND LOWER(TRIM(ef.fieldValue)) = LOWER(%s)";
+        $params           = array_merge($fieldIds, [$value]);
+        // Before the draft columns exist every entry is a submitted one.
+        if (AddPartialEntryColumnsToEntries::isCurrent()) {
+            $sql     .= ' AND e.lifecycleStatus = %s';
+            $params[] = Entry::LIFECYCLE_SUBMITTED;
+        }
+        $sql     .= ' ORDER BY e.id ASC LIMIT %d OFFSET %d';
+        $params[] = $limit;
+        $params[] = max(0, $offset);
+
+        return TrashQueryHelper::fetchIds($this->wpdb, $this->wpdb->prepare($sql, ...$params));
     }
 
     /**

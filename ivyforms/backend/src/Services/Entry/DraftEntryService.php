@@ -40,8 +40,6 @@ class DraftEntryService
 
     public const CLEANUP_HOOK = 'ivyforms_purge_expired_drafts';
 
-    private const PURGE_BATCH = 500;
-    private const PURGE_MAX_BATCHES = 20;
     private const SOURCE_URL_MAX_LENGTH = 255;
 
     private DraftEntryRepositoryInterface $draftEntryRepository;
@@ -190,53 +188,125 @@ class DraftEntryService
      *
      * @return int The entry id.
      *
-     * @throws \Throwable When saving fails; a resumed draft stays as it was then.
+     * @throws \Throwable When saving fails; a resumed draft stays as it was then, and a new entry
+     *     is not kept without its answers.
      */
     public function submitEntry(int $formId, ?string $resumeToken, array $formFields, array $submissionData): int
     {
-        $entryId = $this->submitDraft($formId, $resumeToken, $formFields, $submissionData);
+        // The resume token, expiry and progress metadata are cleared, and the entry is dated at submission.
+        $entryId = $this->moveDraft(
+            $formId,
+            $resumeToken,
+            $formFields,
+            $submissionData,
+            static function (Entry $draft): void {
+                $draft->markSubmitted();
+                $draft->setDateCreated(current_time('mysql'));
+            }
+        );
         if ($entryId !== null) {
             return $entryId;
         }
 
-        $entryId = $this->entryService->getEntryManager()->createEntry(
-            EntryFactory::create(EntryHelper::buildEntryData($formId))
+        return $this->createWithAnswers(
+            EntryFactory::create(EntryHelper::buildEntryData($formId)),
+            $formFields,
+            $submissionData
         );
-        $this->entryService->getEntryFieldManager()->addEntryFields($formFields, $entryId, $submissionData);
-
-        return $entryId;
     }
 
     /**
-     * Finalize the draft behind a resume token as the submitted entry, with the submitted answers.
-     * The resume token, expiry and progress metadata are cleared, so the resume link stops working,
-     * and the entry is dated at submission.
+     * Store a submission an add-on holds as a partial entry of its registered status. The draft
+     * behind a resume token becomes that entry, dated at submission; otherwise a new entry is
+     * stored. Answers are saved as for a submission.
      *
      * @param array<int, mixed> $formFields
      * @param array<string, mixed> $submissionData
+     *
+     * @return int The entry id.
+     *
+     * @throws InvalidArgumentException When the status is not registered.
+     * @throws \Throwable When saving fails; nothing changes then.
+     */
+    public function holdEntry(
+        int $formId,
+        ?string $resumeToken,
+        array $formFields,
+        array $submissionData,
+        string $lifecycleStatus
+    ): int {
+        $entryId = $this->moveDraft(
+            $formId,
+            $resumeToken,
+            $formFields,
+            $submissionData,
+            static function (Entry $draft) use ($lifecycleStatus): void {
+                $draft->changePartialStatus($lifecycleStatus, null);
+                $draft->setDateCreated(current_time('mysql'));
+            }
+        );
+        if ($entryId !== null) {
+            return $entryId;
+        }
+
+        $entry = EntryFactory::create(EntryHelper::buildEntryData($formId));
+        $entry->startPartial($lifecycleStatus, hash('sha256', random_bytes(32)));
+
+        return $this->createWithAnswers($entry, $formFields, $submissionData);
+    }
+
+    /**
+     * Apply `$transition` to the draft behind a resume token and replace its answers with the
+     * submitted ones, under a row lock.
+     *
+     * @param array<int, mixed> $formFields
+     * @param array<string, mixed> $submissionData
+     * @param callable(Entry): void $transition
      *
      * @return int|null The entry id, or null when there is no token or it does not resolve.
      *
      * @throws \Throwable When saving fails; the draft stays as it was then.
      */
-    private function submitDraft(int $formId, ?string $resumeToken, array $formFields, array $submissionData): ?int
-    {
+    private function moveDraft(
+        int $formId,
+        ?string $resumeToken,
+        array $formFields,
+        array $submissionData,
+        callable $transition
+    ): ?int {
         if (Sanitizer::sanitizeResumeToken($resumeToken) === null || !$this->isEnabled()) {
             return null;
         }
 
-        return $this->inTransaction(function () use ($formId, $resumeToken, $formFields, $submissionData): ?int {
-            $draft = $this->lockDraft($formId, (string) $resumeToken);
-            if ($draft === null) {
-                return null;
+        return $this->inTransaction(
+            function () use ($formId, $resumeToken, $formFields, $submissionData, $transition): ?int {
+                $draft = $this->lockDraft($formId, (string) $resumeToken);
+                if ($draft === null) {
+                    return null;
+                }
+
+                $transition($draft);
+                $this->draftEntryRepository->saveLifecycle($draft);
+                $this->replaceAnswers($draft->getId(), $formFields, $submissionData, 'submit');
+
+                return $draft->getId();
             }
+        );
+    }
 
-            $draft->markSubmitted();
-            $draft->setDateCreated(current_time('mysql'));
-            $this->draftEntryRepository->saveLifecycle($draft);
-            $this->replaceAnswers($draft->getId(), $formFields, $submissionData, 'submit');
+    /**
+     * @param array<int, mixed> $formFields
+     * @param array<string, mixed> $submissionData
+     *
+     * @throws \Throwable When saving fails; the entry is not kept without its answers then.
+     */
+    private function createWithAnswers(Entry $entry, array $formFields, array $submissionData): int
+    {
+        return $this->inTransaction(function () use ($entry, $formFields, $submissionData): int {
+            $entryId = $this->entryService->getEntryManager()->createEntry($entry);
+            $this->entryService->getEntryFieldManager()->addEntryFields($formFields, $entryId, $submissionData);
 
-            return $draft->getId();
+            return $entryId;
         });
     }
 
@@ -293,34 +363,6 @@ class DraftEntryService
         }
 
         return $this->draftEntryRepository->findDraftsByUserOrEmail($userId, $email, $limit, $offset);
-    }
-
-    /**
-     * Delete expired drafts and their answers, in batches. Runs whatever the add-on or license
-     * state, so abandoned answers do not outlive their stated expiry.
-     *
-     * @return int Number of deleted drafts.
-     *
-     * @throws QueryExecutionException|InvalidArgumentException
-     */
-    public function purgeExpiredDrafts(): int
-    {
-        if (!AddPartialEntryColumnsToEntries::isCurrent()) {
-            return 0;
-        }
-
-        $now = current_time('mysql');
-        $total = 0;
-        $batches = 0;
-        do {
-            $deleted = $this->inTransaction(
-                fn(): int => $this->draftEntryRepository->deleteExpiredDrafts($now, self::PURGE_BATCH)
-            );
-            $total += $deleted;
-            $batches++;
-        } while ($deleted === self::PURGE_BATCH && $batches < self::PURGE_MAX_BATCHES);
-
-        return $total;
     }
 
     /**

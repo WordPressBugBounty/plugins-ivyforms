@@ -168,6 +168,19 @@ final class SubmissionUploadFileValidator
             && strtolower($checked['ext']) === $ext;
     }
 
+    /**
+     * Every multipart upload must belong to a file-upload field of the form; otherwise it would be
+     * stored without any field limits.
+     *
+     * @throws FieldValidationException
+     */
+    public static function assertUploadFieldExists(?FieldEntity $fieldEntity, string $logicalKey): void
+    {
+        if (!$fieldEntity instanceof FieldEntity) {
+            self::fail('file_upload_failed', $logicalKey);
+        }
+    }
+
     public static function assertUploadCountWithinLimits(
         int $count,
         ?FieldEntity $fieldEntity,

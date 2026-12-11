@@ -4,6 +4,7 @@ namespace IvyForms\Common\Helpers;
 
 use IvyForms\Common\Exceptions\InvalidArgumentException;
 use IvyForms\Common\Exceptions\QueryExecutionException;
+use IvyForms\Entity\Entry\Entry;
 use IvyForms\Repository\DateRangeQueryFilter;
 use IvyForms\Repository\VisibleFormIdsQueryFilter;
 use IvyForms\Services\InstallActions\DB\Entry\EntriesTable;
@@ -63,7 +64,7 @@ class EntryQueryHelper
     {
         // Submitted, active entries only, so drafts and Trash do not inflate badges.
         $sql = "SELECT COUNT(*) FROM {$table} WHERE formId = %d AND " . self::getActiveEntryClause()
-            . DraftEntryQueryHelper::submittedOnlyClause();
+            . DraftEntryQueryHelper::submittedOnlyClause() . ' AND ' . SpamEntryQueryHelper::notSpamClause();
         return ['sql' => $sql, 'params' => [$formId]];
     }
 
@@ -85,8 +86,10 @@ class EntryQueryHelper
             [
                 'readTrueCount'     => "e.status = 'read'",
                 'readFalseCount'    => "e.status = 'unread'",
-                'starredTrueCount'  => 'e.starred = 1',
-                'starredFalseCount' => 'e.starred = 0',
+                // Spam is its own view, so it stays out of the starred totals.
+                'starredTrueCount'  => 'e.starred = 1 AND ' . SpamEntryQueryHelper::notSpamClause('e.'),
+                'starredFalseCount' => 'e.starred = 0 AND ' . SpamEntryQueryHelper::notSpamClause('e.'),
+                'spamCount'         => "e.status = '" . Entry::STATUS_SPAM . "'",
             ],
             'e.' . TrashQueryHelper::COLUMN,
             'e.dateCreated',
@@ -174,7 +177,8 @@ class EntryQueryHelper
         // Submitted, active entries; in the forms Trash view this is how many come back on Restore.
         $sql = "SELECT formId, COUNT(*) as count FROM {$tableName}"
             . " WHERE formId IN ($placeholders) AND " . self::getActiveEntryClause()
-            . DraftEntryQueryHelper::submittedOnlyClause() . ' GROUP BY formId';
+            . DraftEntryQueryHelper::submittedOnlyClause() . ' AND ' . SpamEntryQueryHelper::notSpamClause()
+            . ' GROUP BY formId';
         return ['sql' => $sql, 'params' => $formIds, 'formIds' => $formIds];
     }
 

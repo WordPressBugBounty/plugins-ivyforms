@@ -90,6 +90,11 @@ final class Form
     public PaymentSettings $paymentSettings;
 
     /**
+     * @var PrivacySettings
+     */
+    private PrivacySettings $privacySettings;
+
+    /**
      * Form constructor.
      *
      * @param int $id
@@ -147,6 +152,7 @@ final class Form
         $this->paymentSettings = $paymentSettings instanceof PaymentSettings
             ? $paymentSettings
             : new PaymentSettings(is_array($paymentSettings) ? $paymentSettings : null);
+        $this->privacySettings = new PrivacySettings();
     }
 
     /**
@@ -308,6 +314,16 @@ final class Form
         $this->paymentSettings = $paymentSettings;
     }
 
+    public function getPrivacySettings(): PrivacySettings
+    {
+        return $this->privacySettings;
+    }
+
+    public function setPrivacySettings(PrivacySettings $privacySettings): void
+    {
+        $this->privacySettings = $privacySettings;
+    }
+
     /**
      * Get style settings value object.
      *
@@ -359,7 +375,8 @@ final class Form
             $this->settings->toArray(),
             $integrationPayload,
             $stylePayload,
-            $this->getPaymentSettings()->toArray()
+            $this->getPaymentSettings()->toArray(),
+            $this->getPrivacySettings()->toArray()
         );
     }
 }

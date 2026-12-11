@@ -8,6 +8,7 @@
 namespace IvyForms\Factory\Entry;
 
 use IvyForms\Common\Exceptions\ValidationException;
+use IvyForms\Common\Helpers\PartialLifecycleHelper;
 use IvyForms\Entity\Entry\Entry as EntryEntity;
 use IvyForms\Entity\EntryField\EntryField;
 use IvyForms\Factory\EntryField\EntryFieldFactory;
@@ -85,17 +86,15 @@ class EntryFactory
     }
 
     /**
-     * Restore the stored draft lifecycle columns. Anything but a known lifecycle status reads as
-     * submitted; the stored `draftMeta` JSON is decoded here.
+     * Restore the stored draft lifecycle columns. The status is kept as stored, also one no add-on
+     * registers any more; the stored `draftMeta` JSON is decoded here.
      *
      * @param array<string, mixed> $data
      */
     private static function hydrateLifecycle(Entry $entryObject, array $data): void
     {
         $lifecycleStatus = $data['lifecycleStatus'] ?? null;
-        $entryObject->lifecycleStatus = $lifecycleStatus === EntryEntity::LIFECYCLE_DRAFT
-            ? EntryEntity::LIFECYCLE_DRAFT
-            : EntryEntity::LIFECYCLE_SUBMITTED;
+        $entryObject->lifecycleStatus = PartialLifecycleHelper::fromStored($lifecycleStatus);
         $entryObject->expiresAt = self::nullableString($data['expiresAt'] ?? null);
         $entryObject->expiryWarningAt = self::nullableString($data['expiryWarningAt'] ?? null);
         $entryObject->resumeTokenHash = self::nullableString($data['resumeTokenHash'] ?? null);

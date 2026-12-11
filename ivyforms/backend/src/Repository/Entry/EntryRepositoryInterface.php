@@ -81,7 +81,7 @@ interface EntryRepositoryInterface extends BaseRepositoryInterface
      * Draft, submitted and expiring-soon totals for the lifecycle filter.
      *
      * @param array<string, mixed>|null $params
-     * @return array{draftCount: int, submittedCount: int, expiringSoonCount: int}
+     * @return array<string, mixed> `draftCount`, `submittedCount`, `expiringSoonCount`, `lifecycleCounts`
      */
     public function getLifecycleCounts(?array $params = null): array;
 
@@ -126,4 +126,27 @@ interface EntryRepositoryInterface extends BaseRepositoryInterface
      * @return list<int>
      */
     public function getIdsByFormIds(array $formIds): array;
+
+    /**
+     * IDs of the submitted entries of a form created before the given moment, oldest first,
+     * whether they sit in Trash or not. Drafts are left out: they expire on their own schedule.
+     *
+     * @param int $formId
+     * @param string $createdBefore MySQL DATETIME in site time, like `dateCreated`
+     * @param int $limit Highest number of IDs returned
+     * @return list<int>
+     */
+    public function getSubmittedIdsCreatedBefore(int $formId, string $createdBefore, int $limit): array;
+
+    /**
+     * IDs of the submitted entries, in Trash or not, whose value in one of the given fields is
+     * $value, ignoring case and surrounding spaces; oldest first. Drafts are left out.
+     *
+     * @param list<int> $fieldIds
+     * @param string $value
+     * @param int $limit Highest number of IDs returned
+     * @param int $offset Number of matching entries skipped
+     * @return list<int>
+     */
+    public function getSubmittedIdsByFieldValue(array $fieldIds, string $value, int $limit, int $offset = 0): array;
 }

@@ -12,6 +12,15 @@ use IvyForms\Repository\BaseRepositoryInterface;
 interface FormRepositoryInterface extends BaseRepositoryInterface
 {
     /**
+     * Update for a save that leaves the privacy settings alone: they are read from the row in the
+     * same transaction as the write, so a save that changed them meanwhile is not undone by an
+     * older copy. The entity gets the settings written.
+     *
+     * @throws \IvyForms\Common\Exceptions\QueryExecutionException
+     */
+    public function updateKeepingPrivacySettings(int $id, object $entity): bool;
+
+    /**
      * Check if an active (non-trashed) form exists in the database.
      *
      * @param int $formId
@@ -94,4 +103,13 @@ interface FormRepositoryInterface extends BaseRepositoryInterface
      * @return string|null DATETIME as stored in the database
      */
     public function getEarliestCreatedAt(): ?string;
+
+    /**
+     * Raw settings JSON of every form whose settings column contains the given text, trashed
+     * forms included. A text match only narrows the rows down; the caller decodes the settings.
+     *
+     * @param string $settingsFragment Text to look for, e.g. `"deleteOldEntries":true`
+     * @return array<int, string> formId => settings JSON
+     */
+    public function getSettingsContaining(string $settingsFragment): array;
 }

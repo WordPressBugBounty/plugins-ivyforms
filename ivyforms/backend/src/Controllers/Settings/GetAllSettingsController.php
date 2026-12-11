@@ -12,6 +12,8 @@ use IvyForms\Common\Features\Features;
 use IvyForms\Common\Sanitizer\Sanitizer;
 use IvyForms\Controllers\Controller;
 use IvyForms\Infrastructure\WP\MCP\McpFeatureGate;
+use IvyForms\Services\Fonts\GoogleFontsLoader;
+use IvyForms\Services\Security\Akismet\AkismetSettingsStore;
 use IvyForms\Services\Settings\SettingsService;
 use IvyForms\Services\Slack\SlackOAuthService;
 use IvyForms\Services\Translations\BackendStrings;
@@ -29,15 +31,18 @@ class GetAllSettingsController extends Controller
     private SettingsService $settingsService;
     private UsageTrackingService $usageTrackingService;
     private SlackOAuthService $slackOAuthService;
+    private AkismetSettingsStore $akismetSettingsStore;
 
     public function __construct(
         SettingsService $settingsService,
         UsageTrackingService $usageTrackingService,
-        SlackOAuthService $slackOAuthService
+        SlackOAuthService $slackOAuthService,
+        AkismetSettingsStore $akismetSettingsStore
     ) {
         $this->settingsService = $settingsService;
         $this->usageTrackingService = $usageTrackingService;
         $this->slackOAuthService = $slackOAuthService;
+        $this->akismetSettingsStore = $akismetSettingsStore;
     }
 
     /**
@@ -77,6 +82,9 @@ class GetAllSettingsController extends Controller
                 ),
                 'favoriteTemplates' => $allSettings['general']['favoriteTemplates'] ?? [],
                 'delete_on_uninstall' => $allSettings['general']['delete_on_uninstall'] ?? false,
+                GoogleFontsLoader::SETTING_KEY => GoogleFontsLoader::coerceStoredEnabled(
+                    $allSettings['general'][GoogleFontsLoader::SETTING_KEY] ?? true
+                ),
                 'usageTrackingEnabled' => $this->usageTrackingService->isSettingEnabled(),
             ],
             'integrations' => [
@@ -107,6 +115,10 @@ class GetAllSettingsController extends Controller
                 ),
             ],
         ];
+
+        if (AkismetSettingsStore::isFeatureEnabled()) {
+            $organizedSettings['security']['akismet'] = $this->akismetSettingsStore->getPublicState();
+        }
 
         if (Features::enabled('slack')) {
             $organizedSettings['integrations']['slack'] = $this->slackOAuthService->getPublicConnectionState();

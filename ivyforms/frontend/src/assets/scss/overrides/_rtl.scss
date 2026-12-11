@@ -1,0 +1,24 @@
+@use '../abstracts/mixins' as *;
+
+/* RTL layout for third-party widgets, behind the rtl-support flag (IVY-1799) */
+
+// Element Plus aligns the chosen option and the placeholder left.
+.el-select__wrapper {
+  @include rtl-support {
+    text-align: start;
+  }
+}
+
+// Back, previous and next arrows point the reading way.
+.ivyforms-icon__svg {
+  &.name-chevron-left,
+  &.name-chevron-right,
+  &.name-arrow-left,
+  &.name-arrow-right,
+  &.name-arrow-double-left,
+  &.name-arrow-double-right {
+    @include rtl-support {
+      transform: scaleX(-1);
+    }
+  }
+}

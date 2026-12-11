@@ -41,6 +41,7 @@ class PermissionCatalog
             'delete_forms',
             'access_settings_page',
             'view_entries_admin',
+            EditEntriesPermission::KEY,
             'delete_entries_admin',
             'view_download_uploaded_files',
         ];
@@ -48,8 +49,9 @@ class PermissionCatalog
 
     /**
      * Permissions offered in the admin. "View/Download uploaded files" is listed only while
-     * file access permissions are released; its key stays in keys() so stored grants and
-     * the administrator capability survive the flag.
+     * file access permissions are released, and "Edit entries" only as EditEntriesPermission
+     * allows. Their keys stay in keys() so stored grants and the administrator capability
+     * survive the flag.
      *
      * @return list<array{key:string,label:string}>
      */
@@ -61,7 +63,18 @@ class PermissionCatalog
             ['key' => 'delete_forms', 'label' => __('Delete forms', 'ivyforms')],
             ['key' => 'access_settings_page', 'label' => __('Access this settings page', 'ivyforms')],
             ['key' => 'view_entries_admin', 'label' => __('View entries from the admin area', 'ivyforms')],
-            ['key' => 'delete_entries_admin', 'label' => __('Delete entries from the admin area', 'ivyforms')],
+        ];
+
+        if (EditEntriesPermission::isOffered()) {
+            $definitions[] = [
+                'key'   => EditEntriesPermission::KEY,
+                'label' => __('Edit entries from the admin area', 'ivyforms'),
+            ];
+        }
+
+        $definitions[] = [
+            'key'   => 'delete_entries_admin',
+            'label' => __('Delete entries from the admin area', 'ivyforms'),
         ];
 
         if (UploadedFileAccessFeature::isEnabled()) {
@@ -101,10 +114,22 @@ class PermissionCatalog
         return [
             'add_edit_forms'       => ['view_forms_list'],
             'delete_forms'         => ['view_forms_list'],
+            EditEntriesPermission::KEY => ['view_entries_admin'],
             'delete_entries_admin' => ['view_entries_admin'],
             // Files are listed only on the entry screens, so the grant is unusable without them.
             'view_download_uploaded_files' => ['view_entries_admin'],
         ];
+    }
+
+    /**
+     * Permissions for site-wide pages with no form resource (global settings, integrations).
+     * Only a rule for all forms may grant them (see SiteWidePermissionScope).
+     *
+     * @return list<string>
+     */
+    public static function siteWideKeys(): array
+    {
+        return ['access_settings_page'];
     }
 
     /**

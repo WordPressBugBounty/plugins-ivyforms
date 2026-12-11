@@ -77,6 +77,7 @@ final class SubmissionUploadFilePersister
 
         $size = isset($fileStruct['size']) ? (int) $fileStruct['size'] : 0;
         $fieldEntity = SubmissionUploadFileValidator::findFieldForUploadKey($formFields, $logicalKey);
+        SubmissionUploadFileValidator::assertUploadFieldExists($fieldEntity, $logicalKey);
         SubmissionUploadFileValidator::assertFileSizeWithinLimits($size, $fieldEntity, $logicalKey);
         $fileStruct = SubmissionUploadFiletypeFilter::applySniffedFilename($fileStruct);
         SubmissionUploadFileValidator::assertAllowedExtension($fileStruct, $fieldEntity, $logicalKey);
@@ -195,7 +196,56 @@ final class SubmissionUploadFilePersister
             return $url;
         }
 
-        $mediaUrl = SubmissionUploadMediaRegistrar::register((string) $result['file']);
+        return self::urlForRegisteredAttachment($result, $fieldEntity, $logicalKey, $url);
+    }
+
+    /**
+     * Register a Media Library attachment and return the URL stored on the entry.
+     *
+     * @param array<string, mixed> $result
+     */
+    private static function urlForRegisteredAttachment(
+        array $result,
+        ?FieldEntity $fieldEntity,
+        string $logicalKey,
+        string $url
+    ): string {
+        $attachmentId = SubmissionUploadMediaRegistrar::registerAttachment((string) $result['file']);
+        if ($attachmentId <= 0) {
+            return $url;
+        }
+
+        $attachmentUrl = wp_get_attachment_url($attachmentId);
+        $mediaUrl = is_string($attachmentUrl) && $attachmentUrl !== '' ? $attachmentUrl : '';
+
+        /**
+         * Fires after a submission upload is registered as a Media Library attachment.
+         *
+         * @since 1.6.0
+         *
+         * Arguments:
+         * - int $attachmentId Media Library attachment ID
+         * - string $attachmentUrl Public URL of the attachment
+         * - string $logicalKey Submission field key for the upload
+         * - FieldEntity|null $field Field the upload belongs to
+         *
+         * Example usage:
+         * add_action('ivyforms/submission/upload_attachment_created', function (
+         *     $attachmentId,
+         *     $attachmentUrl,
+         *     $logicalKey,
+         *     $field
+         * ) {
+         *     // …
+         * }, 10, 4);
+         */
+        do_action(
+            'ivyforms/submission/upload_attachment_created',
+            $attachmentId,
+            $mediaUrl,
+            $logicalKey,
+            $fieldEntity
+        );
 
         return $mediaUrl !== '' ? $mediaUrl : $url;
     }

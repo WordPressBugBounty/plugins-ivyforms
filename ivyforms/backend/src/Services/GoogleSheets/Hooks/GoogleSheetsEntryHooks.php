@@ -65,7 +65,7 @@ class GoogleSheetsEntryHooks
         try {
             $entry = $this->entryService->getEntryManager()->getEntry($entryId);
 
-            return $entry instanceof Entry && !$entry->isDraft();
+            return $entry instanceof Entry && !$entry->isPartial();
         } catch (\Throwable $e) {
             return false;
         }

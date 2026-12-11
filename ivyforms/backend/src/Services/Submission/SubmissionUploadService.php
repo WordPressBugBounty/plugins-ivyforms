@@ -19,6 +19,19 @@ use IvyForms\Services\Entry\UploadedFileStoredValue;
  */
 class SubmissionUploadService
 {
+    /** @var list<string> URLs of the files the last merge saved, for a submission that is then refused. */
+    private array $savedUrls = [];
+
+    /**
+     * The files {@see self::mergeUploadedFilesIntoValues()} last saved in this request.
+     *
+     * @return list<string>
+     */
+    public function getSavedUrls(): array
+    {
+        return $this->savedUrls;
+    }
+
     /**
      * @param array<string, mixed> $params Request params with decoded `values` array
      * @param array<string, mixed> $uploadedFiles From {@see SubmissionMultipartReader::resolveUploadedFiles()}
@@ -35,6 +48,7 @@ class SubmissionUploadService
         unset($params['ivyforms_fm']);
 
         $byLogicalKey = [];
+        $this->savedUrls = [];
         if ($uploadedFiles !== [] && $this->hasMergeableValues($params) && is_string($mapRaw) && $mapRaw !== '') {
             $decodedMap = SubmissionMultipartReader::decodeFileParamMap($mapRaw);
             $this->ensureUploadHelpersLoaded();
@@ -46,6 +60,7 @@ class SubmissionUploadService
                 $decodedMap,
                 $formFields
             );
+            $this->savedUrls = array_merge([], ...array_values($byLogicalKey));
             $params = $this->applyUploadedUrls($params, $byLogicalKey);
         }
 
@@ -169,6 +184,8 @@ class SubmissionUploadService
                 continue;
             }
             $fieldEntity = SubmissionUploadFileValidator::findFieldForUploadKey($formFields, $logicalKey);
+            // Checked for every key before any file is stored, so a rejected request leaves no files behind.
+            SubmissionUploadFileValidator::assertUploadFieldExists($fieldEntity, $logicalKey);
             SubmissionUploadFileValidator::assertUploadCountWithinLimits($count, $fieldEntity, $logicalKey);
         }
     }

@@ -16,7 +16,8 @@ use IvyForms\Common\Exceptions\InvalidArgumentException;
 class DeletionMultisite
 {
     /**
-     * Delete the plugin tables for every sub-site separately
+     * Delete the plugin tables for every sub-site separately. Each site is
+     * checked against its own "delete on uninstall" setting.
      * @throws InvalidArgumentException
      */
     public static function delete(): void
@@ -32,8 +33,7 @@ class DeletionMultisite
 
         foreach ($siteIds as $siteId) {
             switch_to_blog($siteId);
-            // Delete database tables if exists
-            DeleteDatabaseHook::delete();
+            DeleteDatabaseHook::deleteIfEnabled();
         }
         // Returns to current blog
         switch_to_blog($oldSite);

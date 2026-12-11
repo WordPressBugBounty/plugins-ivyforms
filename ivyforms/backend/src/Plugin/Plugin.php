@@ -19,7 +19,6 @@ use IvyForms\Services\Integrations\Gutenberg\Blocks\GutenbergBlock;
 use IvyForms\Services\Integrations\IntegrationService;
 use IvyForms\Services\Menu\MenuManager;
 use IvyForms\Services\Payment\PaymentCspHeaders;
-use IvyForms\Services\Entry\DraftEntryService;
 use IvyForms\Services\Entry\Hooks\DraftEntryCleanupHook;
 use IvyForms\Services\Preview\PreviewService;
 use IvyForms\Services\Settings\SettingsService;
@@ -130,6 +129,7 @@ class Plugin
 
         /** Load translations at init action (WordPress 6.7+ requirement) */
         add_action('init', [ $this, 'loadTranslations' ]);
+        add_filter('load_textdomain_mofile', [ $this, 'resolveTranslationFile' ], 10, 2);
 
         /** Register API calls */
         add_action('rest_api_init', [$this, 'registerRoutes']);
@@ -175,10 +175,14 @@ class Plugin
     {
         $featureHooks = new FeatureHooks($this->container);
 
-        new PreviewService($this->container->get(DraftEntryService::class));
+        $this->container->get(PreviewService::class);
         $this->container->get(DraftEntryCleanupHook::class)->register();
         $this->initIntegrationService();
         $featureHooks->registerSlack();
+        $featureHooks->registerGoogleFonts();
+        $featureHooks->registerDynamicChoices();
+        $featureHooks->registerEntryRetention();
+        $featureHooks->registerPersonalDataRequests();
         $this->initMenuManager();
         $this->registerShortcode();
         PaymentCspHeaders::register();
@@ -186,6 +190,7 @@ class Plugin
         $this->registerElementorWidget();
         $this->initUsageTrackingService();
         $featureHooks->registerMultilingual();
+        $featureHooks->registerPlaceholderOptionLabels();
     }
 
     /**
@@ -300,7 +305,48 @@ class Plugin
         load_plugin_textdomain(
             'ivyforms',
             false,
-            dirname(plugin_basename(IVYFORMS_FILE)) . '/languages/' . get_locale() . '/'
+            dirname(plugin_basename(IVYFORMS_FILE)) . '/languages'
         );
+    }
+
+    /**
+     * Point WordPress to the bundled catalog, stored as languages/{code}/ivyforms-{code}.mo
+     *
+     * @param string $mofile
+     * @param string $domain
+     *
+     * @return string
+     */
+    public function resolveTranslationFile($mofile, $domain)
+    {
+        if ($domain !== 'ivyforms' || !is_string($mofile)) {
+            return $mofile;
+        }
+
+        // Leave wp-content/languages lookups alone, so WordPress still registers the plugin languages folder
+        $pluginDir    = WP_PLUGIN_DIR . '/' . dirname(plugin_basename(IVYFORMS_FILE));
+        $languagesDir = wp_normalize_path($pluginDir . '/languages/');
+        if (strpos(wp_normalize_path($mofile), $languagesDir) !== 0) {
+            return $mofile;
+        }
+
+        if (is_readable($mofile) || is_readable(substr($mofile, 0, -3) . '.l10n.php')) {
+            return $mofile;
+        }
+
+        if (!preg_match('/^ivyforms-([A-Za-z0-9_]+)\.mo$/', basename($mofile), $matches)) {
+            return $mofile;
+        }
+
+        // Catalogs are keyed by full locale (en_US) or by language code only (de), so de_DE and de_AT share one
+        $locale = $matches[1];
+        foreach (array_unique([$locale, explode('_', $locale)[0]]) as $code) {
+            $bundled = IVYFORMS_PATH . '/languages/' . $code . '/ivyforms-' . $code . '.mo';
+            if (is_readable($bundled)) {
+                return $bundled;
+            }
+        }
+
+        return $mofile;
     }
 }

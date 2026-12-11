@@ -39,7 +39,7 @@ class SlackFeed
     }
 
     /**
-     * @return array<int, array{id: string, name: string, type?: string}>
+     * @return array<int, array{id: string, name: string, type?: string, isPrivate?: bool}>
      */
     public function getChannels(): array
     {

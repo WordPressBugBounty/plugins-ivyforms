@@ -26,6 +26,7 @@ class SearchPaymentsController extends Controller
         $params = Features::enabled('payments-search-status')
             ? Sanitizer::sanitizePaymentSearchParams($data->get_query_params())
             : Sanitizer::sanitizeSearchParams($data->get_query_params());
+        $params['filters']['type'] = Sanitizer::sanitizePaymentTypeFilter($data->get_query_params());
 
         $result = $this->paymentManager->searchPayments($params);
         $payments = array_map(
@@ -33,6 +34,9 @@ class SearchPaymentsController extends Controller
                 $payment = PaymentFactory::create($row)->toArray();
                 if (isset($row['formName'])) {
                     $payment['formName'] = (string) $row['formName'];
+                }
+                if (isset($row['subscription'])) {
+                    $payment['subscription'] = $row['subscription'];
                 }
 
                 return $payment;

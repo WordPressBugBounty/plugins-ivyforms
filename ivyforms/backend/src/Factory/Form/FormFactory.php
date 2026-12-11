@@ -16,6 +16,7 @@ use IvyForms\ValueObjects\Form\IntegrationSettings;
 use IvyForms\ValueObjects\Form\FormMetadata;
 use IvyForms\ValueObjects\Form\FormSettings;
 use IvyForms\ValueObjects\Form\PaymentSettings;
+use IvyForms\ValueObjects\Form\PrivacySettings;
 use IvyForms\ValueObjects\Form\StyleSettings;
 use IvyForms\Services\Translations\BackendStrings;
 
@@ -47,12 +48,15 @@ class FormFactory
         'showTitle',
         'showDescription',
         'storeEntries',
+        'akismetEnabled',
+        'akismetAction',
         'integrationSettings',
         'styleSettings',
         'formActionButtons',
         'pages',
         'progressIndicator',
         'paymentSettings',
+        'privacySettings',
         'settings',
         'confirmationId',
     ];
@@ -88,6 +92,8 @@ class FormFactory
             $data['showTitle']       = $settings['showTitle'] ?? true;
             $data['showDescription'] = $settings['showDescription'] ?? false;
             $data['storeEntries']    = !isset($settings['storeEntries']) || (bool)$settings['storeEntries'];
+            $data['akismetEnabled']  = !empty($settings['akismetEnabled']);
+            $data['akismetAction']   = $settings['akismetAction'] ?? FormSettings::AKISMET_ACTION_SPAM;
             $data['templateCategory'] = array_key_exists('templateCategory', $settings)
                 ? $settings['templateCategory']
                 : ($data['templateCategory'] ?? null);
@@ -157,6 +163,9 @@ class FormFactory
             $paymentRaw = $settings['paymentSettings'];
         }
 
+        // Prefer the API payload, fall back to the decoded settings column.
+        $privacyRaw = $data['privacySettings'] ?? ($settings['privacySettings'] ?? null);
+
         $resolvedFormType = Sanitizer::sanitizeFormType($data['formType'] ?? Sanitizer::FORM_TYPE_CLASSIC);
         $resolvedTemplateCategory = isset($data['templateCategory'])
             && is_string($data['templateCategory']) && trim($data['templateCategory']) !== ''
@@ -178,7 +187,9 @@ class FormFactory
             new FormSettings(
                 $data['showTitle'] ?? true,
                 $data['showDescription'] ?? false,
-                isset($data['storeEntries']) ? (bool)$data['storeEntries'] : true
+                isset($data['storeEntries']) ? (bool)$data['storeEntries'] : true,
+                !empty($data['akismetEnabled']),
+                (string)($data['akismetAction'] ?? FormSettings::AKISMET_ACTION_SPAM)
             ),
             $data['fields'] ?? [],
             new IntegrationSettings($integrationSettings),
@@ -192,6 +203,7 @@ class FormFactory
         );
 
         $form = new FormEntity($formObject);
+        $form->setPrivacySettings(new PrivacySettings($privacyRaw));
 
         if (isset($data['id'])) {
             $form->setId($data['id']);

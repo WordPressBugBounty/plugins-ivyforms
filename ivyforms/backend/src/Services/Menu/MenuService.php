@@ -3,11 +3,17 @@
 namespace IvyForms\Services\Menu;
 
 use IvyForms\Common\Features\Features;
+use IvyForms\Common\Helpers\PartialLifecycleHelper;
+use IvyForms\Common\Helpers\RtlHelper;
 use IvyForms\Common\Helpers\TrashQueryHelper;
 use IvyForms\Routes\Routes;
 use IvyForms\Services\Ai\AiAvailability;
+use IvyForms\Services\Entry\EntryRetentionService;
 use IvyForms\Services\Payment\PaymentsFeature;
 use IvyForms\Services\Settings\SettingsService;
+use IvyForms\Services\Pdf\PdfAccessService;
+use IvyForms\Services\Pdf\PdfSettingsService;
+use IvyForms\Services\Permissions\EditEntriesPermission;
 use IvyForms\Services\Permissions\IvyFormsAccess;
 use IvyForms\Services\Entry\UploadedFileAccessFeature;
 use IvyForms\Services\Permissions\PermissionGate;
@@ -64,6 +70,10 @@ class MenuService
                 && $this->permissionGate->canDownloadUploadedFiles();
         }
 
+        // Sent with the switch off too (then it follows "View entries"), so the UI has one rule.
+        $permissions[EditEntriesPermission::KEY] = $this->permissionGate !== null
+            && $this->permissionGate->canEditEntrySubmissions();
+
         return $permissions;
     }
 
@@ -113,7 +123,6 @@ class MenuService
             true
         );
 
-        // TODO: Check including fonts on build
         // @phpstan-ignore-next-line
         if ($styleSrc) {
             wp_enqueue_style(
@@ -178,8 +187,8 @@ class MenuService
          */
         do_action('ivyforms/admin/enqueue_scripts', $scriptId, $page);
 
-        if ($page === 'ivyforms-builder') {
-            // FormBuilder.vue welcome-page image picker (Pro); not needed on other admin pages
+        // The welcome-page image picker of the builder (Pro) and the logo of the PDF settings.
+        if ($page === 'ivyforms-builder' || ($page === 'ivyforms-settings' && Features::enabled('pdf-generator'))) {
             wp_enqueue_media();
         }
 
@@ -225,7 +234,8 @@ class MenuService
             BackendStrings::getChangelogStrings(),
             BackendStrings::getPaymentStrings(),
             BackendStrings::getSlackStrings(),
-            BackendStrings::getWhatsNewStrings()
+            BackendStrings::getWhatsNewStrings(),
+            BackendStrings::getPdfStrings()
         );
 
         /**
@@ -257,7 +267,7 @@ class MenuService
         wp_localize_script(
             $scriptId,
             'wpIvyApiSettings',
-            [
+            EntryRetentionService::adminScriptData() + [
                 'root'             => esc_url_raw(rest_url()),
                 'nonce'            => wp_create_nonce('wp_rest'),
                 'namespace'        => Routes::$routeNamespace,
@@ -269,8 +279,17 @@ class MenuService
                 'aiConnectorsUrl'  => $aiAvailability['connectorsUrl'],
                 'paymentsEnabled'  => PaymentsFeature::isEnabled(),
                 'slackEnabled'     => Features::enabled('slack'),
+                // False for a non-administrator while PDF downloads are for administrators only.
+                'pdfDownloadAllowed' => PdfAccessService::allows(
+                    (string) (new PdfSettingsService($this->settingsService))->getGlobalSettings()['downloadAccess'],
+                    IvyFormsAccess::hasImplicitElevatedAccess(),
+                    true
+                ),
                 // `trash` also waits for its schema, so the admin never offers a Trash the backend refuses.
                 'features'         => array_merge(Features::all(), ['trash' => TrashQueryHelper::isTrashEnabled()]),
+                // Not-submitted statuses of add-ons, active or not, as status => label (entries lists).
+                'partialLifecycleStatuses' => PartialLifecycleHelper::knownStatuses(),
+                'rtl'              => RtlHelper::isActive(),
             ]
         );
 

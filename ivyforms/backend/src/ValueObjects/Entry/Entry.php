@@ -383,7 +383,7 @@ final class Entry
             'dateEdited'    => $this->getDateEdited(),
             'status'        => $this->getStatus(),
             'ipAddress'     => $this->getIpAddress(),
-            'userAgent'     => EntryHelper::getBrowserName($this->getUserAgent()),
+            'userAgent'     => EntryHelper::getBrowserName((string) $this->getUserAgent()),
             'sourceURL'     => $this->getSourceURL(),
             'starred'       => $this->isStarred(),
             'lifecycleStatus' => $this->getLifecycleStatus(),

@@ -251,6 +251,42 @@ class FieldGeneralSettings
     }
 
     /**
+     * Get the country codes shown first in the phone country list.
+     *
+     * @return string[]
+     */
+    public function getPhonePreferredCountries(): array
+    {
+        return $this->fieldGeneralSettings->getPhonePreferredCountries();
+    }
+
+    /**
+     * Set the country codes shown first in the phone country list.
+     *
+     * @param string[] $countryCodes
+     */
+    public function setPhonePreferredCountries(array $countryCodes): void
+    {
+        $this->fieldGeneralSettings->setPhonePreferredCountries($countryCodes);
+    }
+
+    /**
+     * Get the country code the phone field opens on.
+     */
+    public function getPhoneDefaultCountry(): string
+    {
+        return $this->fieldGeneralSettings->getPhoneDefaultCountry();
+    }
+
+    /**
+     * Set the country code the phone field opens on.
+     */
+    public function setPhoneDefaultCountry(string $countryCode): void
+    {
+        $this->fieldGeneralSettings->setPhoneDefaultCountry($countryCode);
+    }
+
+    /**
      * Get the HTML content of the form field.
      *
      * @return string The HTML content.
@@ -324,6 +360,38 @@ class FieldGeneralSettings
     public function setLimitRange(bool $limitRange): void
     {
         $this->fieldGeneralSettings->setLimitRange($limitRange);
+    }
+
+    /**
+     * Shortcode attribute name used to pre-fill this field.
+     */
+    public function getShortcodeParameter(): string
+    {
+        return $this->fieldGeneralSettings->getShortcodeParameter();
+    }
+
+    /**
+     * @param string $shortcodeParameter
+     */
+    public function setShortcodeParameter(string $shortcodeParameter): void
+    {
+        $this->fieldGeneralSettings->setShortcodeParameter($shortcodeParameter);
+    }
+
+    /**
+     * URL slot name used to pre-fill this field, for example var1.
+     */
+    public function getUrlPlaceholder(): string
+    {
+        return $this->fieldGeneralSettings->getUrlPlaceholder();
+    }
+
+    /**
+     * @param string $urlPlaceholder
+     */
+    public function setUrlPlaceholder(string $urlPlaceholder): void
+    {
+        $this->fieldGeneralSettings->setUrlPlaceholder($urlPlaceholder);
     }
 
     /**

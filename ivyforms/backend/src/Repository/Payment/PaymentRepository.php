@@ -3,12 +3,18 @@
 namespace IvyForms\Repository\Payment;
 
 use IvyForms\Common\Exceptions\QueryExecutionException;
+use IvyForms\Common\Helpers\EntryQueryHelper;
+use IvyForms\Common\Helpers\TrashQueryHelper;
 use IvyForms\Entity\Payment\Payment;
 use IvyForms\Factory\Payment\PaymentFactory;
 use IvyForms\Repository\AbstractRepository;
 use IvyForms\Services\InstallActions\DB\Form\FormsTable;
+use IvyForms\Services\InstallActions\Migrations\EnsureSubscriptionSchema;
 use IvyForms\Services\Translations\BackendStrings;
 
+/**
+ * @SuppressWarnings(PHPMD.ExcessiveClassComplexity)
+ */
 class PaymentRepository extends AbstractRepository implements PaymentRepositoryInterface
 {
     public const FACTORY = PaymentFactory::class;
@@ -41,6 +47,8 @@ class PaymentRepository extends AbstractRepository implements PaymentRepositoryI
             'squareReceiptUrl' => $data['squareReceiptUrl'],
             'status' => $data['status'] ?? 'succeeded',
             'providerMeta' => $data['providerMeta'] ?? null,
+            'type' => $data['type'] ?? 'one_time',
+            'subscriptionId' => $data['subscriptionId'] ?? null,
             'dateCreated' => current_time('mysql'),
         ], 0);
 
@@ -49,15 +57,46 @@ class PaymentRepository extends AbstractRepository implements PaymentRepositoryI
 
     public function getByEntryId(int $entryId): ?Payment
     {
+        // The first payment: a subscription's later charges share the entry.
         $row = $this->wpdb->get_row(
             $this->wpdb->prepare(
-                $this->selectQuery() . " WHERE {$this->table}.entryId = %d LIMIT 1",
+                $this->selectQuery() . " WHERE {$this->table}.entryId = %d ORDER BY {$this->table}.id ASC LIMIT 1",
                 $entryId
             ),
             ARRAY_A
         );
 
         return $this->createFromRow($row);
+    }
+
+    /**
+     * @param list<int> $entryIds
+     * @return list<int>
+     * @throws QueryExecutionException
+     */
+    public function getEntryIdsWithPayments(array $entryIds): array
+    {
+        // Entry ids start at 1, so the leading 0 matches nothing and keeps the list valid when empty.
+        $entryIds = array_merge([0], EntryQueryHelper::normalizePositiveIds($entryIds));
+        $placeholders = implode(',', array_fill(0, count($entryIds), '%d'));
+
+        return TrashQueryHelper::fetchIds($this->wpdb, $this->wpdb->prepare(
+            "SELECT DISTINCT entryId FROM {$this->table} WHERE entryId IN ({$placeholders})",
+            ...$entryIds
+        ));
+    }
+
+    public function getAllByEntryId(int $entryId): array
+    {
+        $rows = $this->wpdb->get_results(
+            $this->wpdb->prepare(
+                $this->selectQuery() . " WHERE {$this->table}.entryId = %d ORDER BY {$this->table}.id ASC",
+                $entryId
+            ),
+            ARRAY_A
+        );
+
+        return array_map([PaymentFactory::class, 'create'], is_array($rows) ? $rows : []);
     }
 
     public function existsByTransactionId(string $transactionId): bool
@@ -151,6 +190,8 @@ class PaymentRepository extends AbstractRepository implements PaymentRepositoryI
                 'squareReceiptUrl' => $data['squareReceiptUrl'],
                 'status' => $data['status'] ?? 'succeeded',
                 'providerMeta' => $data['providerMeta'] ?? null,
+                'type' => $data['type'] ?? 'one_time',
+                'subscriptionId' => $data['subscriptionId'] ?? null,
             ],
             $id
         );
@@ -174,12 +215,15 @@ class PaymentRepository extends AbstractRepository implements PaymentRepositoryI
         $orderParams = [];
         $orderBy = $this->resolveOrderColumn($params, $orderParams);
         $order = strtoupper((string) ($params['order'] ?? 'DESC')) === 'ASC' ? 'ASC' : 'DESC';
+        // Rows that tie on the sort column (same date, status, amount) keep one order across pages,
+        // so reading page after page (CSV export) neither skips nor repeats a payment.
+        $tieBreaker = $orderBy === 'p.id' ? '' : ", p.id {$order}";
 
         $sql = "SELECT p.*, f.name AS formName, f.integrationSettings AS formIntegrationSettings
                 FROM {$paymentsTable} p
                 LEFT JOIN {$formsTable} f ON f.id = p.formId
                 WHERE {$whereClauses}
-                ORDER BY {$orderBy} {$order}
+                ORDER BY {$orderBy} {$order}{$tieBreaker}
                 LIMIT %d OFFSET %d";
 
         $mainParams = array_merge($queryParams, $orderParams, [$perPage, $offset]);
@@ -250,6 +294,12 @@ class PaymentRepository extends AbstractRepository implements PaymentRepositoryI
             $queryParams[] = sanitize_key((string) $params['filters']['status']);
         }
 
+        // The column exists once the subscription schema is in place (IVY-1797).
+        if (!empty($params['filters']['type']) && EnsureSubscriptionSchema::isCurrent()) {
+            $whereClauses[] = 'p.type = %s';
+            $queryParams[] = sanitize_key((string) $params['filters']['type']);
+        }
+
         if (!empty($params['dateRange']) && !empty($params['dateRange'][0])) {
             $dateRange = $params['dateRange'];
             if (empty($dateRange[1])) {
@@ -314,6 +364,8 @@ class PaymentRepository extends AbstractRepository implements PaymentRepositoryI
             'squareReceiptUrl' => '%s',
             'status' => '%s',
             'providerMeta' => '%s',
+            'type' => '%s',
+            'subscriptionId' => '%d',
             'dateCreated' => '%s',
         ];
 

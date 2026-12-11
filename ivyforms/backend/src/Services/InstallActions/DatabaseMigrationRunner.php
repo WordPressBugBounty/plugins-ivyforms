@@ -3,6 +3,7 @@
 namespace IvyForms\Services\InstallActions;
 
 use IvyForms\Common\Exceptions\QueryExecutionException;
+use IvyForms\Services\InstallActions\Migrations\AddAkismetRequestToEntries;
 use IvyForms\Services\InstallActions\Migrations\AddCcBccToNotifications;
 use IvyForms\Services\InstallActions\Migrations\AddCustomerNameToPayments;
 use IvyForms\Services\InstallActions\Migrations\AddFormTypeToForms;
@@ -24,6 +25,7 @@ use IvyForms\Services\InstallActions\Migrations\ExpandFormSettingsColumnsToLongt
 use IvyForms\Services\InstallActions\Migrations\ExpandReceiverColumnInNotifications;
 use IvyForms\Services\InstallActions\Migrations\SeedRowIndexForFields;
 use IvyForms\Services\InstallActions\Migrations\TrashSchemaMigrations;
+use IvyForms\Services\InstallActions\Migrations\DeleteOrphanedGoogleSheetsIntegrations;
 
 /**
  * Runs database migrations during plugin activation.
@@ -67,5 +69,9 @@ class DatabaseMigrationRunner
         AddPartialEntryColumnsToEntries::ensureCurrent();
         // Logs its own failures; reads ignore dateTrashed until it reports the schema ready.
         TrashSchemaMigrations::run();
+        DeleteOrphanedGoogleSheetsIntegrations::run();
+        // Not fatal: until it succeeds no check body is stored, and wp-admin retries it. Only while
+        // the Akismet release flag is on.
+        AddAkismetRequestToEntries::ensureCurrent();
     }
 }

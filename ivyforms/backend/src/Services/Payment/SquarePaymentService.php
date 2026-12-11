@@ -71,12 +71,38 @@ class SquarePaymentService
             return SquarePaymentResponseParser::failure($response->get_error_message());
         }
 
-        return SquarePaymentLookup::confirmCreated(
-            SquarePaymentResponseParser::fromHttp($response),
-            $amountCents,
-            $currency,
-            $accessToken
+        $parsed = SquarePaymentResponseParser::fromHttp($response);
+        if (empty($parsed['success'])) {
+            // Square can answer 2xx with a payment that is authorized but not captured. The submission
+            // fails, so release the hold instead of leaving it on the buyer's card.
+            $this->cancelPayment(SquarePaymentResponseParser::uncompletedPaymentId($response), $accessToken);
+
+            return $parsed;
+        }
+
+        return SquarePaymentLookup::confirmCreated($parsed, $amountCents, $currency, $accessToken);
+    }
+
+    private function cancelPayment(string $paymentId, string $accessToken): void
+    {
+        if ($paymentId === '') {
+            return;
+        }
+
+        $response = wp_remote_post(
+            SquareEnvironment::getApiBaseUrl() . '/payments/' . rawurlencode($paymentId) . '/cancel',
+            [
+                'headers' => $this->squareJsonHeaders($accessToken),
+                'body' => '{}',
+                'timeout' => 15,
+            ]
         );
+
+        $status = is_wp_error($response) ? 0 : (int) wp_remote_retrieve_response_code($response);
+        if ($status < 200 || $status >= 300) {
+            // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+            error_log('IvyForms: failed to cancel uncompleted Square payment ' . $paymentId);
+        }
     }
 
     public function getDecryptedAccessToken(): string
@@ -165,7 +191,7 @@ class SquarePaymentService
     {
         return [
             'Authorization' => 'Bearer ' . $accessToken,
-            'Square-Version' => '2024-10-17',
+            'Square-Version' => SquareEnvironment::API_VERSION,
         ];
     }
 
@@ -185,25 +211,6 @@ class SquarePaymentService
         $settings = $this->settingsService->getSetting('payment', 'square');
 
         return is_array($settings) ? $settings : [];
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    public function getPrimaryLocationFromApi(): array
-    {
-        $locations = $this->getLocations();
-        if (empty($locations)) {
-            return [];
-        }
-
-        foreach ($locations as $location) {
-            if (!empty($location['status']) && $location['status'] === 'ACTIVE') {
-                return $location;
-            }
-        }
-
-        return $locations[0];
     }
 
     /**

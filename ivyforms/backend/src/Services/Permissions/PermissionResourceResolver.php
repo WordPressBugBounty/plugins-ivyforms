@@ -13,10 +13,12 @@ if (!defined('ABSPATH')) {
 
 use IvyForms\Repository\Confirmation\ConfirmationRepositoryInterface;
 use IvyForms\Repository\Entry\EntryRepositoryInterface;
+use IvyForms\Repository\GoogleSheets\GoogleSheetsRepositoryInterface;
 use IvyForms\Repository\Notification\NotificationRepositoryInterface;
 
 /**
- * Resolves owning form IDs for REST resources keyed by entity id (entry, notification, confirmation).
+ * Resolves owning form IDs for REST resources keyed by entity id
+ * (entry, notification, confirmation, Google Sheets integration).
  */
 final class PermissionResourceResolver
 {
@@ -26,14 +28,34 @@ final class PermissionResourceResolver
 
     private ConfirmationRepositoryInterface $confirmationRepository;
 
+    private GoogleSheetsRepositoryInterface $googleSheetsRepository;
+
     public function __construct(
         NotificationRepositoryInterface $notificationRepository,
         EntryRepositoryInterface $entryRepository,
-        ConfirmationRepositoryInterface $confirmationRepository
+        ConfirmationRepositoryInterface $confirmationRepository,
+        GoogleSheetsRepositoryInterface $googleSheetsRepository
     ) {
         $this->notificationRepository  = $notificationRepository;
         $this->entryRepository         = $entryRepository;
         $this->confirmationRepository    = $confirmationRepository;
+        $this->googleSheetsRepository  = $googleSheetsRepository;
+    }
+
+    public function formIdFromGoogleSheetsIntegrationId(int $integrationId): ?int
+    {
+        if ($integrationId <= 0) {
+            return null;
+        }
+
+        $integration = $this->googleSheetsRepository->findById($integrationId);
+        if ($integration === null) {
+            return null;
+        }
+
+        $formId = $integration->getFormId();
+
+        return $formId > 0 ? $formId : null;
     }
 
     public function formIdFromNotificationId(int $notificationId): ?int

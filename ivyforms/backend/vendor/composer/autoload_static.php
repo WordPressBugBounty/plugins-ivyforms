@@ -4,7 +4,7 @@
 
 namespace Composer\Autoload;
 
-class ComposerStaticInitd32dafa1a995e47c3886d495a6c1a9df
+class ComposerStaticInit986f8d692623f8151e9ac261eedc7eff
 {
     public static $files = array (
         '2d223b650b5c56928c1affa16ee5cfe2' => __DIR__ . '/..' . '/wordpress/abilities-api/includes/bootstrap.php',
@@ -44,9 +44,9 @@ class ComposerStaticInitd32dafa1a995e47c3886d495a6c1a9df
     public static function getInitializer(ClassLoader $loader)
     {
         return \Closure::bind(function () use ($loader) {
-            $loader->prefixLengthsPsr4 = ComposerStaticInitd32dafa1a995e47c3886d495a6c1a9df::$prefixLengthsPsr4;
-            $loader->prefixDirsPsr4 = ComposerStaticInitd32dafa1a995e47c3886d495a6c1a9df::$prefixDirsPsr4;
-            $loader->classMap = ComposerStaticInitd32dafa1a995e47c3886d495a6c1a9df::$classMap;
+            $loader->prefixLengthsPsr4 = ComposerStaticInit986f8d692623f8151e9ac261eedc7eff::$prefixLengthsPsr4;
+            $loader->prefixDirsPsr4 = ComposerStaticInit986f8d692623f8151e9ac261eedc7eff::$prefixDirsPsr4;
+            $loader->classMap = ComposerStaticInit986f8d692623f8151e9ac261eedc7eff::$classMap;
 
         }, null, ClassLoader::class);
     }

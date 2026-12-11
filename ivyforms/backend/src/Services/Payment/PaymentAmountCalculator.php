@@ -2,11 +2,18 @@
 
 namespace IvyForms\Services\Payment;
 
+use IvyForms\Common\Features\Features;
+
 /**
  * Server-side payment total calculation from product/quantity fields.
  */
 class PaymentAmountCalculator
 {
+    /**
+     * Release flag for pairing each product with its mapped quantity, else the first unmapped one.
+     */
+    public const QUANTITY_PAIRING_FLAG = 'payment-quantity-pairing';
+
     private ProductSelectionSubtotalCalculator $productSubtotalCalculator;
 
     public function __construct(?ProductSelectionSubtotalCalculator $productSubtotalCalculator = null)
@@ -115,12 +122,9 @@ class PaymentAmountCalculator
             $productKey = 'product_' . $productIndex;
             $rawProduct = $submissionData[$productKey] ?? null;
 
-            $quantityField = $this->findLinkedQuantityField(
-                $productIndex,
-                $quantities,
-                $usedQuantityIndexes,
-                $position
-            );
+            $quantityField = Features::enabled(self::QUANTITY_PAIRING_FLAG)
+                ? $this->findQuantityForProduct($productIndex, $quantities, $usedQuantityIndexes)
+                : $this->findLinkedQuantityField($productIndex, $quantities, $usedQuantityIndexes, $position);
 
             if ($quantityField !== null) {
                 $usedQuantityIndexes[] = (int) ($quantityField['fieldIndex'] ?? 0);
@@ -177,6 +181,55 @@ class PaymentAmountCalculator
         );
 
         return $unused[$position] ?? null;
+    }
+
+    /**
+     * The quantity mapped to this product, else the first remaining quantity mapped to no product.
+     * A quantity mapped to another product is never used. The public Total and Pro's Total
+     * resolver (TotalCartTotalResolver::matchQuantity) pair the same way.
+     *
+     * @param array<int, array<string, mixed>> $quantities
+     * @param array<int, int> $usedQuantityIndexes
+     * @return array<string, mixed>|null
+     */
+    private function findQuantityForProduct(
+        int $productIndex,
+        array $quantities,
+        array $usedQuantityIndexes
+    ): ?array {
+        $unlinked = [];
+
+        foreach ($quantities as $quantityField) {
+            if (in_array((int) ($quantityField['fieldIndex'] ?? 0), $usedQuantityIndexes, true)) {
+                continue;
+            }
+
+            $linkedIndex = $this->linkedProductIndex($quantityField);
+            if ($linkedIndex === $productIndex) {
+                return $quantityField;
+            }
+
+            if ($linkedIndex === null) {
+                $unlinked[] = $quantityField;
+            }
+        }
+
+        return $unlinked[0] ?? null;
+    }
+
+    /**
+     * Read like parseQuantityFieldConfig() in the browser: a missing or negative index is unmapped.
+     *
+     * @param array<string, mixed> $quantityField
+     */
+    private function linkedProductIndex(array $quantityField): ?int
+    {
+        $linked = $this->parseQuantityConfig($quantityField)['linkedProductFieldIndex'] ?? null;
+        if (!is_numeric($linked) || (float) $linked < 0) {
+            return null;
+        }
+
+        return (int) round((float) $linked);
     }
 
     /**

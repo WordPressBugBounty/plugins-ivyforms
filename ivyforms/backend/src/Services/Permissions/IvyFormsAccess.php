@@ -12,7 +12,7 @@ if (!defined('ABSPATH')) {
 }
 
 /**
- * Site-wide access helpers for IvyForms admin (REST, menus, previews).
+ * Site-wide access helpers for IvyForms admin (REST, menus).
  *
  * Implicit elevated access (no IvyForms caps required):
  * - Multisite: super admins only.
@@ -78,14 +78,6 @@ final class IvyFormsAccess
     public static function canUseBlockEditor(): bool
     {
         return current_user_can('edit_posts') || current_user_can('edit_theme_options');
-    }
-
-    public static function canAccessFormPreview(): bool
-    {
-        return self::hasImplicitElevatedAccess()
-            || current_user_can(self::CAP_MANAGE_ALL)
-            || current_user_can(PermissionCatalog::wpCapability('add_edit_forms'))
-            || current_user_can(self::CAP_ACCESS_PLUGIN);
     }
 
     /**

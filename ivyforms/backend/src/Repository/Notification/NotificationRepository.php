@@ -12,6 +12,7 @@ use IvyForms\Entity\Notification\Notification;
 use IvyForms\Factory\Notification\NotificationFactory;
 use IvyForms\Repository\AbstractRepository;
 use IvyForms\Repository\Notification\NotificationRepositoryInterface;
+use IvyForms\Repository\VisibleFormIdsQueryFilter;
 use IvyForms\Services\Translations\BackendStrings;
 
 class NotificationRepository extends AbstractRepository implements NotificationRepositoryInterface
@@ -194,6 +195,18 @@ class NotificationRepository extends AbstractRepository implements NotificationR
         return array_map(function ($row) {
             return call_user_func([static::FACTORY, 'create'], $row);
         }, $rows);
+    }
+
+    /**
+     * @param array<string, mixed>|null $params
+     * @param array<int, string> $whereClauses
+     * @param array<int|string, mixed> $queryParams
+     */
+    protected function addFilterClauses(?array $params, array &$whereClauses, array &$queryParams): void
+    {
+        parent::addFilterClauses($params, $whereClauses, $queryParams);
+
+        VisibleFormIdsQueryFilter::apply($params, $whereClauses, $queryParams, 'formId');
     }
 
     /**

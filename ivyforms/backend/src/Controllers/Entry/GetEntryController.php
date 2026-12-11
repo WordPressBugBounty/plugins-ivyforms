@@ -15,6 +15,7 @@ use IvyForms\Controllers\Controller;
 use IvyForms\Services\Amelia\AmeliaService;
 use IvyForms\Services\Entry\EntryService;
 use IvyForms\Services\Form\FormService;
+use IvyForms\Services\Permissions\PermissionGate;
 use IvyForms\Services\Translations\BackendStrings;
 use WP_REST_Request;
 use WP_REST_Response;
@@ -29,12 +30,18 @@ class GetEntryController extends Controller
     private EntryService $entryService;
     private AmeliaService $ameliaService;
     private FormService $formService;
+    private PermissionGate $permissionGate;
 
-    public function __construct(EntryService $entryService, AmeliaService $ameliaService, FormService $formService)
-    {
-        $this->entryService  = $entryService;
-        $this->ameliaService = $ameliaService;
-        $this->formService   = $formService;
+    public function __construct(
+        EntryService $entryService,
+        AmeliaService $ameliaService,
+        FormService $formService,
+        PermissionGate $permissionGate
+    ) {
+        $this->entryService   = $entryService;
+        $this->ameliaService  = $ameliaService;
+        $this->formService    = $formService;
+        $this->permissionGate = $permissionGate;
     }
 
     /**
@@ -66,12 +73,26 @@ class GetEntryController extends Controller
         }
         $entryArray = $entry->toArray();
         $entryArray['ameliaBookingUrls'] = $this->ameliaService->getBookingUrlsByEntryId($entryId);
+        // For this entry's form: a grant limited to other forms does not open edit mode here.
+        $entryArray['canEdit'] = $this->permissionGate->canEditEntrySubmissions((int) $entry->getFormId());
 
         $entryFields = $this->entryService->getEntryFieldManager()->getEntryFields([$entryArray], false, true);
 
-        return new WP_REST_Response([
+        $response = [
             'entry' => $entryArray,
             'fields' => $entryFields,
-        ], 200);
+        ];
+
+        /**
+         * Filters the single-entry response payload before it is returned to the admin UI.
+         *
+         * @since 0.4.0
+         *
+         * @param array{entry: array<string, mixed>, fields: array<int, mixed>} $response Entry payload.
+         * @param int                                                            $entryId  Entry ID.
+         */
+        $filteredResponse = apply_filters('ivyforms/entry/get_response', $response, $entryId);
+
+        return new WP_REST_Response($filteredResponse, 200);
     }
 }

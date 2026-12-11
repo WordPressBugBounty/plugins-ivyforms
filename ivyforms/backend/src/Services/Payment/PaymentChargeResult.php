@@ -42,6 +42,14 @@ final class PaymentChargeResult
     private ?string $providerMeta;
 
     /**
+     * What a gateway reports about a subscription it started for this submission (IVY-1797);
+     * null for a one-time charge. Shape: {@see self::withSubscription()}.
+     *
+     * @var array<string, mixed>|null
+     */
+    private ?array $subscription = null;
+
+    /**
      * @param array{
      *     status: string,
      *     paymentMethod: string,
@@ -230,6 +238,35 @@ final class PaymentChargeResult
     public function getProviderMeta(): ?string
     {
         return $this->providerMeta;
+    }
+
+    /**
+     * The same result for a submission that started a subscription.
+     *
+     * @param array{
+     *     gatewaySubscriptionId: string,
+     *     gatewayCustomerId?: string|null,
+     *     status: string,
+     *     nextRenewalAt?: int|null,
+     *     trialEndsAt?: int|null,
+     *     manageUrl?: string|null,
+     *     providerMeta?: string|null
+     * } $subscription Dates are Unix timestamps; status is one of Subscription::STATUSES.
+     */
+    public function withSubscription(array $subscription): self
+    {
+        $copy = clone $this;
+        $copy->subscription = $subscription;
+
+        return $copy;
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    public function getSubscription(): ?array
+    {
+        return $this->subscription;
     }
 
     /**

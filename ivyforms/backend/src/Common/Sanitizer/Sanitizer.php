@@ -7,15 +7,26 @@
 
 namespace IvyForms\Common\Sanitizer;
 
+use IvyForms\Common\Features\Features;
 use IvyForms\Common\Constants\SupportedCurrencyCodes;
+use IvyForms\Common\Helpers\PartialLifecycleHelper;
+use IvyForms\Common\Helpers\UrlPlaceholderSlot;
 use IvyForms\Common\Upload\UploadFileExtensionPolicy;
 use IvyForms\Common\Exceptions\ForbiddenException;
 use IvyForms\Common\Exceptions\InvalidArgumentException;
+use IvyForms\Services\Confirmation\ConfirmationRedirectUrl;
+use IvyForms\Common\Helpers\PhoneCountryHelper;
+use IvyForms\Entity\Entry\Entry;
 use IvyForms\Services\Field\FieldType;
+use IvyForms\Common\Helpers\ShortcodeParameter;
 use IvyForms\Services\Form\Style\StyleConstants;
 use IvyForms\Services\Template\TemplateDefaults;
 use IvyForms\Services\Translations\BackendStrings;
+use IvyForms\ValueObjects\Form\PrivacySettings;
 use IvyForms\Services\WhatsNew\WhatsNewService;
+use IvyForms\ValueObjects\Form\FormSettings;
+use IvyForms\ValueObjects\Form\SubscriptionSettings;
+use IvyForms\ValueObjects\Payment\Payment as PaymentValueObject;
 
 class Sanitizer
 {
@@ -127,7 +138,7 @@ class Sanitizer
      *
      * @param mixed $paymentSettings
      *
-     * @return array{currency:string}
+     * @return array{currency:string, subscription?: array<string, bool|int|string>}
      */
     public static function sanitizePaymentSettings($paymentSettings): array
     {
@@ -143,7 +154,7 @@ class Sanitizer
      *
      * @param array<string, mixed> $paymentSettings
      *
-     * @return array{currency:string}
+     * @return array{currency:string, subscription?: array<string, bool|int|string>}
      */
     private static function sanitizePaymentSettingsInner(array $paymentSettings): array
     {
@@ -153,8 +164,61 @@ class Sanitizer
             $code = SupportedCurrencyCodes::DEFAULT_CODE;
         }
 
+        $sanitized = ['currency' => $code];
+        // Kept only when sent, so a payload without it does not read as "subscription off".
+        if (array_key_exists('subscription', $paymentSettings)) {
+            $sanitized['subscription'] = (new SubscriptionSettings($paymentSettings['subscription']))->toArray();
+        }
+
+        return $sanitized;
+    }
+
+    /**
+     * Sanitize privacy settings payload (inner shape stored in form settings / API).
+     *
+     * Automatic deletion is permanent, so a period that is not a whole number of days inside
+     * the allowed range is refused while deletion is on, never replaced with another period.
+     * With deletion off the period falls back to the default.
+     *
+     * @param mixed $privacySettings
+     *
+     * @return array{
+     *     deleteOldEntries: bool,
+     *     deleteOldEntriesAfterDays: int,
+     *     personalDataRequests: bool,
+     *     personalDataEmailField: int,
+     *     personalDataExport: list<string>,
+     *     doNotStoreIp: bool
+     * }
+     * @throws InvalidArgumentException
+     */
+    public static function sanitizePrivacySettings($privacySettings): array
+    {
+        if (!is_array($privacySettings)) {
+            $privacySettings = [];
+        }
+
+        $deleteOldEntries = filter_var(
+            $privacySettings[PrivacySettings::KEY_DELETE_OLD_ENTRIES] ?? false,
+            FILTER_VALIDATE_BOOLEAN
+        );
+        $days = PrivacySettings::parseDays($privacySettings[PrivacySettings::KEY_DELETE_AFTER_DAYS] ?? null);
+
+        if ($deleteOldEntries && $days === null) {
+            throw new InvalidArgumentException(
+                BackendStrings::getSettingsFormBuilderStrings()['delete_old_entries_days_invalid']
+            );
+        }
+
+        $personalData = new PrivacySettings($privacySettings);
+
         return [
-            'currency' => $code,
+            PrivacySettings::KEY_DELETE_OLD_ENTRIES        => $deleteOldEntries,
+            PrivacySettings::KEY_DELETE_AFTER_DAYS         => $days ?? PrivacySettings::DEFAULT_DELETE_AFTER_DAYS,
+            PrivacySettings::KEY_PERSONAL_DATA_REQUESTS    => $personalData->isPersonalDataRequests(),
+            PrivacySettings::KEY_PERSONAL_DATA_EMAIL_FIELD => $personalData->getPersonalDataEmailField(),
+            PrivacySettings::KEY_PERSONAL_DATA_EXPORT      => $personalData->getPersonalDataExport(),
+            PrivacySettings::KEY_DO_NOT_STORE_IP           => $personalData->isDoNotStoreIp(),
         ];
     }
 
@@ -261,6 +325,8 @@ class Sanitizer
             'published'             => (bool)($data['published'] ?? false),
             'showDescription'       => (bool)($data['showDescription'] ?? false),
             'storeEntries'          => (bool)($data['storeEntries'] ?? false),
+            'akismetEnabled'        => (bool)($data['akismetEnabled'] ?? false),
+            'akismetAction'         => FormSettings::normalizeAkismetAction($data['akismetAction'] ?? null),
             'fields'                => self::sanitizeFields($fields),
             'integrationSettings'   => self::sanitizeIntegrationSettings(
                 $data['integrationSettings'] ?? []
@@ -271,6 +337,9 @@ class Sanitizer
             ),
             'paymentSettings'       => self::sanitizePaymentSettings(
                 $data['paymentSettings'] ?? []
+            ),
+            'privacySettings'       => self::sanitizePrivacySettings(
+                $data['privacySettings'] ?? []
             ),
         ];
 
@@ -411,7 +480,7 @@ class Sanitizer
             'enabled'    => (bool)($data['enabled'] ?? true),
             'showForm'   => (bool)($data['showForm'] ?? false),
             'message'    => HtmlSanitizer::sanitizeEditorContent($data['message'] ?? ''),
-            'url'        => sanitize_url(
+            'url'        => ConfirmationRedirectUrl::sanitizeForStorage(
                 isset($data['url']) ? urldecode($data['url']) : ''
             ),
             'page'       => sanitize_text_field($data['page'] ?? ''),
@@ -419,6 +488,34 @@ class Sanitizer
             'isDefault'  => (bool)($data['isDefault'] ?? false),
             'smartLogic' => self::sanitizeNotificationSmartLogic($data['smartLogic'] ?? false),
         ];
+    }
+
+    /**
+     * The global PDF settings as the settings page sends them: text is cleaned (line breaks
+     * are kept for the address), numbers and switches pass, anything else is dropped. The
+     * allowed values of each setting are checked by PdfSettingsService.
+     *
+     * @param mixed[] $data
+     *
+     * @return array<string, string|int|float|bool>
+     */
+    public static function sanitizePdfSettingsData(array $data): array
+    {
+        $sanitized = [];
+        foreach ($data as $key => $value) {
+            // Setting names are camelCase, which sanitize_key() would lower.
+            if (!is_string($key) || preg_match('/^[A-Za-z0-9_]+$/', $key) !== 1) {
+                continue;
+            }
+
+            if (is_string($value)) {
+                $sanitized[$key] = sanitize_textarea_field($value);
+            } elseif (is_int($value) || is_float($value) || is_bool($value)) {
+                $sanitized[$key] = $value;
+            }
+        }
+
+        return $sanitized;
     }
 
     /**
@@ -483,6 +580,10 @@ class Sanitizer
                 'description'               => HtmlSanitizer::sanitizeFieldDescription($field['description'] ?? ''),
                 'requiredMessage'           => sanitize_text_field($field['requiredMessage'] ?? ''),
                 'cssClasses'                => HtmlSanitizer::sanitizeCssClasses($field['cssClasses'] ?? ''),
+                'shortcodeParameter'        => ShortcodeParameter::normalize(
+                    $field['shortcodeParameter'] ?? ''
+                ),
+                'urlPlaceholder'            => UrlPlaceholderSlot::normalize($field['urlPlaceholder'] ?? ''),
                 'fieldOptions'              => self::sanitizeFieldOptions($field['fieldOptions'] ?? []),
                 'shuffleOptions'            => (bool)($field['shuffleOptions'] ?? false),
                 'showValues'                => (bool)($field['showValues'] ?? false),
@@ -494,6 +595,12 @@ class Sanitizer
                 'confirmFieldHideLabel'     => (bool)($field['confirmFieldHideLabel'] ?? false),
                 'phoneFormat'               => self::sanitizePhoneFormat($field['phoneFormat'] ?? ''),
                 'phoneAutoDetect'           => (bool)($field['phoneAutoDetect'] ?? false),
+                'phonePreferredCountries'   => PhoneCountryHelper::sanitizeCountryCodes(
+                    $field['phonePreferredCountries'] ?? []
+                ),
+                'phoneDefaultCountry'       => PhoneCountryHelper::sanitizeCountryCode(
+                    $field['phoneDefaultCountry'] ?? ''
+                ),
                 'minValue'                  => self::sanitizeNumericValue($field['minValue'] ?? null),
                 'maxValue'                  => self::sanitizeNumericValue($field['maxValue'] ?? null),
                 'step'                      => (float)($field['step'] ?? 1.0),
@@ -543,6 +650,11 @@ class Sanitizer
                     : (is_array($field['settings'] ?? null) && isset($field['settings']['subFieldIndex'])
                         ? (int)$field['settings']['subFieldIndex']
                         : null),
+                'dynamicChoicesSource'      => self::sanitizeDynamicChoicesSource(
+                    $field['dynamicChoicesSource'] ?? 'off'
+                ),
+                'dynamicChoicesPostType'    => sanitize_key((string) ($field['dynamicChoicesPostType'] ?? '')),
+                'dynamicChoicesTaxonomy'    => sanitize_key((string) ($field['dynamicChoicesTaxonomy'] ?? '')),
             ];
 
             /**
@@ -557,6 +669,34 @@ class Sanitizer
              */
             return apply_filters('ivyforms/sanitizer/field_properties', $sanitizedField, $field);
         }, $fields);
+    }
+
+    /**
+     * Source and target of a dynamic choices request; an unknown source becomes 'off'.
+     *
+     * @param mixed $source
+     * @param mixed $target
+     * @return array{source: string, target: string}
+     */
+    public static function sanitizeDynamicChoicesParams($source, $target): array
+    {
+        return [
+            'source' => self::sanitizeDynamicChoicesSource($source ?? 'off'),
+            'target' => sanitize_key(is_scalar($target) ? (string) $target : ''),
+        ];
+    }
+
+    /**
+     * @param mixed $source
+     */
+    private static function sanitizeDynamicChoicesSource($source): string
+    {
+        $normalized = sanitize_key(is_scalar($source) ? (string) $source : '');
+        if ($normalized === 'post_type' || $normalized === 'taxonomy') {
+            return $normalized;
+        }
+
+        return 'off';
     }
 
     /**
@@ -1017,7 +1157,8 @@ class Sanitizer
             && $params['filters']['lifecycleStatus'] !== ''
         ) {
             $lifecycle = sanitize_text_field($params['filters']['lifecycleStatus']);
-            if (in_array($lifecycle, ['draft', 'submitted', 'expiring_soon'], true)) {
+            $known = array_merge(['submitted', 'expiring_soon'], PartialLifecycleHelper::all());
+            if (in_array($lifecycle, $known, true)) {
                 $filters['lifecycleStatus'] = $lifecycle;
             }
         }
@@ -1052,6 +1193,23 @@ class Sanitizer
         $sanitized['filters']['status'] = in_array($status, $statuses, true) ? $status : '';
 
         return $sanitized;
+    }
+
+    /**
+     * The payment type the payments list filters by (IVY-1797); empty for all types and while
+     * subscriptions are off.
+     *
+     * @param array<string, mixed> $params
+     */
+    public static function sanitizePaymentTypeFilter(array $params): string
+    {
+        if (!SubscriptionSettings::isFeatureEnabled()) {
+            return '';
+        }
+
+        $type = sanitize_key((string) ($params['filters']['type'] ?? ''));
+
+        return in_array($type, PaymentValueObject::TYPES, true) ? $type : '';
     }
 
     /**
@@ -1334,6 +1492,12 @@ class Sanitizer
             case 'hidden':
                 return self::sanitizeText($value);
 
+            case 'textarea':
+                // Post Creation (IVY-1560) maps Paragraph answers to post content, so they keep markup.
+                if (Features::enabled('post-creation')) {
+                    return self::sanitizeMultilineContent($value);
+                }
+                // no break
             default:
                 $filtered = self::filterSubmissionFieldValue($fieldType, $value);
                 if ($filtered !== null) {
@@ -1517,6 +1681,20 @@ class Sanitizer
         }
 
         return wp_kses_post(sanitize_text_field($text));
+    }
+
+    /**
+     * Textareas keep line breaks and post-safe HTML. sanitize_text_field() collapses both.
+     *
+     * @param mixed $value
+     */
+    private static function sanitizeMultilineContent($value): string
+    {
+        if (!is_scalar($value)) {
+            return '';
+        }
+
+        return wp_kses_post(HtmlSanitizer::removeScriptAndStyleBlocks((string) $value));
     }
 
     /**
@@ -2399,28 +2577,15 @@ class Sanitizer
     }
 
     /**
-     * Sanitize color value (hex, rgb, rgba)
+     * Sanitize a style color to a single CSS color value ('' otherwise), so it cannot add
+     * declarations or rules to the generated stylesheet.
      *
      * @param string $color
      * @return string
      */
     private static function sanitizeColor(string $color): string
     {
-        // Allow hex colors, rgb(), rgba(), color names
-        $color = trim($color);
-
-        // Check if it's a hex color
-        if (preg_match('/^#[a-f0-9]{6}$/i', $color) || preg_match('/^#[a-f0-9]{3}$/i', $color)) {
-            return $color;
-        }
-
-        // Check if it's rgb() or rgba()
-        if (preg_match('/^rgba?\([0-9,.\s]+\)$/i', $color)) {
-            return sanitize_text_field($color);
-        }
-
-        // Default safe color
-        return sanitize_text_field($color);
+        return CssSanitizer::sanitizeStrictColor($color);
     }
 
     /**
@@ -2492,6 +2657,10 @@ class Sanitizer
     public static function sanitizeEntryStatus(string $status): string
     {
         $allowedStatuses = ['read', 'unread'];
+        // Spam is a status only while Akismet (IVY-1638) is released.
+        if (Features::enabled('akismet')) {
+            $allowedStatuses[] = Entry::STATUS_SPAM;
+        }
         $status = sanitize_text_field($status);
         return in_array($status, $allowedStatuses, true) ? $status : 'unread';
     }

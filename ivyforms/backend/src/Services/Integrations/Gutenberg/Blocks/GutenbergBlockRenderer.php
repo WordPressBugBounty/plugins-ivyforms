@@ -25,18 +25,30 @@ use IvyForms\Services\Translations\BackendStrings;
  */
 class GutenbergBlockRenderer
 {
+    private const BLOCK_RENDERER_ROUTE = '/wp/v2/block-renderer/';
+
     /**
-     * Determine if current request is an editor / REST preview request
+     * Whether this render is the block editor's preview (ServerSideRender): a
+     * block-renderer REST request by a user who can edit posts.
+     *
+     * Not any REST or JSON request: an anonymous visitor can send
+     * `Accept: application/json`, or read a page through /wp/v2/pages, and must
+     * get the public output, not the preview payload.
      *
      * @return bool
      */
     public static function isEditorPreviewRequest(): bool
     {
-        if (defined('REST_REQUEST') && REST_REQUEST) {
-            return true;
+        global $wp;
+
+        if (!defined('REST_REQUEST') || !REST_REQUEST || !current_user_can('edit_posts')) {
+            return false;
         }
 
-        return function_exists('wp_is_json_request') && wp_is_json_request();
+        // Set for /wp-json/... and ?rest_route=... alike.
+        $restRoute = isset($wp->query_vars['rest_route']) ? (string) $wp->query_vars['rest_route'] : '';
+
+        return strpos($restRoute, self::BLOCK_RENDERER_ROUTE) === 0;
     }
 
     /**

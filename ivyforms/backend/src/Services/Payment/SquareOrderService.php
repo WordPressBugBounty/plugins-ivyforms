@@ -12,7 +12,6 @@ use IvyForms\Services\Translations\BackendStrings;
  */
 class SquareOrderService
 {
-    private const SQUARE_VERSION = '2024-10-17';
     private const CUSTOMER_TRANSIENT_PREFIX = 'ivyforms_sq_cust_';
     private const CUSTOMER_TRANSIENT_TTL = 7 * DAY_IN_SECONDS;
 
@@ -176,7 +175,11 @@ class SquareOrderService
             return null;
         }
 
-        $transientKey = self::CUSTOMER_TRANSIENT_PREFIX . md5($email);
+        // A customer ID belongs to one seller in one Square environment, so the key holds both. A site
+        // that connects another account, or moves from sandbox to production, starts with an empty cache.
+        $settings = $this->squarePaymentService->getSquareSettings();
+        $seller = SquareEnvironment::getApiBaseUrl() . '|' . (string) ($settings['merchantId'] ?? '');
+        $transientKey = self::CUSTOMER_TRANSIENT_PREFIX . md5($seller . '|' . strtolower($email));
         $cached = get_transient($transientKey);
         if ($cached !== false && $cached !== '') {
             return (string) $cached;
@@ -289,7 +292,7 @@ class SquareOrderService
         return [
             'Authorization' => 'Bearer ' . $accessToken,
             'Content-Type'  => 'application/json',
-            'Square-Version' => self::SQUARE_VERSION,
+            'Square-Version' => SquareEnvironment::API_VERSION,
         ];
     }
 

@@ -23,6 +23,7 @@ class RecaptchaService implements CaptchaServiceInterface
     private const GOOGLE_RECAPTCHA_VERIFY_URL = 'https://www.google.com/recaptcha/api/siteverify';
     private const GOOGLE_RECAPTCHA_SCRIPT_URL = 'https://www.google.com/recaptcha/api.js';
     private const MIN_SCORE_V3 = 0.5; // Minimum score for reCAPTCHA v3
+    private const ACTION_V3 = 'submit'; // Action the form passes to grecaptcha.execute()
 
     private SettingsService $settingsService;
 
@@ -116,7 +117,8 @@ class RecaptchaService implements CaptchaServiceInterface
     }
 
     /**
-     * Validate reCAPTCHA v3 score
+     * Validate reCAPTCHA v3 score and action. A token issued for another action on the same
+     * site key (e.g. a login form) must not pass a form submission.
      *
      * @param array<string, mixed> $verificationResult
      * @return bool
@@ -126,8 +128,9 @@ class RecaptchaService implements CaptchaServiceInterface
         $isSuccess = $verificationResult['success'] ?? false;
         $score = (float) ($verificationResult['score'] ?? 0);
         $minScore = apply_filters('ivyforms_recaptcha_v3_min_score', self::MIN_SCORE_V3);
+        $action = $verificationResult['action'] ?? '';
 
-        return $isSuccess === true && $score >= $minScore;
+        return $isSuccess === true && $score >= $minScore && $action === self::ACTION_V3;
     }
 
     /**

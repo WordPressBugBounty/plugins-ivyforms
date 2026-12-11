@@ -2,6 +2,9 @@
 
 namespace IvyForms\Services\Shortcode\Helpers;
 
+use IvyForms\Common\Features\Features;
+use IvyForms\Common\Helpers\PhoneCountryHelper;
+use IvyForms\Common\Helpers\RtlHelper;
 use IvyForms\Factory\Field\FieldFactory;
 use IvyForms\Factory\Security\SecurityServiceFactory;
 use IvyForms\Services\Payment\SquareEnvironment;
@@ -157,7 +160,7 @@ class ShortcodeHelper
         self::registerFrontendStyleHandles();
 
         $mainScriptDeps = [];
-        if (self::formHasPaymentField($formList)) {
+        if (Features::enabled('square') && self::formHasPaymentField($formList)) {
             wp_enqueue_script(
                 'square-web-payments-sdk',
                 SquareEnvironment::getWebPaymentsSdkUrl(),
@@ -178,7 +181,9 @@ class ShortcodeHelper
         // Enqueue captcha scripts and localize captcha config
         self::enqueueCaptchaAndLocalize($scriptId, $formList);
 
-        SquareFrontendConfigHelper::localizeConfigIfNeeded($scriptId, $formList);
+        if (Features::enabled('square')) {
+            SquareFrontendConfigHelper::localizeConfigIfNeeded($scriptId, $formList);
+        }
 
         // Localize common frontend data (forms, labels, urls, api settings, date formats)
         self::localizeFormListAndLabels($scriptId, $formList);
@@ -355,6 +360,12 @@ class ShortcodeHelper
                 'root' => esc_url_raw(rest_url()),
                 'nonce' => wp_create_nonce('wp_rest'),
                 'namespace' => Routes::$routeNamespace,
+                'rtl' => RtlHelper::isActive(),
+                // Only the release flags the form app reads (isFeatureEnabled()); the admin gets them all.
+                'features' => array_merge(
+                    ['payment-quantity-pairing' => Features::enabled('payment-quantity-pairing')],
+                    PhoneCountryHelper::featureFlags()
+                ),
             ]
         );
 

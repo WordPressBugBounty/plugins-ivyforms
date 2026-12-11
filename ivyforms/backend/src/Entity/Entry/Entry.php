@@ -7,7 +7,10 @@
 
 namespace IvyForms\Entity\Entry;
 
+use IvyForms\Common\Exceptions\InvalidArgumentException;
 use IvyForms\Common\Helpers\EntryHelper;
+use IvyForms\Common\Helpers\PartialLifecycleHelper;
+use IvyForms\Services\Translations\BackendStrings;
 use IvyForms\ValueObjects\Entry\Entry as EntryValueObject;
 
 /**
@@ -21,6 +24,9 @@ class Entry
     public const LIFECYCLE_DRAFT = 'draft';
     public const LIFECYCLE_SUBMITTED = 'submitted';
     public const DEFAULT_LIFECYCLE_STATUS = self::LIFECYCLE_SUBMITTED;
+
+    /** Marked as spam, by Akismet or by hand. Kept out of the entry lists and counts. */
+    public const STATUS_SPAM = 'spam';
 
     /**
      * @var EntryValueObject
@@ -261,7 +267,7 @@ class Entry
     }
 
     /**
-     * Get the lifecycle status of the entry (`draft` or `submitted`).
+     * Get the lifecycle status of the entry: `submitted`, `draft`, or a status an add-on registered.
      *
      * @return string The lifecycle status.
      */
@@ -278,6 +284,59 @@ class Entry
     public function isDraft(): bool
     {
         return $this->getLifecycleStatus() === self::LIFECYCLE_DRAFT;
+    }
+
+    /**
+     * Check if the entry is not a submission yet: a draft, or a partial entry of an add-on.
+     */
+    public function isPartial(): bool
+    {
+        return $this->getLifecycleStatus() !== self::LIFECYCLE_SUBMITTED;
+    }
+
+    /**
+     * Turn a new entry into a partial one of an add-on. The token column holds a hash the
+     * add-on finds the same row by later.
+     *
+     * @param string $lifecycleStatus A status registered through `ivyforms/entry/partial_lifecycle_statuses`.
+     * @param string $tokenHash SHA-256 hash of the add-on's token.
+     *
+     * @throws InvalidArgumentException When the status is not registered.
+     */
+    public function startPartial(string $lifecycleStatus, string $tokenHash): void
+    {
+        if (!array_key_exists($lifecycleStatus, PartialLifecycleHelper::addOnStatuses())) {
+            throw new InvalidArgumentException('Unknown partial lifecycle status: ' . $lifecycleStatus);
+        }
+
+        $this->entry->lifecycleStatus = $lifecycleStatus;
+        $this->entry->resumeTokenHash = $tokenHash;
+    }
+
+    /**
+     * Move a not-submitted entry (a draft or an add-on's partial entry) to a registered add-on
+     * status, also its current one to change only the expiry. The expiring-soon time and the
+     * progress metadata are cleared; the token hash stays.
+     *
+     * @param string $lifecycleStatus A status registered through `ivyforms/entry/partial_lifecycle_statuses`.
+     * @param string|null $expiresAt Site time, `Y-m-d H:i:s`, or null for no expiry.
+     *
+     * @throws InvalidArgumentException When the entry is submitted or the status is not registered.
+     */
+    public function changePartialStatus(string $lifecycleStatus, ?string $expiresAt): void
+    {
+        $exceptionStrings = BackendStrings::getExceptionStrings();
+        if (!$this->isPartial()) {
+            throw new InvalidArgumentException($exceptionStrings['entry_already_submitted']);
+        }
+        if (!array_key_exists($lifecycleStatus, PartialLifecycleHelper::addOnStatuses())) {
+            throw new InvalidArgumentException(sprintf($exceptionStrings['unknown_partial_status'], $lifecycleStatus));
+        }
+
+        $this->entry->lifecycleStatus = $lifecycleStatus;
+        $this->entry->expiresAt = $expiresAt;
+        $this->entry->expiryWarningAt = null;
+        $this->entry->draftMeta = [];
     }
 
     /**
@@ -420,7 +479,9 @@ class Entry
             'dateTrashed'   => $this->getDateTrashed(),
             'status'        => $this->getStatus(),
             'ipAddress'     => $this->getIpAddress(),
-            'userAgent'     => $raw ? $this->getUserAgent() : EntryHelper::getBrowserName($this->getUserAgent()),
+            'userAgent'     => $raw
+                ? $this->getUserAgent()
+                : EntryHelper::getBrowserName((string) $this->getUserAgent()),
             'sourceURL'     => $this->getSourceURL(),
             'starred'       => $this->isStarred(),
             'lifecycleStatus' => $this->getLifecycleStatus(),

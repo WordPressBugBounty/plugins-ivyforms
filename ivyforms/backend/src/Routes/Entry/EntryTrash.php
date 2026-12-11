@@ -10,6 +10,7 @@ namespace IvyForms\Routes\Entry;
 use IvyForms\Vendor\DI\Container;
 use IvyForms\Vendor\DI\DependencyException;
 use IvyForms\Vendor\DI\NotFoundException;
+use IvyForms\Common\Helpers\TrashQueryHelper;
 use IvyForms\Controllers\Entry\EmptyEntriesTrashController;
 use IvyForms\Controllers\Entry\PermanentlyDeleteEntriesController;
 use IvyForms\Controllers\Entry\RestoreEntriesController;
@@ -29,6 +30,10 @@ class EntryTrash
      */
     public static function registerRoutes(Container $container, string $routeNamespace): void
     {
+        if (!TrashQueryHelper::isTrashEnabled()) {
+            return;
+        }
+
         $routePermissionService = $container->get(RoutePermissionService::class);
         $canDeleteEntries       = static function () use ($routePermissionService) {
             return $routePermissionService->canDeleteEntries();

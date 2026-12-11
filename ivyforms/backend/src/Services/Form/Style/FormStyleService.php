@@ -12,6 +12,8 @@ if (!defined('ABSPATH')) {
     exit; // Exit if accessed directly
 }
 
+use IvyForms\Common\Sanitizer\StyleColorSanitizer;
+
 /**
  * Class FormStyleService
  *
@@ -31,6 +33,11 @@ class FormStyleService
      */
     public static function generateFormCSS(int $formId, ?array $styleSettings, ?string $formType = null): string
     {
+        // Colors saved before save-time validation may still carry extra CSS rules.
+        if ($styleSettings !== null) {
+            $styleSettings = StyleColorSanitizer::sanitizeStyleColors($styleSettings);
+        }
+
         $resolvedCss = self::resolveFormCssOutput($formId, $styleSettings, $formType);
         if ($resolvedCss !== null) {
             return $resolvedCss;

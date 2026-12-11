@@ -9,6 +9,8 @@ namespace IvyForms\Common\Helpers;
 
 use IvyForms\Common\Sanitizer\Sanitizer;
 use IvyForms\Services\Translations\BackendStrings;
+use IvyForms\ValueObjects\Form\FormSettings;
+use IvyForms\ValueObjects\Form\PrivacySettings;
 
 /**
  * Maps form entity arrays to database row shapes for persistence.
@@ -27,12 +29,20 @@ class FormPersistenceHelper
             'showTitle'           => (int) $data['showTitle'],
             'showDescription'     => (int) $data['showDescription'],
             'storeEntries'        => (int) $data['storeEntries'],
+            'akismetEnabled'      => (int) !empty($data['akismetEnabled']),
+            'akismetAction'       => FormSettings::normalizeAkismetAction($data['akismetAction'] ?? null),
             'templateCategory'    => $data['templateCategory'] ?? null,
             'pages'               => $data['pages'] ?? [],
             'progressIndicator'   => $data['progressIndicator'] ?? [],
             'formActionButtons'   => $data['formActionButtons'] ?? self::defaultFormActionButtons(),
             'paymentSettings'     => Sanitizer::sanitizePaymentSettings($data['paymentSettings'] ?? null),
         ];
+
+        // FormRepository always passes it; other callers may leave it out.
+        if (array_key_exists('privacySettings', $data)) {
+            $settingsBlob['privacySettings'] = (new PrivacySettings($data['privacySettings']))
+                ->toArray()['privacySettings'];
+        }
 
         /**
          * Merge form-level extension data into the settings JSON column.

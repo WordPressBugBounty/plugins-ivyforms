@@ -20,10 +20,16 @@ class SlackFeedService
 
     private FormService $formService;
 
-    public function __construct(SlackFeedRepositoryInterface $repository, FormService $formService)
-    {
-        $this->repository  = $repository;
-        $this->formService = $formService;
+    private SlackFeedChannelAccess $channelAccess;
+
+    public function __construct(
+        SlackFeedRepositoryInterface $repository,
+        FormService $formService,
+        SlackFeedChannelAccess $channelAccess
+    ) {
+        $this->repository    = $repository;
+        $this->formService   = $formService;
+        $this->channelAccess = $channelAccess;
     }
 
     /**
@@ -69,6 +75,7 @@ class SlackFeedService
         $this->formService->assertFormNotTrashed($formId);
 
         $this->assertSchemaStoresFeedSettings($data);
+        $data = $this->channelAccess->protectHiddenChannels([], $data);
 
         $tableName = SlackFeedsTable::getTableName();
         $wpdb->query('START TRANSACTION');
@@ -115,6 +122,8 @@ class SlackFeedService
 
         $this->formService->assertFormNotTrashed($existing->getFormId());
 
+        // Also without `channels`: a legacy channelId can set the channel of a feed that has none.
+        $data = $this->channelAccess->protectHiddenChannels($existing->toArray(), $data);
         if (array_key_exists('channels', $data)) {
             $this->assertChannelsWithinLimit($data);
         }

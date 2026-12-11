@@ -3,7 +3,7 @@
  * Plugin Name: IvyForms - The innovative Contact Form Builder
  * Plugin URI: https://ivyforms.com
  * Description: Transform your WordPress site with IvyForms: a powerful, user-friendly plugin for creating and managing customizable forms effortlessly.
- * Version: 1.6
+ * Version: 1.7
  * Requires PHP: 7.4
  * Author: Melograno Ventures
  * Author URI: https://melograno.io/
@@ -52,6 +52,12 @@ if (!defined('IVYFORMS_TEMPLATES_IMAGES_URL'))
     define('IVYFORMS_TEMPLATES_IMAGES_URL', plugin_dir_url(__FILE__) . 'frontend/src/assets/images/templates/');
 }
 
+// Development mode loads admin scripts from the local Vite server (localhost:5173). It is on only
+// where WordPress runs as a local environment (WP_ENVIRONMENT_TYPE=local); anywhere else the built
+// bundles are used. define('IVYFORMS_DEV', true|false) in wp-config.php overrides it for one site
+// (make dev-on / dev-off). The release build (build.sh) replaces the line below with a plain
+// false, so an installed plugin uses the built bundles unless the site's wp-config.php turns
+// development mode on.
 if (!defined('IVYFORMS_DEV'))
 {
     define('IVYFORMS_DEV', false);
@@ -81,7 +87,7 @@ if (!defined('IVYFORMS_SITE_URL')) {
 }
 
 if (!defined('IVYFORMS_VERSION')) {
-    define('IVYFORMS_VERSION', '1.6');
+    define('IVYFORMS_VERSION', '1.7');
 }
 
 // Stripe and PayPal are released. Square stays "Coming soon" on the Integrations page.

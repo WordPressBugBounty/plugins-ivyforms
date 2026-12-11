@@ -108,6 +108,9 @@ class SlackOAuthService
             'disconnectedRemotely' => false,
         ]);
 
+        // Lists from an earlier token may lack scopes this one has (users:read.email).
+        SlackChannelCache::clearAll();
+
         return ['success' => true];
     }
 

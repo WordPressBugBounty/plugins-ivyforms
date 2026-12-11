@@ -30,7 +30,8 @@ use IvyForms\Services\InstallActions\DB\Field\FieldsTable;
  *   are found there first ({@see UploadedFilePath});
  * - a Media Library attachment that IvyForms itself created for a file-upload field
  *   ({@see SubmissionUploadMediaRegistrar::ENTRY_UPLOAD_META_KEY}).
- * Anything else a value points at stays, as does a file another entry still points at.
+ * Anything else a value points at stays, as does a file another entry still points at, and an
+ * attachment a post uses ({@see SubmissionUploadPostAttachments}).
  */
 final class SubmissionUploadCleaner
 {
@@ -43,8 +44,9 @@ final class SubmissionUploadCleaner
 
     /**
      * @param mixed $entryIds IDs of the entries about to be deleted
+     * @param SubmissionUploadPostAttachments $postAttachments Keeps the attachments a post uses
      */
-    public static function deleteEntryUploads($entryIds): void
+    public static function deleteEntryUploads($entryIds, SubmissionUploadPostAttachments $postAttachments): void
     {
         if (!is_array($entryIds) || !TrashQueryHelper::isTrashEnabled()) {
             return;
@@ -60,7 +62,9 @@ final class SubmissionUploadCleaner
             return;
         }
 
-        $files = self::ownedFiles(self::uploadedUrls($entryIds), $uploads);
+        $files = $postAttachments->withoutUsedByPosts(
+            self::ownedFiles(self::uploadedUrls($entryIds), $uploads)
+        );
         if ($files === []) {
             return;
         }
@@ -160,7 +164,7 @@ final class SubmissionUploadCleaner
      * @param array<string, mixed> $uploads {@see wp_upload_dir()}
      * @return array<string, int> Real file path => attachment ID, 0 for a plain file
      */
-    private static function ownedFiles(array $urls, array $uploads): array
+    public static function ownedFiles(array $urls, array $uploads): array
     {
         $files = [];
         $privateStorage = UploadedFileAccessFeature::isEnabled();
@@ -259,7 +263,7 @@ final class SubmissionUploadCleaner
      * @param list<int> $entryIds Entries being deleted
      * @return array<string, true>
      */
-    private static function referencedElsewhere(array $fileNames, array $entryIds): array
+    public static function referencedElsewhere(array $fileNames, array $entryIds): array
     {
         global $wpdb;
 

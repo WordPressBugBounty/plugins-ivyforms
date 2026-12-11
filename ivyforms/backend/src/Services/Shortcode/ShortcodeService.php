@@ -8,8 +8,10 @@
 namespace IvyForms\Services\Shortcode;
 
 use IvyForms\Common\Exceptions\ValidationException;
+use IvyForms\Common\Features\Features;
 use IvyForms\Common\Helpers\FieldHelper;
 use IvyForms\Services\API\IvyFormsAPI;
+use IvyForms\Services\Field\DynamicChoicesService;
 use IvyForms\Services\Form\Style\FormStyleService;
 use IvyForms\Services\Shortcode\Helpers\ShortcodeFrontendAssets;
 use IvyForms\Services\Shortcode\Helpers\ShortcodeHelper;
@@ -37,6 +39,16 @@ class ShortcodeService
         self::$translationHelper = $translationHelper;
     }
 
+    private static ?DynamicChoicesService $dynamicChoicesService = null;
+
+    /**
+     * Set by {@see \IvyForms\Services\Field\DynamicChoicesHooks} while dynamic choices are on.
+     */
+    public static function setDynamicChoicesService(DynamicChoicesService $dynamicChoicesService): void
+    {
+        self::$dynamicChoicesService = $dynamicChoicesService;
+    }
+
     /**
      * Global skeleton rules are identical for every form; print them once per request.
      */
@@ -52,6 +64,7 @@ class ShortcodeService
      */
     public static function shortcodeHandler(array $atts): string
     {
+        $population = ShortcodeFieldPopulation::fromShortcodeAtts($atts);
         $atts = shortcode_atts(
             [
                 'id'  => '0',
@@ -86,7 +99,7 @@ class ShortcodeService
             $overrides['showDescription'] = filter_var($atts['show_description'], FILTER_VALIDATE_BOOLEAN);
         }
 
-        self::getFormList($formId, $counter, $overrides);
+        self::getFormList($formId, $counter, $overrides, $population);
 
         self::enqueueScripts();
 
@@ -133,18 +146,23 @@ class ShortcodeService
      * @param int $formId
      * @param string $counter Unique counter identifier for this render
      * @param array<string, mixed> $overrides Optional overrides for form settings (e.g., showTitle, showDescription)
+     * @param array<string, string> $population Shortcode attribute values keyed by field parameter
      *
      * @return void
      */
-    public static function getFormList(int $formId, string $counter, array $overrides = [])
-    {
+    public static function getFormList(
+        int $formId,
+        string $counter,
+        array $overrides = [],
+        array $population = []
+    ): void {
         $form = IvyFormsAPI::getForm($formId);
 
         $fields = IvyFormsAPI::getFields($form->getId());
 
         $confirmations = IvyFormsAPI::getConfirmations($form->getId());
 
-        $fieldsMap = self::prepareFieldsMap($fields);
+        $fieldsMap = self::prepareFieldsMap($fields, $population);
 
         $confirmationsMap = [];
 
@@ -155,6 +173,12 @@ class ShortcodeService
         }
 
         $formArr = $form->toArray();
+        // Admin-only: the public page has no use for how long entries are kept.
+        unset($formArr['privacySettings']);
+
+        // Registration and other integration blobs are admin-only. The public
+        // page localizes this array into HTML, so they must not travel with it.
+        unset($formArr['integrationSettings']);
 
         /**
          * Add render-only keys to the public form payload (e.g. an availability status).
@@ -167,6 +191,10 @@ class ShortcodeService
          */
         $publicFormArr = apply_filters('ivyforms/form/public_payload', $formArr, $form);
         /** @var mixed $publicFormArr Callbacks may return anything; only an array replaces the payload. */
+        // The page and the public bundle show a form other than in place only through `display`.
+        if (is_array($publicFormArr) && !Features::enabled('modal-form')) {
+            unset($publicFormArr['display']);
+        }
 
         $payload = [
             'form'    => is_array($publicFormArr) ? $publicFormArr : $formArr,
@@ -185,29 +213,66 @@ class ShortcodeService
      * Prepare fields map for a form
      *
      * @param array<int, object> $fields
+     * @param array<string, string> $population
      * @return array<int, array<string, mixed>>
      */
-    private static function prepareFieldsMap(array $fields): array
+    private static function prepareFieldsMap(array $fields, array $population = []): array
     {
+        $urlPopulation = UrlFieldPopulation::fromRequest();
         $fieldsMap = [];
         foreach ($fields as $field) {
-            $fieldArr = $field->toArray();
-            $fieldType = isset($fieldArr['type']) ? (string) $fieldArr['type'] : '';
-            if (
-                $fieldType !== ''
-                && (FieldHelper::fieldTypeHasOptions($fieldType) || $fieldType === 'rating')
-            ) {
-                $fieldOptions = IvyFormsAPI::getFieldOptions($fieldArr['id']);
-                $fieldArr['fieldOptions'] = [];
-                foreach ($fieldOptions as $option) {
-                    if (is_object($option) && method_exists($option, 'toArray')) {
-                        $fieldArr['fieldOptions'][] = $option->toArray();
-                    }
-                }
-            }
-            $fieldsMap[] = $fieldArr;
+            $fieldArr = UrlFieldPopulation::apply(
+                ShortcodeFieldPopulation::apply(self::withFieldOptions($field->toArray()), $population),
+                $urlPopulation
+            );
+
+            /**
+             * Remove admin-only keys from a field before it is printed on the public page
+             * (e.g. quiz correct answers). A non-array result is ignored.
+             *
+             * @since 1.6.0
+             *
+             * @param array<string, mixed> $fieldArr
+             */
+            $publicFieldArr = apply_filters('ivyforms/form/public_field_payload', $fieldArr);
+            /** @var mixed $publicFieldArr Callbacks may return anything; only an array replaces the field. */
+            $fieldsMap[] = is_array($publicFieldArr) ? $publicFieldArr : $fieldArr;
         }
         return $fieldsMap;
+    }
+
+    /**
+     * @param array<string, mixed> $fieldArr
+     * @return array<string, mixed>
+     */
+    private static function withFieldOptions(array $fieldArr): array
+    {
+        $fieldType = isset($fieldArr['type']) ? (string) $fieldArr['type'] : '';
+        if ($fieldType === '' || (!FieldHelper::fieldTypeHasOptions($fieldType) && $fieldType !== 'rating')) {
+            return $fieldArr;
+        }
+
+        $fieldArr['fieldOptions'] = [];
+        foreach (IvyFormsAPI::getFieldOptions($fieldArr['id']) as $option) {
+            if (is_object($option) && method_exists($option, 'toArray')) {
+                $fieldArr['fieldOptions'][] = $option->toArray();
+            }
+        }
+
+        return self::applyDynamicChoices($fieldArr);
+    }
+
+    /**
+     * The live post or term list of a dynamic choices field, while dynamic choices are on.
+     *
+     * @param array<string, mixed> $fieldArr
+     * @return array<string, mixed>
+     */
+    private static function applyDynamicChoices(array $fieldArr): array
+    {
+        return self::$dynamicChoicesService instanceof DynamicChoicesService
+            ? self::$dynamicChoicesService->applyLiveChoices($fieldArr)
+            : $fieldArr;
     }
 
     /**

@@ -225,66 +225,36 @@ class SettingsService
         array $expectedFields,
         array $updatedFields
     ): bool {
-        global $wpdb;
-
-        for ($attempt = 0; $attempt < 3; $attempt++) {
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.DirectQuery
-            $storedOption = $wpdb->get_var(
-                $wpdb->prepare(
-                    "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s LIMIT 1",
-                    'ivyforms_settings'
-                )
-            );
-            if (!is_string($storedOption)) {
-                return false;
+        return $this->mergeSettingFieldsFromCurrent(
+            $settingCategoryKey,
+            $settingKey,
+            function (array $currentSetting) use ($expectedFields, $updatedFields): ?array {
+                return $this->settingFieldsMatch($currentSetting, $expectedFields) ? $updatedFields : null;
             }
+        );
+    }
 
-            $settings = json_decode($storedOption, true);
-            if (!is_array($settings)) {
-                return false;
-            }
-
-            $currentSetting = $settings[$settingCategoryKey][$settingKey] ?? null;
-            if (!is_array($currentSetting)) {
-                return false;
-            }
-
-            if (!$this->settingFieldsMatch($currentSetting, $expectedFields)) {
-                return false;
-            }
-
-            $settings[$settingCategoryKey][$settingKey] = array_merge($currentSetting, $updatedFields);
-            $updatedOption = wp_json_encode($settings);
-            if (!is_string($updatedOption)) {
-                return false;
-            }
-
-            // Compare-and-swap prevents concurrent disconnects or revocations from being overwritten.
-            // phpcs:ignore WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.DirectQuery
-            $updated = $wpdb->query(
-                $wpdb->prepare(
-                    "UPDATE {$wpdb->options}
-                     SET option_value = %s
-                     WHERE option_name = %s AND option_value = %s",
-                    $updatedOption,
-                    'ivyforms_settings',
-                    $storedOption
-                )
-            );
-
-            if ($updated === 1) {
-                wp_cache_delete('ivyforms_settings', 'options');
-                wp_cache_delete('alloptions', 'options');
-                $this->settingsCache = $settings;
-                foreach (self::$wpSettings as $setting => $wpSetting) {
-                    $this->settingsCache['wordpress'][$setting] = get_option($wpSetting);
-                }
-
-                return true;
-            }
+    /**
+     * Atomically merge the fields that $fieldsFor() derives from the setting as it is
+     * stored now, not as this request read it ({@see SettingsCompareAndSwap::mergeFields()}).
+     *
+     * @param callable(array<string, mixed>): (array<string, mixed>|null) $fieldsFor Returns the
+     *        fields to merge, or null to leave the setting alone.
+     */
+    public function mergeSettingFieldsFromCurrent(
+        string $settingCategoryKey,
+        string $settingKey,
+        callable $fieldsFor
+    ): bool {
+        $settings = SettingsCompareAndSwap::mergeFields($settingCategoryKey, $settingKey, $fieldsFor);
+        if ($settings === null) {
+            return false;
         }
 
-        return false;
+        $this->settingsCache = $settings;
+        $this->refreshWordPressSettingsCache();
+
+        return true;
     }
 
     /**
@@ -315,8 +285,17 @@ class SettingsService
      */
     public function setClientSetting(string $settingCategoryKey, string $settingKey, $settingValue): void
     {
+        $protectedKeys = $settingCategoryKey === 'integrations'
+            ? $this->getProtectedIntegrationKeys()[$settingKey] ?? []
+            : [];
+
+        // Only an object can be merged around the server-managed keys. Any other value (null,
+        // a string, a number) would replace the whole slice, so it changes nothing instead.
+        if ($protectedKeys !== [] && !is_array($settingValue)) {
+            $settingValue = [];
+        }
+
         if ($settingCategoryKey === 'integrations' && is_array($settingValue)) {
-            $protectedKeys = self::INTEGRATION_PROTECTED_KEYS[$settingKey] ?? [];
             foreach ($protectedKeys as $protectedKey) {
                 unset($settingValue[$protectedKey]);
             }
@@ -328,6 +307,36 @@ class SettingsService
         }
 
         $this->setSetting($settingCategoryKey, $settingKey, $settingValue);
+    }
+
+    /**
+     * Server-managed keys per integration, including those add-ons register. The
+     * settings response may carry a redacted copy of such a key (an account list
+     * without its secrets), and a client save that echoes it back must not replace
+     * the stored value. Lite's own keys always stay protected.
+     *
+     * @return array<array-key, list<string>>
+     */
+    private function getProtectedIntegrationKeys(): array
+    {
+        $filtered = apply_filters(
+            'ivyforms/global/settings/protected_integration_keys',
+            self::INTEGRATION_PROTECTED_KEYS
+        );
+
+        // Only string keys can be unset from the saved value; anything else is dropped.
+        $protected = array_map(
+            static function ($keys): array {
+                return array_values(array_filter((array) $keys, 'is_string'));
+            },
+            is_array($filtered) ? $filtered : []
+        );
+
+        foreach (self::INTEGRATION_PROTECTED_KEYS as $integration => $keys) {
+            $protected[$integration] = array_values(array_unique(array_merge($keys, $protected[$integration] ?? [])));
+        }
+
+        return $protected;
     }
 
     /**

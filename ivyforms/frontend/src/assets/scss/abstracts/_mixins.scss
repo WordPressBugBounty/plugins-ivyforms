@@ -83,6 +83,13 @@
   }
 }
 
+// RTL layout behind the rtl-support flag (IVY-1799): the apps add .ivyforms-rtl to <body>.
+@mixin rtl-support {
+  .ivyforms-rtl & {
+    @content;
+  }
+}
+
 @mixin large-screen-and-down {
   @media (max-width: $desktopLargeandDown) {
     @content;

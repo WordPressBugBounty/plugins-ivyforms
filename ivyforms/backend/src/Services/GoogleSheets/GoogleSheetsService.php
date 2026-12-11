@@ -2,6 +2,7 @@
 
 namespace IvyForms\Services\GoogleSheets;
 
+use IvyForms\Common\Exceptions\ServiceUnavailableException;
 use IvyForms\Services\Settings\SettingsService;
 use IvyForms\Services\Translations\BackendStrings;
 
@@ -206,6 +207,12 @@ class GoogleSheetsService
         $this->settingsService->setSetting('integrations', 'google_sheets', $settings);
     }
 
+    /**
+     * Tokens are cleared only after Google confirms the revocation, so a failed
+     * request keeps them stored for another disconnect attempt.
+     *
+     * @throws ServiceUnavailableException
+     */
     public function disconnect(): void
     {
         $settings = $this->getSettings();
@@ -215,8 +222,10 @@ class GoogleSheetsService
             $tokenToRevoke = (string) ($settings['accessToken'] ?? '');
         }
 
-        if ($tokenToRevoke !== '') {
-            $this->revokeOAuthToken($tokenToRevoke);
+        if ($tokenToRevoke !== '' && !$this->revokeOAuthToken($tokenToRevoke)) {
+            throw new ServiceUnavailableException(
+                BackendStrings::getIntegrationsStrings()['google_sheets_disconnect_error']
+            );
         }
 
         $settings['accessToken'] = '';
@@ -229,15 +238,31 @@ class GoogleSheetsService
         $this->saveSettings($settings);
     }
 
-    private function revokeOAuthToken(string $token): void
+    /**
+     * True when Google revoked the token, or reports it is already invalid.
+     */
+    private function revokeOAuthToken(string $token): bool
     {
-        wp_remote_post('https://oauth2.googleapis.com/revoke', [
+        $response = wp_remote_post('https://oauth2.googleapis.com/revoke', [
             'headers' => [
                 'Content-Type' => 'application/x-www-form-urlencoded',
             ],
             'body'    => http_build_query(['token' => $token]),
             'timeout' => 15,
         ]);
+
+        if (is_wp_error($response)) {
+            return false;
+        }
+
+        $statusCode = (int) wp_remote_retrieve_response_code($response);
+        if ($statusCode === 200) {
+            return true;
+        }
+
+        $body = json_decode((string) wp_remote_retrieve_body($response), true);
+
+        return $statusCode === 400 && is_array($body) && ($body['error'] ?? '') === 'invalid_token';
     }
 
     /**

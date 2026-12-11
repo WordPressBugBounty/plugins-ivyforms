@@ -209,6 +209,41 @@ class IntegrationService
             ]);
         }
 
+        // Kit Integration (Pro - Essentials), hidden until its release flag is on
+        if (Features::enabled('kit')) {
+            $this->registry->register('kit', [
+                'label' => 'kit_label',
+                'component' => 'KitIntegrationSettings',
+                'icon' => 'kit',
+                'description' => 'kit_description',
+                'category' => 'Email Marketing',
+                'requiresAuth' => true,
+                'hasGlobalSettings' => true,
+                'plan' => 'essentials',
+                'learnMoreUrl' => 'https://ivyforms.com/documentation/kit-integration/',
+            ]);
+        }
+
+        // MailPoet Integration (Pro - Essentials), hidden until its release flag is on.
+        // MailPoet runs on this site, so there is no account to connect: the settings
+        // screen only reports whether the plugin is installed, active and set up.
+        if (Features::enabled('mailpoet')) {
+            $this->registry->register('mailpoet', [
+                'label' => 'mailpoet_label',
+                'component' => 'MailPoetIntegrationSettings',
+                'icon' => 'mailpoet',
+                'description' => 'mailpoet_description',
+                'category' => 'Email Marketing',
+                'requiresAuth' => false,
+                'hasGlobalSettings' => true,
+                'plan' => 'essentials',
+                'learnMoreUrl' => 'https://ivyforms.com/documentation/mailpoet-integration/',
+            ]);
+        }
+
+        $this->registerCampaignMonitorIntegration();
+        $this->registerConstantContactIntegration();
+
         // Webhooks Integration (Pro - Growth)
         $this->registry->register('webhooks', [
             'label' => 'webhooks_label',
@@ -227,6 +262,36 @@ class IntegrationService
                 ],
             ],
         ]);
+
+        // HubSpot Integration (Pro - Growth), hidden until its release flag is on
+        if (Features::enabled('hubspot')) {
+            $this->registry->register('hubspot', [
+                'label' => 'hubspot_label',
+                'component' => 'HubSpotIntegrationSettings',
+                'icon' => 'hubspot',
+                'description' => 'hubspot_description',
+                'category' => 'CRM',
+                'requiresAuth' => true,
+                'hasGlobalSettings' => true,
+                'plan' => 'growth',
+                'learnMoreUrl' => 'https://ivyforms.com/documentation/hubspot-integration/',
+            ]);
+        }
+
+        // ActiveCampaign Integration (Pro - Growth), hidden until its release flag is on
+        if (Features::enabled('activecampaign')) {
+            $this->registry->register('activecampaign', [
+                'label' => 'activecampaign_label',
+                'component' => 'ActiveCampaignIntegrationSettings',
+                'icon' => 'activecampaign',
+                'description' => 'activecampaign_description',
+                'category' => 'Email Marketing',
+                'requiresAuth' => true,
+                'hasGlobalSettings' => true,
+                'plan' => 'growth',
+                'learnMoreUrl' => 'https://ivyforms.com/documentation/activecampaign-integration/',
+            ]);
+        }
 
         // Zapier Integration (Pro - Growth)
         $this->registry->register('zapier', [
@@ -258,6 +323,60 @@ class IntegrationService
                     'default' => false,
                 ],
             ],
+        ]);
+    }
+
+    /**
+     * Campaign Monitor Integration (Pro - Essentials), hidden until its release flag is on.
+     * Kept out of registerProPlaceholderIntegrations() so that method stays within the
+     * PHPMD length limit.
+     *
+     * @return void
+     * @throws InvalidArgumentException
+     */
+    private function registerCampaignMonitorIntegration(): void
+    {
+        if (!Features::enabled('campaign-monitor')) {
+            return;
+        }
+
+        $this->registry->register('campaignmonitor', [
+            'label' => 'campaignmonitor_label',
+            'component' => 'CampaignMonitorIntegrationSettings',
+            'icon' => 'campaignmonitor',
+            'description' => 'campaignmonitor_description',
+            'category' => 'Email Marketing',
+            'requiresAuth' => true,
+            'hasGlobalSettings' => true,
+            'plan' => 'essentials',
+            'learnMoreUrl' => 'https://ivyforms.com/documentation/campaign-monitor-integration/',
+        ]);
+    }
+
+    /**
+     * Constant Contact Integration (Pro - Essentials), hidden until its release flag is on.
+     * Kept out of registerProPlaceholderIntegrations() so that method stays within the
+     * PHPMD length limit.
+     *
+     * @return void
+     * @throws InvalidArgumentException
+     */
+    private function registerConstantContactIntegration(): void
+    {
+        if (!Features::enabled('constant-contact')) {
+            return;
+        }
+
+        $this->registry->register('constantcontact', [
+            'label' => 'constantcontact_label',
+            'component' => 'ConstantContactIntegrationSettings',
+            'icon' => 'constantcontact',
+            'description' => 'constantcontact_description',
+            'category' => 'Email Marketing',
+            'requiresAuth' => true,
+            'hasGlobalSettings' => true,
+            'plan' => 'essentials',
+            'learnMoreUrl' => 'https://ivyforms.com/documentation/constant-contact-integration/',
         ]);
     }
 
@@ -296,8 +415,8 @@ class IntegrationService
     /**
      * Payment integrations.
      *
-     * Square stays "Coming soon". Stripe and PayPal follow PaymentsFeature and match
-     * the IvyForms 1.5 / Pro 1.2 release when that flag is on.
+     * Stripe and PayPal follow PaymentsFeature. Square needs the `square` release flag as well,
+     * and stays "Coming soon" while that flag is off.
      */
     private function registerPaymentIntegrations(): void
     {
@@ -313,7 +432,7 @@ class IntegrationService
             'hasGlobalSettings' => true,
             'plan' => 'lite',
             'learnMoreUrl' => 'https://ivyforms.com/documentation/',
-            'comingSoon' => true,
+            'comingSoon' => $cardPaymentsComingSoon || !Features::enabled('square'),
         ]);
 
         $this->registry->register('stripe', [

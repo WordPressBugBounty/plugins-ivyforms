@@ -1,4 +1,4 @@
-// Entries table — Save Progress lifecycle status pills (Draft / Expiring / Submitted)
+// Entries table — lifecycle status pills (Draft / Expiring / add-on status / Submitted)
 .ivyforms-entry-lifecycle {
   display: flex;
   flex-direction: column;
@@ -35,6 +35,16 @@
     &--expiring {
       color: var(--map-status-error-symbol-0, #c62828);
       background-color: var(--map-status-error-o10, rgba(198, 40, 40, 0.1));
+    }
+
+    &--partial {
+      color: var(--map-status-warning-symbol-0, #b26a00);
+      background-color: var(--map-status-warning-o10, rgba(178, 106, 0, 0.1));
+    }
+
+    &--unknown {
+      color: var(--map-base-dusk-symbol-2, #757575);
+      background-color: var(--map-base-dusk-o10, rgba(117, 117, 117, 0.12));
     }
 
     &--submitted {

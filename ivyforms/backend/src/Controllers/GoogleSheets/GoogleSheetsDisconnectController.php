@@ -3,6 +3,7 @@
 namespace IvyForms\Controllers\GoogleSheets;
 
 use IvyForms\Common\Exceptions\ForbiddenException;
+use IvyForms\Common\Exceptions\ServiceUnavailableException;
 use IvyForms\Common\Sanitizer\Sanitizer;
 use IvyForms\Controllers\Controller;
 use IvyForms\Services\GoogleSheets\GoogleSheetsService;
@@ -19,7 +20,7 @@ class GoogleSheetsDisconnectController extends Controller
     }
 
     /**
-     * @throws ForbiddenException
+     * @throws ForbiddenException|ServiceUnavailableException
      */
     protected function handle(WP_REST_Request $data): WP_REST_Response
     {

@@ -11,6 +11,7 @@ use IvyForms\Common\Exceptions\QueryExecutionException;
 use IvyForms\Common\Helpers\TrashQueryHelper;
 use IvyForms\Repository\Entry\EntryRepositoryInterface;
 use IvyForms\Services\Submission\SubmissionUploadCleaner;
+use IvyForms\Services\Submission\SubmissionUploadPostAttachments;
 
 /**
  * Moves entries in and out of Trash and owns the permanent-delete path for entries.
@@ -22,13 +23,16 @@ class EntryTrashManager
 {
     private EntryRepositoryInterface $entryRepository;
     private EntryDeletionManager $deletionManager;
+    private SubmissionUploadPostAttachments $postAttachments;
 
     public function __construct(
         EntryRepositoryInterface $entryRepository,
-        EntryDeletionManager $deletionManager
+        EntryDeletionManager $deletionManager,
+        SubmissionUploadPostAttachments $postAttachments
     ) {
         $this->entryRepository = $entryRepository;
         $this->deletionManager = $deletionManager;
+        $this->postAttachments = $postAttachments;
     }
 
     /**
@@ -247,7 +251,7 @@ class EntryTrashManager
         do_action('ivyforms/entry/before_delete', $chunk);
 
         // Before the rows go: the file URLs are read from their field values.
-        SubmissionUploadCleaner::deleteEntryUploads($chunk);
+        SubmissionUploadCleaner::deleteEntryUploads($chunk, $this->postAttachments);
 
         $this->deletionManager->deleteEntryFieldsByEntryIds($chunk);
 

@@ -280,7 +280,7 @@ class Confirmation
      */
     public function toArray(): array
     {
-        return [
+        $payload = [
             'id'        => $this->getId(),
             'formId'    => $this->getFormId(),
             'name'      => $this->getName(),
@@ -296,5 +296,22 @@ class Confirmation
             'isDefault' => $this->isDefault(),
             'smartLogic' => $this->getSmartLogic(),
         ];
+
+        /**
+         * Filters a confirmation payload before API clients receive it.
+         *
+         * @since 1.4
+         *
+         * Arguments:
+         * - array<string, mixed> $payload Confirmation fields, including message and formId.
+         *
+         * Example usage:
+         * add_filter('ivyforms/confirmation/to_array', function ($payload) {
+         *     return $payload;
+         * });
+         */
+        $filtered = apply_filters('ivyforms/confirmation/to_array', $payload);
+
+        return is_array($filtered) ? $filtered : $payload;
     }
 }

@@ -21,6 +21,7 @@ class SquareOAuthService
     private MiddlewareRequestAuthService $middlewareRequestAuthService;
     private SquareMiddlewareClient $squareMiddlewareClient;
     private SquareOAuthStateService $squareOAuthStateService;
+    private SquareLocationService $squareLocationService;
 
     public function __construct(
         SettingsService $settingsService,
@@ -28,7 +29,8 @@ class SquareOAuthService
         TokenEncryptionService $tokenEncryption,
         MiddlewareRequestAuthService $middlewareRequestAuthService,
         SquareMiddlewareClient $squareMiddlewareClient,
-        SquareOAuthStateService $squareOAuthStateService
+        SquareOAuthStateService $squareOAuthStateService,
+        SquareLocationService $squareLocationService
     ) {
         $this->settingsService = $settingsService;
         $this->squarePaymentService = $squarePaymentService;
@@ -36,6 +38,7 @@ class SquareOAuthService
         $this->middlewareRequestAuthService = $middlewareRequestAuthService;
         $this->squareMiddlewareClient = $squareMiddlewareClient;
         $this->squareOAuthStateService = $squareOAuthStateService;
+        $this->squareLocationService = $squareLocationService;
     }
 
     /**
@@ -168,7 +171,7 @@ class SquareOAuthService
             'disconnectedByWebhook' => false,
         ]);
 
-        $location = $this->squarePaymentService->getPrimaryLocationFromApi();
+        $location = $this->squareLocationService->getPrimaryLocation();
         $merchant = $this->squarePaymentService->getMerchantInfo();
 
         $settings = $this->squarePaymentService->getSquareSettings();
@@ -192,7 +195,14 @@ class SquareOAuthService
             return false;
         }
 
-        $body = wp_json_encode(['access_token' => $accessToken]);
+        // Middleware revokes this site's token only while another site of the same seller is connected,
+        // and the whole authorization otherwise. The callback URL tells it which site this is.
+        $body = wp_json_encode([
+            'access_token' => $accessToken,
+            'callback_url' => MiddlewareUrl::getTokenCallbackUrl(
+                'ivyforms/v1/integration/square/authorization/token'
+            ),
+        ]);
         if (!is_string($body)) {
             return false;
         }
@@ -214,6 +224,11 @@ class SquareOAuthService
         $decoded = json_decode((string) wp_remote_retrieve_body($response), true);
 
         return !empty($decoded['result']);
+    }
+
+    public function isConnected(): bool
+    {
+        return !empty($this->squarePaymentService->getSquareSettings()['connected']);
     }
 
     public function disconnect(): void

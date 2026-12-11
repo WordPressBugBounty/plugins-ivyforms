@@ -9,7 +9,14 @@
 namespace IvyForms\Plugin;
 
 use IvyForms\Common\Features\Features;
+use IvyForms\Services\Entry\EntryPersonalDataService;
+use IvyForms\Services\Entry\Hooks\EntryPersonalDataHook;
+use IvyForms\Services\Entry\Hooks\EntryRetentionHook;
+use IvyForms\Services\Field\DynamicChoicesHooks;
+use IvyForms\Services\Field\DynamicChoicesService;
+use IvyForms\Services\Fonts\GoogleFontsLoader;
 use IvyForms\Services\Multilingual\MultilingualHooks;
+use IvyForms\Services\Placeholder\Hooks\OptionLabelPlaceholderHook;
 use IvyForms\Services\Shortcode\Helpers\ShortcodeTranslationHelper;
 use IvyForms\Services\Shortcode\ShortcodeService;
 use IvyForms\Services\Slack\Hooks\SlackDisconnectHook;
@@ -79,6 +86,80 @@ class FeatureHooks
     }
 
     /**
+     * Google Fonts load on lite's asset actions; the google-fonts-setting flag only decides
+     * whether the General setting can turn them off.
+     */
+    public function registerGoogleFonts(): void
+    {
+        try {
+            /** @var GoogleFontsLoader $googleFontsLoader */
+            $googleFontsLoader = $this->container->get(GoogleFontsLoader::class);
+            $googleFontsLoader->register();
+        } catch (DependencyException | NotFoundException $e) {
+            if (defined('WP_DEBUG') && WP_DEBUG) {
+                error_log('Google Fonts hooks error: ' . $e->getMessage());
+            }
+        }
+    }
+
+    /**
+     * Register dynamic choices hooks (IVY-1561): live choice lists, submissions and stored titles.
+     */
+    public function registerDynamicChoices(): void
+    {
+        if (!Features::enabled(DynamicChoicesService::FLAG)) {
+            return;
+        }
+
+        try {
+            /** @var DynamicChoicesHooks $dynamicChoicesHooks */
+            $dynamicChoicesHooks = $this->container->get(DynamicChoicesHooks::class);
+            $dynamicChoicesHooks->register();
+        } catch (DependencyException | NotFoundException $e) {
+            if (defined('WP_DEBUG') && WP_DEBUG) {
+                error_log('IvyForms dynamic choices: ' . $e->getMessage());
+            }
+        }
+    }
+
+    /**
+     * Daily automatic deletion of old entries (IVY-1778). Scheduling and the run check the flag
+     * themselves, so an event left over from a time the flag was on deletes nothing.
+     */
+    public function registerEntryRetention(): void
+    {
+        try {
+            /** @var EntryRetentionHook $entryRetentionHook */
+            $entryRetentionHook = $this->container->get(EntryRetentionHook::class);
+            $entryRetentionHook->register();
+        } catch (DependencyException | NotFoundException $e) {
+            if (defined('WP_DEBUG') && WP_DEBUG) {
+                error_log('IvyForms entry retention hooks error: ' . $e->getMessage());
+            }
+        }
+    }
+
+    /**
+     * Entries in the WordPress personal data export and erase tools (IVY-1777).
+     */
+    public function registerPersonalDataRequests(): void
+    {
+        if (!EntryPersonalDataService::isEnabled()) {
+            return;
+        }
+
+        try {
+            /** @var EntryPersonalDataHook $personalDataHook */
+            $personalDataHook = $this->container->get(EntryPersonalDataHook::class);
+            $personalDataHook->register();
+        } catch (DependencyException | NotFoundException $e) {
+            if (defined('WP_DEBUG') && WP_DEBUG) {
+                error_log('IvyForms personal data hooks error: ' . $e->getMessage());
+            }
+        }
+    }
+
+    /**
      * Register multilingual snapshot and string-registration hooks.
      */
     public function registerMultilingual(): void
@@ -104,6 +185,26 @@ class FeatureHooks
         } catch (DependencyException | NotFoundException $e) {
             if (defined('WP_DEBUG') && WP_DEBUG) {
                 error_log('IvyForms multilingual render: ' . $e->getMessage());
+            }
+        }
+    }
+
+    /**
+     * Show option labels instead of stored option values in placeholders.
+     */
+    public function registerPlaceholderOptionLabels(): void
+    {
+        if (!Features::enabled('placeholder-option-labels')) {
+            return;
+        }
+
+        try {
+            /** @var OptionLabelPlaceholderHook $optionLabelHook */
+            $optionLabelHook = $this->container->get(OptionLabelPlaceholderHook::class);
+            $optionLabelHook->register();
+        } catch (DependencyException | NotFoundException $e) {
+            if (defined('WP_DEBUG') && WP_DEBUG) {
+                error_log('IvyForms placeholder option labels: ' . $e->getMessage());
             }
         }
     }

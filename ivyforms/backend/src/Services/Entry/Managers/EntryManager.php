@@ -5,11 +5,15 @@ namespace IvyForms\Services\Entry\Managers;
 use IvyForms\Common\Exceptions\InvalidArgumentException;
 use IvyForms\Common\Exceptions\NotFoundException;
 use IvyForms\Common\Features\Features;
+use IvyForms\Common\Helpers\PartialLifecycleHelper;
 use IvyForms\Common\Helpers\TrashQueryHelper;
 use IvyForms\Entity\Entry\Entry;
+use IvyForms\Entity\Form\Form;
 use IvyForms\Repository\Entry\EntryRepositoryInterface;
+use IvyForms\Repository\Form\FormRepositoryInterface;
 use IvyForms\Services\Entry\DraftEntryService;
 use IvyForms\Services\Translations\BackendStrings;
+use IvyForms\ValueObjects\Form\PrivacySettings;
 
 /**
  * Manages Entry repository operations.
@@ -18,20 +22,42 @@ class EntryManager
 {
     private EntryRepositoryInterface $entryRepository;
 
-    public function __construct(EntryRepositoryInterface $entryRepository)
+    private FormRepositoryInterface $formRepository;
+
+    public function __construct(EntryRepositoryInterface $entryRepository, FormRepositoryInterface $formRepository)
     {
         $this->entryRepository = $entryRepository;
+        $this->formRepository = $formRepository;
     }
 
     /**
-     * Create a new entry.
+     * Create a new entry. Every new entry, draft or submitted, is stored here, so a form that
+     * does not store the visitor's IP address gets none on any of them.
      *
      * @param Entry $entryData
      * @return int Entry ID
      */
     public function createEntry(Entry $entryData): int
     {
+        if ($entryData->getIpAddress() !== null && $this->formDoesNotStoreIp($entryData->getFormId())) {
+            $entryData->setIpAddress(null);
+        }
+
         return $this->entryRepository->add($entryData);
+    }
+
+    /**
+     * Whether the form's Privacy settings ask not to store the visitor's IP address (IVY-1777).
+     */
+    public function formDoesNotStoreIp(int $formId): bool
+    {
+        if (!Features::enabled(PrivacySettings::PERSONAL_DATA_FEATURE_FLAG)) {
+            return false;
+        }
+
+        $form = $this->formRepository->getById($formId);
+
+        return $form instanceof Form && $form->getPrivacySettings()->isDoNotStoreIp();
     }
 
     /**
@@ -74,7 +100,9 @@ class EntryManager
     public function getFilterCount(?array $params = null): array
     {
         $counts = $this->entryRepository->getFilterCount($params);
-        if (!Features::enabled(DraftEntryService::FEATURE_FLAG)) {
+        $hasPartialEntries = Features::enabled(DraftEntryService::FEATURE_FLAG)
+            || PartialLifecycleHelper::knownStatuses() !== [];
+        if (!$hasPartialEntries) {
             return $counts;
         }
 

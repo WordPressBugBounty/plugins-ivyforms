@@ -182,7 +182,9 @@ class PlaceholderLocalizationHelper
             return null;
         }
 
-        return sanitize_text_field(wp_unslash((string) $raw));
+        // No square brackets: the value can end up in markup that WordPress runs
+        // do_shortcode on, where a visitor's [tag] would run as a shortcode.
+        return str_replace(['[', ']'], '', sanitize_text_field(wp_unslash((string) $raw)));
     }
 
     private static function resolvePostId(): int

@@ -1,4 +1,5 @@
 /* eslint no-unused-vars: "off" */
+import { getPdfTagOptions } from '@/constants/pdfPlaceholders'
 import type { Component } from 'vue'
 import * as Vue from 'vue'
 import { createApp } from 'vue'
@@ -14,6 +15,7 @@ import api, { dispatchIvyReady, installIvyGlobals } from '@/composables/IvyFormA
 import { useProFeatures } from '@/composables/useProFeatures'
 import { useFormBuilder } from '@/stores/useFormBuilder'
 import { useEntry } from '@/stores/useEntry'
+import { canEditEntry } from '@/composables/usePermissions'
 import { useNavigation } from '@/composables/useNavigation'
 import { registerLiteComponents } from '@/composables/registerLiteComponents'
 import { registerLiteFieldOptions } from '@/views/admin/form-builder/form-builder-page/form-builder/panel/tabs/field-options/registerLiteFieldOptions'
@@ -34,7 +36,13 @@ import { useGlobalState } from '@/stores/useGlobalState'
 import { denormalizeFieldsForApi } from '@/utils/fieldsNormalization'
 import { countryList } from '@/constants/countries'
 import { isSecurityField } from '@/constants/securityFields'
-import { useProFeatureUpgrade } from '@/composables/useProFeatureUpgrade'
+import { getGeneralPlaceholders } from '@/constants/generalPlaceholders'
+import {
+  getUpgradeUrl,
+  openPricingPage,
+  useProFeatureUpgrade,
+} from '@/composables/useProFeatureUpgrade'
+import { useProAccess } from '@/composables/useProAccess'
 import { useConfirmationMultiSetting } from '@/stores/useConfirmationMultiSetting'
 import { useGoogleSheetsFormIntegrations } from '@/integrations/google-sheets/composables/useGoogleSheetsFormIntegrations'
 import {
@@ -46,9 +54,12 @@ import { getPreviewFieldComponent } from '@/composables/useFieldPreviewComponent
 import { normalizeFieldsForBuilder } from '@/utils/fieldsNormalization'
 import { registerLitePublicFieldComponents } from '@/entries/publicFieldComponentRegistry'
 import { registerGoogleSheetsAdmin } from '@/integrations/google-sheets/registerGoogleSheetsAdmin'
+import { markRtlBody } from '@/composables/useRtl'
 
 // Note: Window interface extensions are now defined in src/types/global.d.ts
 // No need to duplicate declarations here
+
+markRtlBody()
 
 const app = createApp(App)
 const pinia = createPinia()
@@ -112,6 +123,7 @@ app.config.globalProperties.$labels = useLabels()
   w.IvyForms.IvyMessage = IvyMessage
   // Expose useApiClient for Pro plugin (call it once to prevent tree-shaking)
   w.IvyForms.useApiClient = useApiClient
+  w.IvyForms.useProAccess = useProAccess
   // Shared Google Sheets form-builder CRUD for Lite single + Pro multi shells
   w.IvyForms.useGoogleSheetsFormIntegrations = useGoogleSheetsFormIntegrations
   // Expose stores for Pro plugin to use dialogs and entity actions
@@ -133,11 +145,15 @@ app.config.globalProperties.$labels = useLabels()
   w.IvyForms.helpers = {
     isSecurityField,
     showUpgradeDialog,
+    getUpgradeUrl,
+    openPricingPage,
     getPreviewFieldComponent: getPreviewFieldComponent as (fieldType: string) => unknown,
     normalizeFieldsForBuilder: normalizeFieldsForBuilder as (fields: unknown[]) => unknown[],
     denormalizeFieldsForApi,
     countryList,
     registerLitePublicFieldComponents,
+    getGeneralPlaceholders,
+    getPdfTagOptions,
   }
   w.IvyForms.confirmationMulti = {
     refreshTable: async (formId: number) => {
@@ -148,6 +164,8 @@ app.config.globalProperties.$labels = useLabels()
   // Expose entry stores so Pro can read/refresh entries (add-entry is a Pro feature).
   w.IvyForms.useAllEntries = useAllEntries
   w.IvyForms.useEntry = useEntry
+  // One Edit entries rule for Lite and Pro's entry edit mode.
+  w.IvyForms.canEditEntry = canEditEntry
   // Create a callable components registry:
   // - Use as function:   w.IvyForms.components('MyComp', Comp)
   // - Or as object map:  w.IvyForms.components.MyComp

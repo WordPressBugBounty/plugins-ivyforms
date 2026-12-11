@@ -33,12 +33,15 @@ interface DraftEntryRepositoryInterface
     public function deleteDraft(int $entryId): void;
 
     /**
-     * Delete up to `$limit` drafts that expired before `$now`, with their field values. Drafts in
-     * Trash (on their own or with their form) are kept.
+     * Delete up to `$limit` not-submitted entries (drafts and partial entries of add-ons) that
+     * expired before `$now`, with their field values. Those in Trash (on their own or with their
+     * form) are kept.
      *
-     * @return int Number of deleted drafts.
+     * @param callable(int[]): void|null $beforeDelete Called with the ids before the rows go.
+     *
+     * @return int Number of deleted entries.
      */
-    public function deleteExpiredDrafts(string $now, int $limit): int;
+    public function deleteExpiredDrafts(string $now, int $limit, ?callable $beforeDelete = null): int;
 
     /**
      * Drafts owned by a WordPress user or holding the email address in one of their answers.
@@ -46,6 +49,22 @@ interface DraftEntryRepositoryInterface
      * @return Entry[]
      */
     public function findDraftsByUserOrEmail(int $userId, string $email, int $limit, int $offset): array;
+
+    /**
+     * The entry, whatever its lifecycle status, unless it is in Trash, locking the row until the
+     * transaction ends.
+     */
+    public function lockActiveEntry(int $entryId): ?Entry;
+
+    /**
+     * Submit a not-submitted entry while its status is one of `$fromStatuses` and it is not in
+     * Trash, in one UPDATE. Clears the partial columns and keeps `dateCreated`.
+     *
+     * @param string[] $fromStatuses
+     *
+     * @return bool True only when this call changed the row.
+     */
+    public function submitPartial(int $entryId, array $fromStatuses, string $now): bool;
 
     public function beginTransaction(): bool;
 

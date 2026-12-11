@@ -147,10 +147,10 @@ class IvyFormsSettingsAbilitiesRegistrar
                 $payload = $data['data'] ?? $data;
 
                 if (is_array($payload)) {
-                    return McpResponseRedactor::redactSettings($payload);
+                    return McpResponseRedactor::redactSetting($option, $payload);
                 }
 
-                return McpResponseRedactor::redactSettings([
+                return McpResponseRedactor::redactSetting($option, [
                     'category' => $category,
                     'option'   => $option,
                     'value'    => $payload,

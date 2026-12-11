@@ -17,6 +17,7 @@ use IvyForms\Controllers\Controller;
 use IvyForms\Services\Confirmation\ConfirmationService;
 use IvyForms\Services\Field\FieldService;
 use IvyForms\Services\Form\FormService;
+use IvyForms\Services\Security\Akismet\AkismetSettingsStore;
 use IvyForms\Services\Translations\BackendStrings;
 use WP_REST_Request;
 use WP_REST_Response;
@@ -31,15 +32,18 @@ class GetFormController extends Controller
     private FormService $formService;
     private FieldService $fieldService;
     private ConfirmationService $confirmationService;
+    private AkismetSettingsStore $akismetSettingsStore;
 
     public function __construct(
         FormService $formService,
         FieldService $fieldService,
-        ConfirmationService $confirmationService
+        ConfirmationService $confirmationService,
+        AkismetSettingsStore $akismetSettingsStore
     ) {
-        $this->formService         = $formService;
-        $this->fieldService        = $fieldService;
-        $this->confirmationService = $confirmationService;
+        $this->formService          = $formService;
+        $this->fieldService         = $fieldService;
+        $this->confirmationService  = $confirmationService;
+        $this->akismetSettingsStore = $akismetSettingsStore;
     }
 
     /**
@@ -71,12 +75,20 @@ class GetFormController extends Controller
 
         $defaultConfirmationId = $this->confirmationService->ensureDefaultConfirmationExists($formId);
 
+        $formData = array_merge($form->toArray(), [
+            'confirmationId'  => $defaultConfirmationId,
+            'submissionNonce' => wp_create_nonce('ivyformsFrontSubmissionNonce_' . $formId),
+        ]);
+
+        if (AkismetSettingsStore::isFeatureEnabled()) {
+            // Read-only context for the form's Akismet setting; a form save does not send it back.
+            $formData['akismetKeyStatus']   = $this->akismetSettingsStore->getStatus();
+            $formData['akismetRejectCount'] = $this->akismetSettingsStore->getRejectCount($formId);
+        }
+
         return new WP_REST_Response([
             'message' => BackendStrings::getCommonStrings()['ok'],
-            'data'    => array_merge($form->toArray(), [
-                'confirmationId'  => $defaultConfirmationId,
-                'submissionNonce' => wp_create_nonce('ivyformsFrontSubmissionNonce_' . $formId),
-            ]),
+            'data'    => $formData,
         ], 200);
     }
 }

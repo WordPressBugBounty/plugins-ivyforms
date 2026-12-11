@@ -20,19 +20,40 @@ final class SubmissionUploadMediaRegistrar
      */
     public const ENTRY_UPLOAD_META_KEY = '_ivyforms_entry_upload';
 
+    /**
+     * Register an uploaded file in the Media Library and return its public URL.
+     *
+     * @param string $file Absolute path of the uploaded file.
+     *
+     * @return string Public attachment URL, or an empty string when registration fails.
+     */
     public static function register(string $file): string
+    {
+        $attachId = self::registerAttachment($file);
+
+        return $attachId > 0 ? self::publicUrl($attachId) : '';
+    }
+
+    /**
+     * Register an uploaded file in the Media Library.
+     *
+     * @param string $file Absolute path of the uploaded file.
+     *
+     * @return int Attachment ID, or 0 when registration fails.
+     */
+    public static function registerAttachment(string $file): int
     {
         self::ensureMediaFunctionsLoaded();
 
         $attachId = self::insertAttachment($file);
         if ($attachId === 0) {
-            return '';
+            return 0;
         }
 
         update_post_meta($attachId, self::ENTRY_UPLOAD_META_KEY, 1);
         self::generateMetadata($attachId, $file);
 
-        return self::publicUrl($attachId);
+        return $attachId;
     }
 
     private static function ensureMediaFunctionsLoaded(): void

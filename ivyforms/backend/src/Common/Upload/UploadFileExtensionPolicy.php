@@ -16,7 +16,8 @@ namespace IvyForms\Common\Upload;
  * user with unfiltered_html (html, js) or when a site adds them through upload_mimes.
  *
  * svg and svgz are in that set because SVG can carry active content. Extension
- * presets must not offer them. A saved allow-list that contains only dangerous
+ * presets must not offer them. Files whose contents sniff as SVG, HTML, XML or
+ * script are rejected under any extension. A saved allow-list that contains only dangerous
  * extensions stays restricted; it does not fall through to "all types".
  */
 final class UploadFileExtensionPolicy
@@ -88,6 +89,27 @@ final class UploadFileExtensionPolicy
         'application/encrypted' => true,
         'application/cdfv2-encrypted' => true,
         'application/zip' => true,
+    ];
+
+    /**
+     * fileinfo results for content a browser can run from the site origin,
+     * whatever extension the file was uploaded with.
+     *
+     * @var array<string, true>
+     */
+    private const ACTIVE_CONTENT_MIMES = [
+        'image/svg+xml' => true,
+        'image/svg' => true,
+        'text/html' => true,
+        'application/xhtml+xml' => true,
+        'text/xml' => true,
+        'application/xml' => true,
+        'text/javascript' => true,
+        'application/javascript' => true,
+        'application/x-javascript' => true,
+        'text/x-php' => true,
+        'application/x-php' => true,
+        'application/x-httpd-php' => true,
     ];
 
     public static function isDangerous(string $extension): bool
@@ -186,6 +208,11 @@ final class UploadFileExtensionPolicy
         }
 
         return null;
+    }
+
+    public static function isActiveContentMime(string $mime): bool
+    {
+        return isset(self::ACTIVE_CONTENT_MIMES[strtolower(trim($mime))]);
     }
 
     public static function isNonspecificMime(string $mime): bool

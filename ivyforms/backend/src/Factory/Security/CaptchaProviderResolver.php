@@ -91,6 +91,24 @@ class CaptchaProviderResolver
     }
 
     /**
+     * Provider of the form's CAPTCHA field, whether or not that provider is configured
+     *
+     * @param array<object> $formFields Array of form field objects
+     * @return string
+     */
+    public function findCaptchaFieldProvider(array $formFields): string
+    {
+        foreach ($formFields as $field) {
+            $fieldType = $field->getType();
+            if (isset($this->fieldTypeMapping[$fieldType])) {
+                return $this->fieldTypeMapping[$fieldType];
+            }
+        }
+
+        return self::PROVIDER_NONE;
+    }
+
+    /**
      * Check if a provider is properly configured
      *
      * @param string $provider

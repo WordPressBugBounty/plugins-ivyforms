@@ -7,6 +7,7 @@
 
 namespace IvyForms\Services\Mailer;
 
+use IvyForms\Common\Helpers\RtlHelper;
 use IvyForms\Common\Sanitizer\Sanitizer;
 use IvyForms\Entity\Notification\Notification;
 
@@ -43,7 +44,7 @@ class MailerService
         }
 
         $subject = $notification->getSubject();
-        $message = $this->replacePlaceholders($notification->getMessage(), $formData);
+        $message = $this->withTextDirection($this->replacePlaceholders($notification->getMessage(), $formData));
 
         $headers        = $this->buildHeaders($from, $replyTo);
         $visibleHeaders = $headers;
@@ -186,7 +187,7 @@ class MailerService
 
         if (!empty($matches[1])) {
             foreach ($matches[1] as $key => $fieldName) {
-                $fieldValue = $this->stringifyMailValue($formData[$fieldName] ?? '');
+                $fieldValue = RtlHelper::isolate($this->stringifyMailValue($formData[$fieldName] ?? ''));
 
                 $content = str_replace($matches[0][$key], $fieldValue, $content);
             }
@@ -196,6 +197,18 @@ class MailerService
         $content = str_replace('{{all_fields}}', $this->getAllFieldsHtml($formData), $content);
 
         return $content;
+    }
+
+    /**
+     * On RTL sites (IVY-1799) the body reads right to left in every mail client.
+     */
+    private function withTextDirection(string $message): string
+    {
+        if (!RtlHelper::isActive()) {
+            return $message;
+        }
+
+        return '<div dir="rtl" style="direction: rtl; text-align: right;">' . $message . '</div>';
     }
 
     /**
@@ -210,6 +223,7 @@ class MailerService
         // Generate HTML table for all fields
         $html = '<h2>Form Submission Details</h2>';
         $html .= '<table style="width: 100%; border-collapse: collapse; margin-bottom: 20px;">';
+        $align = RtlHelper::isActive() ? 'right' : 'left';
 
         foreach ($formData as $fieldName => $fieldValue) {
             // Skip system fields
@@ -223,11 +237,11 @@ class MailerService
             $label = ucwords(str_replace(['_', '-'], ' ', $fieldName));
 
             $html .= '<tr>';
-            $html .= '<th style="text-align: left; padding: 8px; border-bottom: 1px solid #ddd;">';
+            $html .= '<th style="text-align: ' . $align . '; padding: 8px; border-bottom: 1px solid #ddd;">';
             $html .=  esc_html($label) . '</th>';
             $html .=  '</th>';
-            $html .= '<td style="text-align: left; padding: 8px; border-bottom: 1px solid #ddd;">';
-            $html .=  esc_html($fieldValue) . '</td>';
+            $html .= '<td style="text-align: ' . $align . '; padding: 8px; border-bottom: 1px solid #ddd;">';
+            $html .=  RtlHelper::isolate(esc_html($fieldValue)) . '</td>';
             $html .= '</td>';
             $html .= '</tr>';
         }

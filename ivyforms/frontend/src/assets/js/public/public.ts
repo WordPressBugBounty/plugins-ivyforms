@@ -6,6 +6,7 @@ import type { IvyFormAPI } from '@/composables/IvyFormAPI'
 import * as Vue from 'vue'
 import { createPinia } from 'pinia'
 import FormRender from '../../../views/public/FormRender.vue'
+import FormDisplayHost from '../../../views/public/FormDisplayHost.vue'
 import '@/assets/scss/main.scss'
 import 'element-plus/dist/index.css'
 import { useLabelsStore } from '@/stores/labels'
@@ -14,6 +15,7 @@ import IvyMessage from '@/views/_components/message/ivyMessage.ts'
 import { registerLiteComponents } from '@/composables/registerLiteComponents'
 import { useApiClient } from '@/composables/useApiClient'
 import { registerHiddenFieldValueInit } from '@/composables/useHiddenFieldValue'
+import { markRtlBody } from '@/composables/useRtl'
 import * as LiteTypes from '@/types/index'
 
 // Check if we're in an editor preview context (Gutenberg or Elementor)
@@ -126,6 +128,18 @@ function extractFormDataFromDOM(counter: string): ShortcodeData | null {
 }
 
 /**
+ * Whether an add-on asked to show the form other than in place (e.g. in a modal).
+ * Editor previews always show the form itself.
+ */
+function usesDisplayHost(formData: Record<string, unknown>): boolean {
+  if (isEditorContext) {
+    return false
+  }
+  const display = (formData as unknown as ShortcodeData).form?.display
+  return typeof display?.type === 'string' && display.type !== 'inline'
+}
+
+/**
  * Initialize a single form instance
  */
 function initializeFormInstance(formData: Record<string, unknown>) {
@@ -156,7 +170,9 @@ function initializeFormInstance(formData: Record<string, unknown>) {
       // ignore DOM measurement errors
     }
 
-    const app = createApp(FormRender, { formData })
+    markRtlBody()
+
+    const app = createApp(usesDisplayHost(formData) ? FormDisplayHost : FormRender, { formData })
     const pinia = createPinia()
     app.use(pinia)
 

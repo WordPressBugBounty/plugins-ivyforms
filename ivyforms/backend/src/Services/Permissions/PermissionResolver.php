@@ -96,6 +96,8 @@ class PermissionResolver
 
     /**
      * Like userCan(), but when $formId is null also allows form-scoped rules (list/single-action gates).
+     * Site-wide keys (e.g. access_settings_page) still need a rule for all forms: getRules() never
+     * returns them on form-scoped rules.
      *
      * @param \WP_User $user
      */
@@ -162,8 +164,9 @@ class PermissionResolver
             return $this->cachedRules;
         }
 
-        $payload           = $this->rulesRepository->getPayload();
-        $this->cachedRules = $payload['rules'];
+        $payload = $this->rulesRepository->getPayload();
+        // A grant limited to specific forms must not unlock site-wide pages that have no form id.
+        $this->cachedRules = SiteWidePermissionScope::stripFromFormScopedRules($payload['rules']);
 
         return $this->cachedRules;
     }

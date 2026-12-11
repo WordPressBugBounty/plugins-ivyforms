@@ -13,7 +13,7 @@ final class SlackFeed
     public ?string $channelId;
     public ?string $channelName;
     /**
-     * @var array<int, array{id: string, name: string, type?: string}>
+     * @var array<int, array{id: string, name: string, type?: string, isPrivate?: bool}>
      */
     public array $channels;
     public string $messageTitle;
@@ -28,7 +28,7 @@ final class SlackFeed
     public bool $enabled;
 
     /**
-     * @param array<int, array{id: string, name: string, type?: string}> $channels
+     * @param array<int, array{id: string, name: string, type?: string, isPrivate?: bool}> $channels
      * @param array<int, string> $fields
      * @param array<string, mixed> $smartLogic
      */

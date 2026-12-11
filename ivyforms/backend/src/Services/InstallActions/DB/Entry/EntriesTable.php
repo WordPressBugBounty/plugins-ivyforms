@@ -9,6 +9,8 @@ namespace IvyForms\Services\InstallActions\DB\Entry;
 
 use IvyForms\Services\InstallActions\DB\AbstractDatabaseTable;
 use IvyForms\Common\Exceptions\InvalidArgumentException;
+use IvyForms\Common\Features\Features;
+use IvyForms\Services\InstallActions\Migrations\AddAkismetRequestToEntries;
 
 /**
  * Class EntriesTable
@@ -27,6 +29,16 @@ class EntriesTable extends AbstractDatabaseTable
     {
         $table = self::getTableName();
 
+        // What the Akismet spam status needs (IVY-1638), only while its release flag is on. A table
+        // created before that gets both from AddAkismetRequestToEntries once the flag is on.
+        $akismetColumn = '';
+        $akismetIndex = '';
+        if (Features::enabled(AddAkismetRequestToEntries::FEATURE_FLAG)) {
+            $indent = "\n                    ";
+            $akismetColumn = $indent . '`' . AddAkismetRequestToEntries::COLUMN . '` TEXT NULL,';
+            $akismetIndex = ',' . $indent . 'KEY `' . AddAkismetRequestToEntries::INDEX . '` (`formId`, `status`)';
+        }
+
         return "CREATE TABLE $table (
                     `id` INT(11) NOT NULL AUTO_INCREMENT,
                     `formId` INT(11) NOT NULL,
@@ -43,11 +55,11 @@ class EntriesTable extends AbstractDatabaseTable
                     `expiresAt` DATETIME NULL,
                     `expiryWarningAt` DATETIME NULL,
                     `resumeTokenHash` CHAR(64) NULL,
-                    `draftMeta` LONGTEXT NULL,
+                    `draftMeta` LONGTEXT NULL,{$akismetColumn}
                     PRIMARY KEY (`id`),
                     UNIQUE KEY `resumeTokenHash` (`resumeTokenHash`),
                     KEY `formId_userId_lifecycleStatus` (`formId`,`userId`,`lifecycleStatus`),
-                    KEY `lifecycleStatus_expiresAt` (`lifecycleStatus`,`expiresAt`)
+                    KEY `lifecycleStatus_expiresAt` (`lifecycleStatus`,`expiresAt`){$akismetIndex}
                 ) DEFAULT CHARSET=utf8 COLLATE utf8_general_ci";
     }
 }

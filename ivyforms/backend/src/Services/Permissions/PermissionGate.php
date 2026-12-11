@@ -46,6 +46,19 @@ class PermissionGate
         return $this->allows('view_download_uploaded_files', $formId);
     }
 
+    /**
+     * Editing an entry's answers and details. Until the edit-entries-permission switch is on,
+     * it needs "View entries", as it did before the permission existed.
+     */
+    public function canEditEntrySubmissions(?int $formId = null): bool
+    {
+        if (!EditEntriesPermission::isEnabled()) {
+            return $this->allows('view_entries_admin', $formId);
+        }
+
+        return $this->allows(EditEntriesPermission::KEY, $formId);
+    }
+
     public function currentUser(): ?WP_User
     {
         $user = wp_get_current_user();

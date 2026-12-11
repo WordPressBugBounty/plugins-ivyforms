@@ -44,6 +44,10 @@ class PaymentFactory
 
         $payment = new PaymentEntity($paymentObject);
         $payment->setStatus((string) ($data['status'] ?? 'succeeded'));
+        $payment->setSubscription(
+            (string) ($data['type'] ?? PaymentValueObject::TYPE_ONE_TIME),
+            isset($data['subscriptionId']) ? (int) $data['subscriptionId'] : null
+        );
 
         if (isset($data['id'])) {
             $payment->setId((int) $data['id']);

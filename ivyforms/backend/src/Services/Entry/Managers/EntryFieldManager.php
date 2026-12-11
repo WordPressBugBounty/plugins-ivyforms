@@ -153,13 +153,15 @@ class EntryFieldManager
              * @param mixed[] $entryFieldData The entry field data array.
              * @param object $field The field object.
              * @param mixed[] $submissionData The submission data array.
+             * @param string $context 'submit' for a submitted entry, 'draft' for a Save & Continue draft.
              * @return mixed[] The modified entry field data array.
              */
             $entryFieldData = apply_filters(
                 'ivyforms/entry/field/before_create',
                 $entryFieldData,
                 $field,
-                $submissionData
+                $submissionData,
+                $context
             );
 
             /**
@@ -171,13 +173,15 @@ class EntryFieldManager
              * @param mixed[] $entryFieldData The entry field data array.
              * @param object $field The field object.
              * @param mixed[] $submissionData The submission data array.
+             * @param string $context 'submit' for a submitted entry, 'draft' for a Save & Continue draft.
              * @return mixed[] The modified entry field data array.
              */
             $entryFieldData = apply_filters(
                 "ivyforms/entry/field/before_create/{$field->getType()}",
                 $entryFieldData,
                 $field,
-                $submissionData
+                $submissionData,
+                $context
             );
 
             $created[] = [

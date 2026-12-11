@@ -6,7 +6,7 @@ use IvyForms\Common\Exceptions\ForbiddenException;
 use IvyForms\Common\Sanitizer\Sanitizer;
 use IvyForms\Services\API\IvyFormsAPI;
 use IvyForms\Services\Entry\DraftEntryService;
-use IvyForms\Services\Permissions\IvyFormsAccess;
+use IvyForms\Services\Permissions\FormReadPermissionService;
 use stdClass;
 use WP_Post;
 
@@ -21,6 +21,8 @@ use WP_Post;
 class PreviewService
 {
     protected int $formId = 0;
+
+    private FormReadPermissionService $formReadPermissionService;
 
     private ?DraftEntryService $draftEntryService;
 
@@ -44,11 +46,11 @@ class PreviewService
         $this->formId = $formId;
     }
 
-    /**
-     * @throws ForbiddenException
-     */
-    public function __construct(?DraftEntryService $draftEntryService = null)
-    {
+    public function __construct(
+        FormReadPermissionService $formReadPermissionService,
+        ?DraftEntryService $draftEntryService = null
+    ) {
+        $this->formReadPermissionService = $formReadPermissionService;
         $this->draftEntryService = $draftEntryService;
 
         if ($this->isPreview()) {
@@ -60,11 +62,12 @@ class PreviewService
      * Initialize the preview service
      *
      * This function sets up the necessary hooks and filters for the preview functionality.
-     * @throws ForbiddenException
      */
     public function init(): void
     {
-        $this->checkFormId();
+        // Runs on plugins_loaded: check access once WordPress (translations, locale) is loaded so the
+        // wp_die() page renders, and before templateRedirect() builds the preview.
+        add_action('template_redirect', array($this, 'checkFormId'), 0);
         remove_all_filters('the_content');
         remove_all_filters('get_the_excerpt');
 
@@ -110,30 +113,31 @@ class PreviewService
      * Check if the form ID is valid and the user has permission to view it
      *
      * @SuppressWarnings(PHPMD)
-     * @throws ForbiddenException
      */
-    public function checkFormId(): bool
+    public function checkFormId(): void
     {
         // Use WordPress functions to safely get and sanitize input
         $formId = absint(sanitize_text_field(wp_unslash($_GET['ivyforms_preview'])));
 
+        // Same per-form check as the GET form route, so form-scoped delegates only preview their forms.
+        // It runs before the nonce check, so a user without access is told so, not that the link expired.
+        if (!$this->formReadPermissionService->canReadForm($formId)) {
+            wp_die(
+                esc_html__('Sorry, you are not allowed to visit this preview form as this user.', 'ivyforms'),
+                esc_html__('You need a higher level of permission.', 'ivyforms'),
+                403
+            );
+        }
+
         // Resume links into a form preview carry no `_wpNonce` (it expires). The resume token
         // replaces it only when it opens a live draft of this form; preview access is still checked.
         if (!$this->opensResumableDraft($formId, $_GET['ivyforms_resume'] ?? null)) {
-            Sanitizer::verifyNonce($_GET['_wpNonce'] ?? '');
+            $this->verifyPreviewNonce($_GET['_wpNonce'] ?? '');
         }
         if ($formId === 0) {
             wp_die(
                 esc_html__('Sorry, the form ID for this preview does not exist.', 'ivyforms'),
                 esc_html__('You need to check that the right form ID exists.', 'ivyforms'),
-                403
-            );
-        }
-
-        if (!IvyFormsAccess::canAccessFormPreview()) {
-            wp_die(
-                esc_html__('Sorry, you are not allowed to visit this preview form as this user.', 'ivyforms'),
-                esc_html__('You need a higher level of permission.', 'ivyforms'),
                 403
             );
         }
@@ -147,7 +151,23 @@ class PreviewService
                 403
             );
         }
-        return true;
+    }
+
+    /**
+     * @param mixed $nonce Raw `_wpNonce` query value
+     */
+    private function verifyPreviewNonce($nonce): void
+    {
+        try {
+            Sanitizer::verifyNonce(is_string($nonce) ? $nonce : '');
+        } catch (ForbiddenException $exception) {
+            unset($exception);
+            wp_die(
+                esc_html__('This preview link has expired. Open the preview again from the form builder.', 'ivyforms'),
+                esc_html__('Preview link expired', 'ivyforms'),
+                403
+            );
+        }
     }
 
     /**

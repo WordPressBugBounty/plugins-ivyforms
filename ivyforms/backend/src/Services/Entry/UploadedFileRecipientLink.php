@@ -111,6 +111,40 @@ final class UploadedFileRecipientLink
     }
 
     /**
+     * Treat the File Upload values saved on an entry as stored by this request, so notifications
+     * sent for the entry later (Pro "Resend notification") sign them as on submission. Other
+     * fields are left out, so a URL typed into a text field is never signed.
+     *
+     * Replaces what was recorded before: a bulk resend calls this per entry, and one entry must
+     * not sign another entry's file URL.
+     *
+     * @param array<int, mixed>         $storedValues Stored value per field id
+     * @param array<int|string, object> $formFields   The form's fields, children included
+     */
+    public static function recordEntryFiles(array $storedValues, array $formFields): void
+    {
+        UploadedFileRegistry::clear();
+
+        if (!UploadedFileAccessFeature::isEnabled()) {
+            return;
+        }
+
+        foreach (array_keys(self::fileUploadFieldIds($formFields)) as $fieldId) {
+            if (!isset($storedValues[$fieldId])) {
+                continue;
+            }
+
+            UploadedFileUrls::replace($storedValues[$fieldId], static function (string $url) use ($fieldId): ?string {
+                if (UploadedFilePath::entryRelativePath($url) !== null) {
+                    UploadedFileRegistry::record($url, $fieldId);
+                }
+
+                return null;
+            });
+        }
+    }
+
+    /**
      * Signs a URL this request stored (null for any other URL), or null when there is none.
      *
      * @return (callable(string): ?string)|null

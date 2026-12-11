@@ -8,6 +8,7 @@
 namespace IvyForms\Services\Placeholder;
 
 use IvyForms\Common\Helpers\EntryHelper;
+use IvyForms\Common\Helpers\RtlHelper;
 use IvyForms\Services\Payment\ProductSubmissionSnapshotHelper;
 use IvyForms\Services\Security\Common\IpDetectionService;
 use IvyForms\Services\Settings\SettingsService;
@@ -182,8 +183,10 @@ class PlaceholderService
             $placeholders = array_map($encodeValue, $placeholders);
         }
 
-        // Replace all placeholders
-        $result = strtr($template, $placeholders);
+        // Replace all placeholders; in HTML a value inside a tag (an href) goes in without RTL isolates.
+        $result = $allDataSeparator === '<br>'
+            ? RtlHelper::replaceInHtml($template, $placeholders)
+            : strtr($template, $placeholders);
 
         // Remove any unreplaced placeholders
         return (string) preg_replace('/{{[^}]+}}/', '', $result);
@@ -231,7 +234,7 @@ class PlaceholderService
 
         foreach ($fieldData as $key => $value) {
             $valueString = self::normalizeFieldValue($value);
-            $placeholders['{{' . $key . '}}'] = $valueString;
+            $placeholders['{{' . $key . '}}'] = self::isolateHtmlValue($valueString, $allDataSeparator);
 
             if (!isset($fieldLabels[$key]) || in_array($fieldLabels[$key], $addedLabels, true)) {
                 continue;
@@ -243,7 +246,7 @@ class PlaceholderService
                 continue;
             }
 
-            $allData[] = $label . ': ' . $valueString;
+            $allData[] = $label . ': ' . self::isolateHtmlValue($valueString, $allDataSeparator);
             $addedLabels[] = $label;
         }
 
@@ -252,6 +255,16 @@ class PlaceholderService
         }
 
         return $placeholders;
+    }
+
+    /**
+     * On RTL sites (IVY-1799) a field value in an HTML destination, as its own placeholder or in
+     * {{all_data}}, is a bidi isolate, so a phone number or a date keeps its order inside
+     * right-to-left text. Text destinations are left as they are.
+     */
+    private static function isolateHtmlValue(string $value, string $allDataSeparator): string
+    {
+        return $allDataSeparator === '<br>' ? RtlHelper::isolate($value) : $value;
     }
 
     /**
@@ -264,7 +277,9 @@ class PlaceholderService
     private static function buildGeneralPlaceholders(array $placeholders, array $generalData): array
     {
         foreach ($generalData as $key => $value) {
-            $placeholders['{{wp.' . $key . '}}'] = (string) $value;
+            // A key that names its own group ("pdf.url") is the tag as written; the rest are {{wp.*}}.
+            $tag = strpos((string) $key, '.') !== false ? (string) $key : 'wp.' . $key;
+            $placeholders['{{' . $tag . '}}'] = (string) $value;
         }
 
         return $placeholders;
@@ -342,30 +357,99 @@ class PlaceholderService
     }
 
     /**
-     * Build general data for placeholders from environment and submission data.
+     * General placeholder data for a submission, after add-ons had their say.
+     *
+     * @param int $formId
+     * @param int|null $entryId Stored entry id, or null when entries are not stored
+     * @param array<string, mixed> $submissionData
+     * @return array<string, mixed>
+     */
+    public static function buildFilteredGeneralData(int $formId, ?int $entryId, array $submissionData): array
+    {
+        $generalData = self::buildGeneralData($entryId ?? 0, $submissionData);
+
+        /**
+         * Filters the general placeholder map used by notifications and confirmations.
+         *
+         * @since 1.6.0
+         *
+         * Arguments:
+         * - array<string, mixed> $generalData Placeholder values
+         * - int $formId Form that was submitted
+         * - int|null $entryId Stored entry id, or null when entries are not stored
+         * - array<string, mixed> $submissionData Sanitized submission values
+         *
+         * A key becomes the tag {{wp.<key>}}. A key with a dot in it names its own tag group
+         * and is used as written: 'pdf.url' is {{pdf.url}}.
+         *
+         * Example usage:
+         * add_filter('ivyforms/placeholder/general_data', function ($generalData, $formId, $entryId, $submissionData) {
+         *     return $generalData;
+         * }, 10, 4);
+         */
+        $filteredGeneralData = apply_filters(
+            'ivyforms/placeholder/general_data',
+            $generalData,
+            $formId,
+            $entryId,
+            $submissionData
+        );
+
+        return is_array($filteredGeneralData) ? $filteredGeneralData : $generalData;
+    }
+
+    /**
+     * Build general data for placeholders from environment and submission data, unless
+     * `ivyforms/placeholder/pre_general_data` supplies it.
      *
      * @param int $entryId
      * @param array<string, mixed> $submissionData
-     * @return array<string, string|int>
+     * @return array<string, mixed>
      */
     public static function buildGeneralData(int $entryId, array $submissionData = []): array
     {
+        /**
+         * Short-circuits the general placeholder data. Return an array to use it instead of the data
+         * built from the current request, e.g. the stored data of an entry whose submission runs in
+         * someone else's request. `ivyforms/placeholder/general_data` still filters the result.
+         *
+         * @since 1.7.0
+         *
+         * @param array<string, mixed>|null $generalData
+         * @param int $entryId
+         * @param array<string, mixed> $submissionData
+         */
+        $presetGeneralData = apply_filters('ivyforms/placeholder/pre_general_data', null, $entryId, $submissionData);
+        if (is_array($presetGeneralData)) {
+            return $presetGeneralData;
+        }
+
         $settingsService = new SettingsService();
         $dateFormat = $settingsService->getDateTimeFormats()['dateFormat'];
+
+        /**
+         * Filters the visitor IP address that {{wp.user_ip}} shows.
+         *
+         * @since 1.6.0
+         *
+         * @param string $userIp The detected visitor IP address
+         */
+        $userIp = apply_filters('ivyforms/placeholder/user_ip', IpDetectionService::getUserIpAddress());
 
         $generalData = [
             'site_url' => get_bloginfo('url'),
             'site_title' => get_bloginfo('name'),
             'admin_email' => $settingsService->getAdminEmail(),
             'date' => date($dateFormat !== '' ? $dateFormat : 'F j, Y'),
-            'user_ip' => IpDetectionService::getUserIpAddress(),
+            'user_ip' => (string) $userIp,
             'user_agent' => EntryHelper::getUserAgent(),
             'referer_url' => $submissionData['referer'] ?? '',
         ];
 
         if (!empty($submissionData['postId'])) {
             $post = get_post($submissionData['postId']);
-            if ($post) {
+            // postId comes from the submitter, so only expose a post they could open themselves.
+            if ($post && PlaceholderPostAccess::isReadableBy($post, get_current_user_id())) {
                 $generalData['post_id'] = $post->ID;
                 $generalData['post_title'] = $post->post_title;
                 $generalData['post_permalink'] = get_permalink($post->ID);

@@ -86,6 +86,11 @@ class FieldRepository extends AbstractRepository implements FieldRepositoryInter
 
         $data = $entity->toArray();
 
+        // The WHERE matches the form too, so a field without one would silently update nothing
+        if ((int)$data['formId'] < 1) {
+            throw new InvalidArgumentException('Field form id must be a positive integer.');
+        }
+
         $result = $this->wpdb->update(
             $this->table,
             [
@@ -104,9 +109,10 @@ class FieldRepository extends AbstractRepository implements FieldRepositoryInter
                 'pageId'       => $data['pageId'] ?? null,
                 'settings'     => $this->encodeFieldSettings($data, $entity, true),
             ],
-            ['id' => $id],
+            // Match the form too, so a field can only be updated within the form it belongs to
+            ['id' => $id, 'formId' => $data['formId']],
             ['%d', '%d', '%s', '%s', '%d', '%s', '%s', '%d', '%d', '%d', '%d', '%d', '%s', '%s'],
-            ['%d']
+            ['%d', '%d']
         );
 
         if ($result === false) {
@@ -186,6 +192,8 @@ class FieldRepository extends AbstractRepository implements FieldRepositoryInter
             'description' => $data['description'],
             'requiredMessage' => $data['requiredMessage'],
             'cssClasses' => $data['cssClasses'],
+            'shortcodeParameter' => $data['shortcodeParameter'] ?? '',
+            'urlPlaceholder' => $data['urlPlaceholder'] ?? '',
             'limitMaxLength' => (int) $data['limitMaxLength'],
             'maxLength' => $data['maxLength'],
             'labelPosition' => $data['labelPosition'],
@@ -204,7 +212,7 @@ class FieldRepository extends AbstractRepository implements FieldRepositoryInter
      */
     private function buildExtendedFieldSettings(array $data): array
     {
-        return [
+        $settings = [
             'confirmFieldEnabled' => (int) ($data['confirmFieldEnabled'] ?? 0),
             'confirmFieldLabel' => $data['confirmFieldLabel'] ?? '',
             'confirmFieldPlaceholder' => $data['confirmFieldPlaceholder'] ?? '',
@@ -234,7 +242,20 @@ class FieldRepository extends AbstractRepository implements FieldRepositoryInter
             'limitTimeRange' => (int) $data['limitTimeRange'],
             'nameFieldType' => $data['nameFieldType'] ?? '',
             'subFieldIndex' => isset($data['subFieldIndex']) ? (int) $data['subFieldIndex'] : null,
+            'dynamicChoicesSource' => (string) ($data['dynamicChoicesSource'] ?? 'off'),
+            'dynamicChoicesPostType' => (string) ($data['dynamicChoicesPostType'] ?? ''),
+            'dynamicChoicesTaxonomy' => (string) ($data['dynamicChoicesTaxonomy'] ?? ''),
         ];
+
+        // Stored only when countries are chosen, so fields without the settings keep their settings as they were
+        if (!empty($data['phonePreferredCountries'])) {
+            $settings['phonePreferredCountries'] = $data['phonePreferredCountries'];
+        }
+        if (!empty($data['phoneDefaultCountry'])) {
+            $settings['phoneDefaultCountry'] = $data['phoneDefaultCountry'];
+        }
+
+        return $settings;
     }
 
     /**

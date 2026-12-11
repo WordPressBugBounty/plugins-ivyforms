@@ -4,9 +4,9 @@ Author URI: https://melograno.io
 Plugin URI: https://ivyforms.com/
 Tags: form, contact form, custom form, form builder, wp forms
 Requires at least: 5.0
-Tested up to: 7.1.4
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.6
+Stable tag: 1.7
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -96,7 +96,11 @@ Get instant email alerts on every submission so you can follow up on leads and n
 
 ### Spam Protection
 
-Keep submissions clean and trustworthy with built-in Google reCAPTCHA, hCaptcha and Turnstile.
+Keep submissions clean and trustworthy with built-in Google reCAPTCHA, hCaptcha and Turnstile, plus Akismet spam checks.
+
+### Prefill & Dynamic Choices
+
+Fill fields from shortcode or URL parameters, and load Dropdown and Checkbox options from your posts, pages or terms.
 
 ### Entry Management
 
@@ -186,13 +190,33 @@ Connect IvyForms to the rest of your stack and automate the busywork. Push submi
 
 Go beyond a single spreadsheet. Sync entries across multiple Google Sheets for advanced reporting, team collaboration and cleaner data organization.
 
+### Email Marketing & CRM Integrations
+
+Add subscribers to MailerLite, Brevo, ActiveCampaign, MailPoet, Kit and Campaign Monitor, and send contacts to HubSpot - straight from your form submissions.
+
+### Quizzes
+
+Build graded, weighted and personality quizzes that score every answer automatically.
+
+### Coupons
+
+Offer percentage or fixed amount discounts on payment forms with coupon codes.
+
+### User Registration & Post Creation
+
+Create WordPress user accounts or publish WordPress posts directly from form submissions.
+
+### Abandoned Form Capture
+
+Save what visitors entered in forms they left without submitting, so you can still follow up on those leads.
+
 ### Form Themes
 
 Apply polished, predefined style themes in a single click and give every form a professional, on-brand look - with no design work required.
 
 ### Pro Form Fields
 
-Unlock advanced fields built for richer data collection: Rich Text, Section, DateTime, Likert Scale, Net Promoter Score (NPS), Multi-file upload and Repeater - perfect for surveys, feedback, agreements and detailed submissions.
+Unlock advanced fields built for richer data collection: Rich Text, Section, DateTime, Likert Scale, Net Promoter Score (NPS), Multi-file upload, Repeater and Ranking - perfect for surveys, feedback, agreements and detailed submissions.
 
 If you want to use these advanced features, check our [lifetime and annual plans](https://ivyforms.com/pricing/?utm_source=wp_org&utm_medium=lifetime-and-annual-plans&utm_content=ivy&utm_campaign=ivy) and choose the one that suits your needs. You'll get everything in Lite, all Pro features, and every future Lite feature we release.
 
@@ -204,7 +228,7 @@ Once both are active, the Pro tools appear right inside your form builder. From 
 
 ## Coming Soon
 
-Square payments (Lite) and email integrations.
+Square payments (Lite).
 
 ## USEFUL LINKS FOR OUR FORMS
 
@@ -261,6 +285,20 @@ This service is provided by "https://ipwhois.io":
 - Privacy policy: https://ipwhois.io/privacy
 
 == Changelog ==
+= 1.7 =
+* Added an Akismet integration that checks form submissions for spam.
+* Added dynamic choices that fill Dropdown and Checkbox options from posts, pages, or terms.
+* Added field prefill from shortcode parameters, so one form can start with different values.
+* Added field prefill from URL parameters (ivy_var1, ivy_var2, ...), such as email links.
+* Improved the Payments page layout on phones and narrow screens.
+* Improved visitor IP detection so forwarded IP headers are trusted only from known proxies.
+* Fixed email notifications showing Radio, Checkbox, and Dropdown values instead of labels.
+* Fixed the charged amount not matching the form Total with several Product and Quantity pairs.
+* Fixed Payments Export CSV ignoring the Status filter and stopping at 100 payments.
+* Fixed the last column of the exported payments CSV having no name.
+* Fixed several security issues in permissions, file uploads, and Google Sheets.
+* Fixed a content injection issue reported through Patchstack.
+
 = 1.6 =
 * Added a Dashboard page with an overview of your forms, entries, and recent activity.
 * Added the Hidden field for passing values such as URL parameters with each submission.

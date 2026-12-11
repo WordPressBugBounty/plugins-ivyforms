@@ -128,6 +128,26 @@ final class FieldGeneralSettings
      * @var bool
      */
     private bool $limitRange;
+    /**
+     * Shortcode attribute that pre-fills this field at render time.
+     * @var string
+     */
+    private string $shortcodeParameter;
+    /**
+     * Fixed URL slot (var1–var9) that pre-fills this field from ivy_varN.
+     * @var string
+     */
+    private string $urlPlaceholder;
+    /**
+     * @var string[] Country codes shown first in the phone country list, in display order
+     */
+    private array $phonePreferredCountries;
+    /**
+     * @var string Country code the phone field opens on, empty when none is set
+     */
+    private string $phoneDefaultCountry;
+
+    private DynamicChoicesSettings $dynamicChoices;
 
     /**
      * Public constructor
@@ -159,6 +179,9 @@ final class FieldGeneralSettings
      * @param bool $limitRange
      */
     /**
+     * @param string[] $phonePreferredCountries
+     * @param string   $phoneDefaultCountry
+     *
      * @SuppressWarnings("ExcessiveParameterList")
      * @SuppressWarnings("BooleanArgumentFlag")
      */
@@ -188,7 +211,12 @@ final class FieldGeneralSettings
         bool $visible = true,
         string $htmlContent = '',
         string $agreementText = '',
-        bool $limitRange = false
+        bool $limitRange = false,
+        ?DynamicChoicesSettings $dynamicChoices = null,
+        string $shortcodeParameter = '',
+        string $urlPlaceholder = '',
+        array $phonePreferredCountries = [],
+        string $phoneDefaultCountry = ''
     ) {
         $this->label = $label;
         $this->required = $required;
@@ -216,6 +244,15 @@ final class FieldGeneralSettings
         $this->showRatingText = $showRatingText;
         $this->agreementText = $agreementText;
         $this->limitRange = $limitRange;
+        $this->shortcodeParameter = $shortcodeParameter;
+        $this->urlPlaceholder = $urlPlaceholder;
+        $this->phonePreferredCountries = $phonePreferredCountries;
+        $this->phoneDefaultCountry = $phoneDefaultCountry;
+        $this->dynamicChoices = $dynamicChoices ?? new DynamicChoicesSettings(
+            DynamicChoicesSettings::SOURCE_OFF,
+            '',
+            ''
+        );
     }
 
     /**
@@ -391,6 +428,42 @@ final class FieldGeneralSettings
     public function setPhoneAutoDetect(?bool $val): void
     {
         $this->phoneAutoDetect = (bool)$val;
+    }
+
+    /**
+     * Get the country codes shown first in the phone country list.
+     *
+     * @return string[]
+     */
+    public function getPhonePreferredCountries(): array
+    {
+        return $this->phonePreferredCountries;
+    }
+
+    /**
+     * Set the country codes shown first in the phone country list.
+     *
+     * @param string[] $countryCodes
+     */
+    public function setPhonePreferredCountries(array $countryCodes): void
+    {
+        $this->phonePreferredCountries = $countryCodes;
+    }
+
+    /**
+     * Get the country code the phone field opens on.
+     */
+    public function getPhoneDefaultCountry(): string
+    {
+        return $this->phoneDefaultCountry;
+    }
+
+    /**
+     * Set the country code the phone field opens on.
+     */
+    public function setPhoneDefaultCountry(string $countryCode): void
+    {
+        $this->phoneDefaultCountry = $countryCode;
     }
     /**
      * Get the minimum value.
@@ -568,11 +641,43 @@ final class FieldGeneralSettings
     }
 
     /**
+     * Shortcode attribute name used to pre-fill this field.
+     */
+    public function getShortcodeParameter(): string
+    {
+        return $this->shortcodeParameter;
+    }
+
+    /**
+     * @param string $shortcodeParameter
+     */
+    public function setShortcodeParameter(string $shortcodeParameter): void
+    {
+        $this->shortcodeParameter = $shortcodeParameter;
+    }
+
+    /**
+     * URL slot name used to pre-fill this field, for example var1.
+     */
+    public function getUrlPlaceholder(): string
+    {
+        return $this->urlPlaceholder;
+    }
+
+    /**
+     * @param string $urlPlaceholder
+     */
+    public function setUrlPlaceholder(string $urlPlaceholder): void
+    {
+        $this->urlPlaceholder = $urlPlaceholder;
+    }
+
+    /**
      * @return array<string, mixed>
      */
     public function toArray(): array
     {
-        return array_merge(
+        $settings = array_merge(
             [
                 'label'           => $this->getLabel(),
                 'required'        => $this->isRequired(),
@@ -597,10 +702,23 @@ final class FieldGeneralSettings
                 'htmlContent'     => $this->getHtmlContent(),
                 'agreementText'   => $this->getAgreementText(),
                 'limitRange'      => $this->isLimitRange(),
+                'shortcodeParameter' => $this->getShortcodeParameter(),
+                'urlPlaceholder'  => $this->getUrlPlaceholder(),
             ],
             $this->confirmationSettings->toArray(),
             $this->timeSettings->toArray(),
-            $this->dateSettings->toArray()
+            $this->dateSettings->toArray(),
+            $this->dynamicChoices->toArray()
         );
+
+        // Only a phone field with chosen countries carries these keys, so other fields keep their shape
+        if ($this->phonePreferredCountries !== []) {
+            $settings['phonePreferredCountries'] = $this->phonePreferredCountries;
+        }
+        if ($this->phoneDefaultCountry !== '') {
+            $settings['phoneDefaultCountry'] = $this->phoneDefaultCountry;
+        }
+
+        return $settings;
     }
 }

@@ -6,5 +6,7 @@ $vendorDir = dirname(__DIR__);
 $baseDir = dirname($vendorDir);
 
 return array(
+    'c8da820ee289dd314288770b2c478d59' => $vendorDir . '/sabberworm/php-css-parser/src/Rule/Rule.php',
+    'bda2cd1df38f6506a415a92b1efedf97' => $vendorDir . '/sabberworm/php-css-parser/src/RuleSet/RuleContainer.php',
     'a10106f9fc92eb44cc2a66bdeb66c2a6' => $vendorDir . '/php-di/php-di/src/functions.php',
 );

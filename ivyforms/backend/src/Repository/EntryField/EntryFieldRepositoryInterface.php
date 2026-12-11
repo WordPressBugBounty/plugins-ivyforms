@@ -48,22 +48,26 @@ interface EntryFieldRepositoryInterface extends BaseRepositoryInterface
      * @param int $formId
      * @param int $fieldId
      * @param string $value
+     * @param string[] $ignoredLifecycleStatuses Entries in these lifecycle statuses do not count
      * @return bool
      */
     public function checkDuplicateValue(
         int $formId,
         int $fieldId,
         string $value,
-        ?int $excludeEntryId = null
+        ?int $excludeEntryId = null,
+        array $ignoredLifecycleStatuses = []
     ): bool;
 
     /**
-     * Check if a normalized value matches any stored value after applying a normalizer.
+     * Check if a normalized value matches a stored value after applying a normalizer.
+     * Implementations may normalize only the newest stored values to bound the work per submission.
      *
      * @param int $formId
      * @param int $fieldId
      * @param string $normalizedValue
      * @param callable(string): string $normalizeStoredValue
+     * @param string[] $ignoredLifecycleStatuses Entries in these lifecycle statuses do not count
      * @return bool
      */
     public function checkDuplicateValueNormalized(
@@ -71,7 +75,8 @@ interface EntryFieldRepositoryInterface extends BaseRepositoryInterface
         int $fieldId,
         string $normalizedValue,
         callable $normalizeStoredValue,
-        ?int $excludeEntryId = null
+        ?int $excludeEntryId = null,
+        array $ignoredLifecycleStatuses = []
     ): bool;
 
     /**

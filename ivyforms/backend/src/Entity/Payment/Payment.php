@@ -83,6 +83,29 @@ class Payment
         $this->payment->status = $status;
     }
 
+    public function getType(): string
+    {
+        return $this->payment->type;
+    }
+
+    public function getSubscriptionId(): ?int
+    {
+        return $this->payment->subscriptionId;
+    }
+
+    /**
+     * Mark the charge as part of a subscription.
+     *
+     * @param string $type {@see PaymentValueObject::TYPE_SUBSCRIPTION} or {@see PaymentValueObject::TYPE_RENEWAL}
+     */
+    public function setSubscription(string $type, ?int $subscriptionId): void
+    {
+        $this->payment->type = in_array($type, PaymentValueObject::TYPES, true)
+            ? $type
+            : PaymentValueObject::TYPE_ONE_TIME;
+        $this->payment->subscriptionId = $subscriptionId !== null && $subscriptionId > 0 ? $subscriptionId : null;
+    }
+
     public function getProviderMeta(): ?string
     {
         return $this->payment->providerMeta;

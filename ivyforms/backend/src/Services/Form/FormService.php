@@ -11,6 +11,7 @@ use IvyForms\Entity\Form\Form;
 use IvyForms\Factory\Form\FormFactory;
 use IvyForms\Repository\Form\FormRepositoryInterface;
 use IvyForms\Services\Translations\BackendStrings;
+use IvyForms\ValueObjects\Form\PrivacySettings;
 
 /**
  * Class FormService
@@ -157,25 +158,31 @@ class FormService
      * @return bool
      *
      */
-    public function updateForm(int $formId, Form $formData): bool
+    /**
+     * @param bool $keepStoredPrivacySettings The save leaves the privacy settings alone
+     *        ({@see FormRepositoryInterface::updateKeepingPrivacySettings()})
+     */
+    public function updateForm(int $formId, Form $formData, bool $keepStoredPrivacySettings = false): bool
     {
-        // Validate form data before updating
-
-        return $this->formRepository->update($formId, $formData);
+        return $keepStoredPrivacySettings
+            ? $this->formRepository->updateKeepingPrivacySettings($formId, $formData)
+            : $this->formRepository->update($formId, $formData);
     }
 
     /**
      * Update form from params and return tuple [formId, form]
      *
      * @param array<string,mixed> $params
+     * @param bool $keepStoredPrivacySettings The save leaves the privacy settings alone
      * @return array{0:int,1:Form}
      * @throws QueryExecutionException|ValidationException
      */
-    public function updateFormOrFail(array $params): array
+    public function updateFormOrFail(array $params, bool $keepStoredPrivacySettings = false): array
     {
         $form = FormFactory::create($params);
         $formId = $form->getId();
-        $this->updateForm($formId, $form);
+        $this->validateBeforePersist($params, $formId);
+        $this->updateForm($formId, $form, $keepStoredPrivacySettings);
         if (!$form->getId()) {
             throw new QueryExecutionException(BackendStrings::getAllFormsStrings()['failed_to_update_form'] . '.');
         }
@@ -183,8 +190,38 @@ class FormService
     }
 
     /**
-     * Preserve the persisted formType when the caller omits it, so a partial update
-     * (e.g. settings/name change) cannot silently demote the form's type.
+     * Let extensions reject a form write before the repository runs.
+     *
+     * Listeners throw ValidationException; callers already map that to the save error response.
+     *
+     * @param array<string, mixed> $sanitizedFormData
+     * @param int|null $formId Null when the form row does not exist yet.
+     *
+     * @return void
+     */
+    private function validateBeforePersist(array $sanitizedFormData, ?int $formId): void
+    {
+        /**
+         * Fires immediately before a form row is inserted or updated.
+         *
+         * @since 1.6.0
+         *
+         * Arguments:
+         * - array<string, mixed> $sanitizedFormData Sanitized form payload
+         * - int|null $formId Existing form id, or null on create
+         *
+         * Example usage:
+         * add_action('ivyforms/form/validate_before_persist', function ($sanitizedFormData, $formId) {
+         *     // throw new ValidationException('…');
+         * }, 10, 2);
+         */
+        do_action('ivyforms/form/validate_before_persist', $sanitizedFormData, $formId);
+    }
+
+    /**
+     * Preserve the persisted formType and subscription settings when the caller omits them, so
+     * a partial update (e.g. settings/name change) cannot silently demote the form's type or
+     * turn its subscription off.
      *
      * @param array<string,mixed> $rawParams Request payload to be sanitized.
      * @param int $formId Form id resolved from the route (URL placeholder).
@@ -195,8 +232,11 @@ class FormService
     {
         $needsFormType = !array_key_exists('formType', $rawParams);
         $needsTemplateCategory = !array_key_exists('templateCategory', $rawParams);
+        // A save that leaves the subscription settings out (an older admin screen, an API call)
+        // must not read as "subscription off".
+        $needsSubscription = !is_array($rawParams['paymentSettings']['subscription'] ?? null);
 
-        if (!$needsFormType && !$needsTemplateCategory) {
+        if (!$needsFormType && !$needsTemplateCategory && !$needsSubscription) {
             return $rawParams;
         }
 
@@ -212,6 +252,12 @@ class FormService
 
         if ($needsTemplateCategory && method_exists($existing, 'getTemplateCategory')) {
             $rawParams['templateCategory'] = $existing->getTemplateCategory();
+        }
+
+        if ($needsSubscription && $existing instanceof Form) {
+            $paymentSettings = is_array($rawParams['paymentSettings'] ?? null) ? $rawParams['paymentSettings'] : [];
+            $paymentSettings['subscription'] = $existing->getPaymentSettings()->getSubscription()->toArray();
+            $rawParams['paymentSettings'] = $paymentSettings;
         }
 
         return $rawParams;
@@ -236,15 +282,26 @@ class FormService
     /**
      * Update the published status of a form.
      *
+     * Fires the same pre-persist hook as a full save, without the form's fields.
+     * Listeners that need the current fields load them from storage.
+     *
      * @param int $formId
      * @param mixed $value
      *
      * @return bool
      * @throws NotFoundException If the form is missing or trashed
+     * @throws ValidationException
      */
     public function updateFormStatus(int $formId, $value): bool
     {
         $this->assertActiveForm($formId);
+        $this->validateBeforePersist(
+            [
+                'id' => $formId,
+                'published' => (bool) $value,
+            ],
+            $formId
+        );
 
         return $this->formRepository->updateFormStatus($formId, $value);
     }
@@ -307,8 +364,12 @@ class FormService
         $originalForm = $this->getActiveFormById($formId);
 
         // Duplicate the form's parameters, excluding the ID
+        /** @var array<string, mixed> $newFormData */
         $newFormData = $originalForm->toArray();
         unset($newFormData['id']);
+        // Like an imported form, a copy starts with automatic deletion off: turning it on takes
+        // its own confirmation and the permission to delete entries.
+        $newFormData['privacySettings'] = PrivacySettings::withDeletionOff($newFormData['privacySettings'] ?? null);
         $newFormData['name'] .= ' (Copy)';
         $newFormId = $this->createForm(FormFactory::create($newFormData));
 

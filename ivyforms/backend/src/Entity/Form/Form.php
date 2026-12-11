@@ -7,9 +7,11 @@
 
 namespace IvyForms\Entity\Form;
 
+use IvyForms\Common\Features\Features;
 use IvyForms\ValueObjects\Form\Form as FormValueObject;
 use IvyForms\ValueObjects\Form\IntegrationSettings;
 use IvyForms\ValueObjects\Form\PaymentSettings;
+use IvyForms\ValueObjects\Form\PrivacySettings;
 use IvyForms\ValueObjects\Form\StyleSettings;
 use IvyForms\Services\Template\TemplateDefaults;
 
@@ -321,6 +323,26 @@ class Form
     }
 
     /**
+     * Whether submissions are checked with Akismet.
+     *
+     * @return bool
+     */
+    public function isAkismetEnabled(): bool
+    {
+        return $this->form->settings->isAkismetEnabled();
+    }
+
+    /**
+     * What happens to a submission Akismet marks as spam, as saved on the form: `spam` or `reject`.
+     *
+     * @return string
+     */
+    public function getAkismetAction(): string
+    {
+        return $this->form->settings->getAkismetAction();
+    }
+
+    /**
      * Get integration settings.
      * @return IntegrationSettings|null The integration settings.
      */
@@ -411,6 +433,22 @@ class Form
     }
 
     /**
+     * Get privacy-related form settings (automatic deletion of old entries).
+     */
+    public function getPrivacySettings(): PrivacySettings
+    {
+        return $this->form->getPrivacySettings();
+    }
+
+    /**
+     * Set privacy-related form settings.
+     */
+    public function setPrivacySettings(PrivacySettings $privacySettings): void
+    {
+        $this->form->setPrivacySettings($privacySettings);
+    }
+
+    /**
      * Get style settings as array
      *
      * @return array<string, mixed>
@@ -476,7 +514,11 @@ class Form
             $this->form->settings->toArray(),
             $integrationPayload,
             $this->extensionData,
-            $this->getPaymentSettings()->toArray()
+            $this->getPaymentSettings()->toArray(),
+            $this->getPrivacySettings()->toFormArray(
+                Features::enabled(PrivacySettings::FEATURE_FLAG)
+                || Features::enabled(PrivacySettings::PERSONAL_DATA_FEATURE_FLAG)
+            )
         );
 
         return $data;

@@ -7,6 +7,13 @@ use IvyForms\Entity\Payment\Payment;
 interface PaymentRepositoryInterface
 {
     /**
+     * Every payment of an entry, oldest first: one, or a subscription's charges.
+     *
+     * @return list<Payment>
+     */
+    public function getAllByEntryId(int $entryId): array;
+
+    /**
      * @param Payment $entity
      * @return int
      */
@@ -17,6 +24,14 @@ interface PaymentRepositoryInterface
      * @return Payment|null
      */
     public function getByEntryId(int $entryId): ?Payment;
+
+    /**
+     * The entries among $entryIds that have at least one payment record.
+     *
+     * @param list<int> $entryIds
+     * @return list<int>
+     */
+    public function getEntryIdsWithPayments(array $entryIds): array;
 
     public function existsByTransactionId(string $transactionId): bool;
 

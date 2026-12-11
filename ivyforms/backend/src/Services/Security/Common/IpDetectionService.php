@@ -7,11 +7,18 @@
 
 namespace IvyForms\Services\Security\Common;
 
+use IvyForms\Common\Features\Features;
+
 /**
  * Enhanced IP Detection Service
  *
  * Provides comprehensive IP address detection with support for various proxy
  * configurations, CDN services (Cloudflare), and security filtering options.
+ *
+ * With the trusted-proxy-ip release flag on (IVY-1679), the visitor IP is REMOTE_ADDR, like in
+ * WordPress core. Forwarding headers are client-controlled, so they are read only when REMOTE_ADDR
+ * is a proxy that sets them: Cloudflare (CF-Connecting-IP, detected from Cloudflare's ranges) or a
+ * proxy listed in the `ivyforms/security/trusted_proxies` filter.
  *
  * @package IvyForms\Services\Security
  * @SuppressWarnings(PHPMD)
@@ -81,6 +88,11 @@ class IpDetectionService
      */
     public static function getUserIpAddress(bool $allowPrivate = false, bool $validateCloudflare = true): string
     {
+        // REMOTE_ADDR-based detection (IVY-1679) ships behind the trusted-proxy-ip release flag.
+        if (Features::enabled('trusted-proxy-ip')) {
+            return self::getConnectionIpAddress($allowPrivate, $validateCloudflare);
+        }
+
         // Try Cloudflare IP first if detected and validation is enabled
         if ($validateCloudflare) {
             $cloudflareIp = self::getCloudflareIp();
@@ -118,6 +130,106 @@ class IpDetectionService
     }
 
     /**
+     * The visitor IP behind the trusted-proxy-ip flag: REMOTE_ADDR, or the client IP that a
+     * trusted proxy at REMOTE_ADDR reports.
+     *
+     * A private visitor IP is left out (empty) unless $allowPrivate, also when a trusted proxy
+     * reports it: falling back to the proxy's own address would give every visitor behind that
+     * proxy the same IP, and CAPTCHA providers would receive the proxy's address.
+     */
+    private static function getConnectionIpAddress(bool $allowPrivate, bool $validateCloudflare): string
+    {
+        $remoteAddr = self::validateAndCleanIp(self::getServerVariable('REMOTE_ADDR'), true);
+        if ($remoteAddr === '') {
+            return '';
+        }
+
+        $forwardedIp = self::getForwardedClientIp($remoteAddr, $validateCloudflare);
+        if ($forwardedIp !== null) {
+            return self::validateVisitorIp($forwardedIp, $allowPrivate);
+        }
+
+        return self::validateVisitorIp($remoteAddr, $allowPrivate);
+    }
+
+    /**
+     * Like validateAndCleanIp(), but an IPv4-mapped address (`::ffff:a.b.c.d`) is private only when
+     * its IPv4 address is: PHP 7.4 lets a mapped private address through, PHP 8.2+ rejects every one.
+     */
+    private static function validateVisitorIp(string $ip, bool $allowPrivate): string
+    {
+        $ip = self::validateAndCleanIp($ip, true);
+        if ($ip === '' || (!$allowPrivate && self::isPrivateIp(self::unmapIpv4($ip)))) {
+            return '';
+        }
+
+        return $ip;
+    }
+
+    /**
+     * Client IP reported by the proxy at REMOTE_ADDR, or null when REMOTE_ADDR is not a trusted proxy.
+     */
+    private static function getForwardedClientIp(string $remoteAddr, bool $validateCloudflare): ?string
+    {
+        $cloudflareIp = $validateCloudflare ? self::cloudflareVisitorIp() : null;
+        if ($cloudflareIp !== null) {
+            return $cloudflareIp;
+        }
+
+        /**
+         * Reverse proxies (IPs or CIDR ranges) whose forwarding header holds the visitor IP.
+         *
+         * @param string[] $trustedProxies
+         */
+        $trustedProxies = array_filter((array) apply_filters('ivyforms/security/trusted_proxies', []), 'is_string');
+        if (!self::ipMatchesAny($remoteAddr, $trustedProxies)) {
+            return null;
+        }
+
+        /**
+         * $_SERVER key of the header the trusted proxies set (e.g. HTTP_X_REAL_IP).
+         *
+         * @param string $header
+         */
+        $header = (string) apply_filters('ivyforms/security/trusted_proxy_header', 'HTTP_X_FORWARDED_FOR');
+
+        // Each proxy appends the address it received the request from, so read the chain from the right:
+        // the first hop that is not a trusted proxy is the visitor; anything left of it is client-supplied.
+        $hops = array_reverse(array_map('trim', explode(',', self::getServerVariable($header))));
+        foreach ($hops as $hop) {
+            $hopIp = self::validateAndCleanIp($hop, true);
+            if ($hopIp === '') {
+                return null;
+            }
+            if (!self::ipMatchesAny($hopIp, $trustedProxies)) {
+                return $hopIp;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * An IPv4-mapped address (`::ffff:a.b.c.d`) matches IPv4 entries, as in isCloudflareIp(), and
+     * still matches entries written in the mapped IPv6 form.
+     *
+     * @param string[] $ranges IPs or CIDR ranges
+     */
+    private static function ipMatchesAny(string $ip, array $ranges): bool
+    {
+        $unmappedIp = self::unmapIpv4($ip);
+
+        foreach ($ranges as $range) {
+            $range = trim($range);
+            if (self::ipInRange($ip, $range) || ($unmappedIp !== $ip && self::ipInRange($unmappedIp, $range))) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * Get the most reliable IP address (prefers direct connection)
      *
      * @param bool $allowPrivate Whether to allow private IP addresses
@@ -145,6 +257,10 @@ class IpDetectionService
      */
     public static function isCloudflareRequest(): bool
     {
+        if (Features::enabled('trusted-proxy-ip')) {
+            return self::isCloudflareIp(self::validateAndCleanIp(self::getServerVariable('REMOTE_ADDR'), true));
+        }
+
         return self::isCloudflare();
     }
 
@@ -176,8 +292,10 @@ class IpDetectionService
         $debugInfo = [
             'detected_ip' => self::getUserIpAddress(),
             'reliable_ip' => self::getReliableIpAddress(),
-            'is_cloudflare' => self::isCloudflare(),
-            'cloudflare_ip' => self::getCloudflareIp(),
+            'is_cloudflare' => self::isCloudflareRequest(),
+            'cloudflare_ip' => Features::enabled('trusted-proxy-ip')
+                ? self::cloudflareVisitorIp()
+                : self::getCloudflareIp(),
             'sources' => []
         ];
 

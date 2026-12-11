@@ -5,13 +5,14 @@ namespace IvyForms\Routes\Entry;
 use IvyForms\Vendor\DI\Container;
 use IvyForms\Vendor\DI\DependencyException;
 use IvyForms\Vendor\DI\NotFoundException;
-use IvyForms\Common\Helpers\TrashQueryHelper;
+use IvyForms\Common\Features\Features;
 use IvyForms\Controllers\Entry\BulkUpdateEntryController;
 use IvyForms\Controllers\Entry\DeleteEntriesController;
 use IvyForms\Controllers\Entry\DeleteEntryController;
 use IvyForms\Controllers\Entry\GetEntryController;
 use IvyForms\Controllers\Entry\GetEntryCountController;
 use IvyForms\Controllers\Entry\GetEntryFormsController;
+use IvyForms\Controllers\Entry\GetEntryNotesController;
 use IvyForms\Controllers\Entry\SearchEntriesController;
 use IvyForms\Controllers\Entry\UpdateEntryStarredController;
 use IvyForms\Controllers\Entry\UpdateEntryStatusController;
@@ -32,9 +33,7 @@ class Entry
     {
         self::registerEntryReadRoutes($container, $routeNamespace);
         self::registerEntryWriteRoutes($container, $routeNamespace);
-        if (TrashQueryHelper::isTrashEnabled()) {
-            EntryTrash::registerRoutes($container, $routeNamespace);
-        }
+        EntryFeatureRoutes::registerRoutes($container, $routeNamespace);
     }
 
     /**
@@ -73,6 +72,23 @@ class Entry
                 ),
             ]
         );
+
+        if (Features::enabled('resend-notification')) {
+            register_rest_route(
+                $routeNamespace,
+                '/entry/(?P<id>\d+)/notes',
+                [
+                    'methods'  => WP_REST_Server::READABLE,
+                    'callback' => $container->get(GetEntryNotesController::class),
+                    'permission_callback' => self::permissionForEntryForm(
+                        $permissionResourceResolver,
+                        static function (int $formId) use ($routePermissionService): bool {
+                            return $routePermissionService->canViewEntries($formId);
+                        }
+                    ),
+                ]
+            );
+        }
 
         register_rest_route(
             $routeNamespace,

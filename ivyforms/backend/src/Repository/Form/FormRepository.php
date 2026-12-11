@@ -17,10 +17,13 @@ use IvyForms\Repository\AbstractRepository;
 use IvyForms\Repository\DateRangeQueryFilter;
 use IvyForms\Repository\VisibleFormIdsQueryFilter;
 use IvyForms\Services\Translations\BackendStrings;
+use IvyForms\ValueObjects\Form\PrivacySettings;
 
 /**
  * Form persistence, including the Trash (soft delete) column. Every read site that must not
  * see trashed forms filters on `dateTrashed IS NULL` here, so the guards live in one place.
+ *
+ * @SuppressWarnings(PHPMD.ExcessiveClassComplexity)
  */
 class FormRepository extends AbstractRepository implements FormRepositoryInterface
 {
@@ -49,7 +52,7 @@ class FormRepository extends AbstractRepository implements FormRepositoryInterfa
      */
     public function add($entity): int
     {
-        $data = $entity->toArray();
+        $data = self::withPrivacySettings($entity->toArray(), $entity);
 
         if (!empty($data['fields']) && !empty($data['pages'])) {
             $fieldsByPage = FormPageHelper::groupFieldsByPageId($data['fields']);
@@ -83,13 +86,95 @@ class FormRepository extends AbstractRepository implements FormRepositoryInterfa
      */
     public function update(int $id, $entity): bool
     {
-        $data = $entity->toArray();
+        return $this->writeUpdate($id, $this->updateData($entity));
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function updateKeepingPrivacySettings(int $id, object $entity): bool
+    {
+        $data = $this->updateData($entity);
+
+        if (!$this->beginTransaction()) {
+            throw new QueryExecutionException(BackendStrings::getAllFormsStrings()['unable_to_save_data'] . __CLASS__);
+        }
+        try {
+            $storedSettings = $this->getPrivacySettingsForUpdate($id);
+            // Only the automatic deletion comes from the row; the personal data settings are the save's.
+            if ($storedSettings !== null) {
+                $storedDeletion = $storedSettings->toArray()['privacySettings'];
+                foreach ([PrivacySettings::KEY_DELETE_OLD_ENTRIES, PrivacySettings::KEY_DELETE_AFTER_DAYS] as $key) {
+                    $data['privacySettings'][$key] = $storedDeletion[$key];
+                }
+                // The caller returns the entity, so it shows what the row holds.
+                if ($entity instanceof Form) {
+                    $entity->setPrivacySettings(new PrivacySettings($data['privacySettings']));
+                }
+            }
+            $result = $this->writeUpdate($id, $data);
+        } catch (QueryExecutionException $exception) {
+            $this->rollback();
+
+            throw $exception;
+        }
+        if (!$this->commit()) {
+            throw new QueryExecutionException(BackendStrings::getAllFormsStrings()['unable_to_save_data'] . __CLASS__);
+        }
+
+        return $result;
+    }
+
+    /**
+     * The privacy settings the form row holds, locked until the transaction ends: a concurrent save
+     * waits, or has already written. Null when there is no such row or its settings are not JSON.
+     *
+     * @throws QueryExecutionException When the row cannot be read, so the save does not go on
+     *         with the settings read earlier
+     */
+    private function getPrivacySettingsForUpdate(int $id): ?PrivacySettings
+    {
+        $settingsJson = $this->wpdb->get_var($this->wpdb->prepare(
+            "SELECT settings FROM {$this->table} WHERE id = %d FOR UPDATE",
+            $id
+        ));
+        // get_var() returns null for a failed query as for a missing row.
+        if ($this->wpdb->last_error !== '') {
+            throw new QueryExecutionException(BackendStrings::getAllFormsStrings()['unable_to_save_data'] . __CLASS__);
+        }
+
+        $settings = json_decode((string) $settingsJson, true);
+        if (!is_array($settings)) {
+            return null;
+        }
+
+        return new PrivacySettings(
+            is_array($settings['privacySettings'] ?? null) ? $settings['privacySettings'] : null
+        );
+    }
+
+    /**
+     * @param mixed $entity
+     * @return array<string, mixed>
+     */
+    private function updateData($entity): array
+    {
+        $data = self::withPrivacySettings($entity->toArray(), $entity);
 
         if (!empty($data['fields']) && !empty($data['pages'])) {
             $fieldsByPage = FormPageHelper::groupFieldsByPageId($data['fields']);
             $data['pages'] = FormPageHelper::assignFieldsToPages($data['pages'], $fieldsByPage);
         }
 
+        return $data;
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     * @throws QueryExecutionException
+     */
+    private function writeUpdate(int $id, array $data): bool
+    {
         $result = $this->wpdb->update(
             $this->table,
             FormPersistenceHelper::buildUpdateRow($data),
@@ -448,6 +533,39 @@ class FormRepository extends AbstractRepository implements FormRepositoryInterfa
     }
 
     /**
+     * @param string $settingsFragment
+     * @return array<int, string>
+     * @throws QueryExecutionException
+     */
+    public function getSettingsContaining(string $settingsFragment): array
+    {
+        if ($settingsFragment === '') {
+            return [];
+        }
+
+        $rows = $this->wpdb->get_results(
+            $this->wpdb->prepare(
+                "SELECT id, settings FROM {$this->table} WHERE settings LIKE %s ORDER BY id ASC",
+                '%' . $this->wpdb->esc_like($settingsFragment) . '%'
+            ),
+            ARRAY_A
+        );
+        // get_results() returns an empty array when the query fails, so the error is read too.
+        if (!is_array($rows) || $this->wpdb->last_error !== '') {
+            throw new QueryExecutionException(
+                BackendStrings::getExceptionStrings()['unable_find_by_id'] . __CLASS__
+            );
+        }
+
+        $settingsByFormId = [];
+        foreach ($rows as $row) {
+            $settingsByFormId[(int) $row['id']] = (string) $row['settings'];
+        }
+
+        return $settingsByFormId;
+    }
+
+    /**
      * @param array<string, mixed>|null $params
      * @param array<int, string> $whereClauses
      * @param array<int|string, mixed> $queryParams
@@ -532,5 +650,23 @@ class FormRepository extends AbstractRepository implements FormRepositoryInterfa
         return [
             self::COLUMN_STARRED,
         ];
+    }
+
+    /**
+     * The form array with the whole privacy settings: the array shown outside leaves them out
+     * while the feature is off ({@see \IvyForms\ValueObjects\Form\PrivacySettings::toFormArray()}),
+     * and saving must not lose a stored period.
+     *
+     * @param array<string, mixed> $data
+     * @param mixed $entity
+     * @return array<string, mixed>
+     */
+    private static function withPrivacySettings(array $data, $entity): array
+    {
+        if ($entity instanceof Form) {
+            $data['privacySettings'] = $entity->getPrivacySettings()->toArray()['privacySettings'];
+        }
+
+        return $data;
     }
 }

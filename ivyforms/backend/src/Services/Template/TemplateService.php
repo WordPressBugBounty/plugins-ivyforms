@@ -8,6 +8,7 @@
 namespace IvyForms\Services\Template;
 
 use IvyForms\Common\Exceptions\InvalidArgumentException;
+use IvyForms\Common\Helpers\PhoneCountryHelper;
 use IvyForms\Services\Translations\BackendStrings;
 
 /**
@@ -62,6 +63,7 @@ class TemplateService
         // custom multi-column layouts are preserved
         if (isset($formData['fields']) && is_array($formData['fields'])) {
             $formData['fields'] = $this->assignFieldLayout($formData['fields']);
+            $formData['fields'] = $this->applyPhoneAutoDetectDefault($formData['fields']);
         }
 
         return $formData;
@@ -90,6 +92,30 @@ class TemplateService
             }
         }
         unset($field);
+        return $fields;
+    }
+
+    /**
+     * Templates describe their phone fields with auto country detection on. A form made from a
+     * template gets new phone fields, so they start with the default of a new phone field.
+     * When the "Default country" flag is removed, set the templates themselves and drop this.
+     *
+     * @param  array<int, array<string, mixed>> $fields
+     * @return array<int, array<string, mixed>>
+     */
+    private function applyPhoneAutoDetectDefault(array $fields): array
+    {
+        if (PhoneCountryHelper::autoDetectByDefault()) {
+            return $fields;
+        }
+
+        foreach ($fields as &$field) {
+            if (($field['type'] ?? '') === 'phone') {
+                $field['phoneAutoDetect'] = false;
+            }
+        }
+        unset($field);
+
         return $fields;
     }
 

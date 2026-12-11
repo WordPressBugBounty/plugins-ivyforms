@@ -23,11 +23,9 @@ class GetPaymentController extends Controller
         Sanitizer::verifyNonce($data->get_header('X-WP-Nonce'));
         $entryId = Sanitizer::sanitizeId($data->get_param('entryId'));
 
-        $payment = $this->paymentManager->getPaymentByEntryId($entryId);
-
         return new WP_REST_Response([
             'message' => BackendStrings::getCommonStrings()['ok'],
-            'data' => $payment ? $payment->toArray() : null,
+            'data' => $this->paymentManager->getEntryPaymentDetails($entryId),
         ], 200);
     }
 }

@@ -134,24 +134,19 @@ class AdminHooks
     }
 
     /**
-     * Check a plugin version and handle activation/deactivation if needed
+     * Run the upgrade routines for this site when the stored version changes
      *
      * @return void
      */
     private function checkVersionAndHandleActivation(): void
     {
-        if (!function_exists('activate_plugin')) {
-            require_once ABSPATH . 'wp-admin/includes/plugin.php';
-        }
-
         $settingsService = new SettingsService();
 
         $currentVersion = IVYFORMS_VERSION;
         $savedVersion = $settingsService->getSetting('general', 'version');
 
         if ($savedVersion !== $currentVersion) {
-            deactivate_plugins(IVYFORMS_PLUGIN_SLUG);
-            activate_plugin(IVYFORMS_PLUGIN_SLUG);
+            PluginInstallLifecycle::runUpgradeRoutines();
 
             $settingsService->setSetting('general', 'version', $currentVersion);
         }

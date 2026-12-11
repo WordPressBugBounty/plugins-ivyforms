@@ -69,6 +69,7 @@ class AccessRulesValidator
         foreach ($ruleDataList as $ruleData) {
             $permissions = $this->normalizePermissions($ruleData);
             $formIds     = $this->normalizeFormIds($ruleData, $existingFormIds);
+            $this->assertNoFormScopedSiteWideGrant($permissions, $formIds);
             $timestamps  = $this->resolveTimestamps($ruleData);
 
             if ($ruleData['type'] === 'role') {
@@ -193,6 +194,31 @@ class AccessRulesValidator
         }
 
         return $formIds;
+    }
+
+    /**
+     * Site-wide permissions (e.g. settings) have no form to check, so they cannot be form-scoped.
+     *
+     * @param list<string> $permissions
+     * @param list<int>|null $formIds
+     *
+     * @throws ValidationException
+     */
+    private function assertNoFormScopedSiteWideGrant(array $permissions, ?array $formIds): void
+    {
+        if ($formIds === null) {
+            return;
+        }
+
+        $siteWideKeys = SiteWidePermissionScope::siteWideKeysIn($permissions);
+        if ($siteWideKeys === []) {
+            return;
+        }
+
+        throw new ValidationException(sprintf(
+            $this->exceptionStrings['permissions_site_wide_form_scope'],
+            PermissionCatalog::labelMap()[$siteWideKeys[0]] ?? $siteWideKeys[0]
+        ));
     }
 
     /**

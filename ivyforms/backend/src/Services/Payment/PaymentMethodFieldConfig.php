@@ -117,6 +117,22 @@ final class PaymentMethodFieldConfig
         return null;
     }
 
+    /**
+     * Whether a submission goes through a payment: the form has a payment field and the payment
+     * is required or the visitor chose a gateway.
+     *
+     * @param array<string, mixed> $rawParams
+     */
+    public static function submissionPays(?object $paymentField, array $rawParams): bool
+    {
+        if ($paymentField === null) {
+            return false;
+        }
+
+        return self::isRequired($paymentField)
+            || self::resolveGatewayIdFromToken($rawParams, $paymentField) !== null;
+    }
+
     public static function isRequired(object $paymentField): bool
     {
         $fromSettings = self::requiredFromGeneralSettings($paymentField);

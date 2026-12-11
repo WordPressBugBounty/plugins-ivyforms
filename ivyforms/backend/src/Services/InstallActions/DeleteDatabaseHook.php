@@ -8,27 +8,24 @@ namespace IvyForms\Services\InstallActions;
 
 use IvyForms\Common\Exceptions\InvalidArgumentException;
 use IvyForms\Common\Helpers\TrashQueryHelper;
+use IvyForms\Services\Ai\AiUsageService;
+use IvyForms\Services\Entry\EntryRetentionService;
 use IvyForms\Services\InstallActions\DB\Confirmation\ConfirmationsTable;
 use IvyForms\Services\InstallActions\DB\Entry\EntriesTable;
 use IvyForms\Services\InstallActions\DB\EntryField\EntryFieldsTable;
 use IvyForms\Services\InstallActions\DB\Field\FieldsTable;
 use IvyForms\Services\InstallActions\DB\Form\FormsTable;
 use IvyForms\Services\InstallActions\DB\Notification\NotificationsTable;
-use IvyForms\Services\InstallActions\DB\Slack\SlackFeedsTable;
 use IvyForms\Services\InstallActions\DB\FieldOptions\FieldOptionsTable;
+use IvyForms\Services\InstallActions\DB\GoogleSheets\GoogleSheetsTable;
 use IvyForms\Services\InstallActions\DB\Payment\OrdersTable;
 use IvyForms\Services\InstallActions\DB\Payment\PaymentsTable;
-use IvyForms\Services\InstallActions\Migrations\EnsureSlackFeedsTable;
+use IvyForms\Services\Settings\SettingsService;
+use IvyForms\Services\InstallActions\Migrations\EnsureEntryNotesTable;
+use IvyForms\Services\InstallActions\Migrations\EnsureSubscriptionSchema;
 use IvyForms\Services\InstallActions\Migrations\TrashSchemaMigrations;
-use IvyForms\Services\Slack\SlackApiClient;
-use IvyForms\Services\Slack\SlackNotificationDispatcher;
 use IvyForms\Repository\Multilingual\StringRegistrySnapshotRepository;
 use IvyForms\Services\Multilingual\MultilingualUpgradeBootstrap;
-use IvyForms\Services\Submission\UploadedFileDirectoryGuard;
-use IvyForms\Services\Submission\UploadedFileLegacyImporter;
-use IvyForms\Services\Submission\UploadedFileMoveRun;
-use IvyForms\Services\Submission\UploadedFilePublicRestore;
-use IvyForms\Services\Submission\UploadedFileStorageKey;
 
 /**
  * Class DeleteDatabaseHook
@@ -38,6 +35,22 @@ use IvyForms\Services\Submission\UploadedFileStorageKey;
 class DeleteDatabaseHook
 {
     /**
+     * Delete the plugin data for the current site only when that site's own
+     * "delete on uninstall" setting is enabled.
+     *
+     * @throws InvalidArgumentException
+     */
+    public static function deleteIfEnabled(): void
+    {
+        $settingsService = new SettingsService();
+        if (!$settingsService->getSetting('general', 'delete_on_uninstall')) {
+            return;
+        }
+
+        self::delete();
+    }
+
+    /**
      * Delete the plugin tables
      *
      * @throws InvalidArgumentException
@@ -45,14 +58,18 @@ class DeleteDatabaseHook
     public static function delete(): void
     {
         // Delete in reverse order of creation (respecting foreign keys)
+        EnsureSubscriptionSchema::uninstall();
         OrdersTable::delete();
         PaymentsTable::delete();
+        // Integrations are keyed by form ID; a reinstall can reuse those IDs for new forms
+        GoogleSheetsTable::delete();
         FieldOptionsTable::delete();
         EntryFieldsTable::delete();
+        EnsureEntryNotesTable::uninstall();
         EntriesTable::delete();
         ConfirmationsTable::delete();
         NotificationsTable::delete();
-        SlackFeedsTable::delete();
+        DeleteSlackDataHook::delete();
         FieldsTable::delete();
 
         /**
@@ -67,30 +84,24 @@ class DeleteDatabaseHook
 
         delete_option('ivyforms_settings');
         delete_option('ivyforms_version');
-        delete_option('ivyforms_access_rules');
-        delete_option('ivyforms_access_rules_caps_synced_v2');
+        delete_option('ivyforms_partial_lifecycle_statuses');
+        DeleteAccessRulesHook::delete();
+        delete_option('ivyforms_row_index_seed_completed');
         delete_option(MultilingualUpgradeBootstrap::OPTION_FLAG);
         delete_option(MultilingualUpgradeBootstrap::OPTION_CURSOR);
         (new StringRegistrySnapshotRepository())->deleteAll();
-        delete_option(EnsureSlackFeedsTable::OPTION_SCHEMA_VERSION);
-        delete_option(EnsureSlackFeedsTable::LOCK_NAME . '.lock');
         delete_option(TrashQueryHelper::SCHEMA_READY_OPTION);
+        delete_option(AiUsageService::OPTION);
+        DeleteAkismetDataHook::delete();
         self::deleteFormDeletingMarks();
-        // The entries are gone, so nothing refers to this site's private uploads any more.
-        // The key stays when the folder could not be deleted: it is what finds it again.
-        if (UploadedFileDirectoryGuard::deleteSiteFolder()) {
-            delete_option(UploadedFileStorageKey::OPTION);
-        }
-        delete_option(UploadedFileMoveRun::LOCK_NAME . '.lock');
-        delete_transient(UploadedFileLegacyImporter::RETRY_TRANSIENT);
-        delete_transient(UploadedFilePublicRestore::RETRY_TRANSIENT);
-        wp_clear_scheduled_hook(UploadedFileMoveRun::CONTINUE_HOOK);
-        delete_transient(UploadedFileStorageKey::OWNER_WARNING_TRANSIENT);
+        DeleteUploadedFilesHook::delete();
+        wp_clear_scheduled_hook(EntryRetentionService::CLEANUP_HOOK);
+        wp_clear_scheduled_hook(EntryRetentionService::CONTINUE_HOOK);
+        delete_option(EntryRetentionService::SKIPPED_OPTION);
+        delete_option(EntryRetentionService::FAILED_FORMS_OPTION);
+        delete_option(EntryRetentionService::RUN_FAILED_OPTION);
 
-        delete_transient(SlackApiClient::CHANNELS_TRANSIENT);
-        delete_transient(EnsureSlackFeedsTable::RETRY_TRANSIENT);
         delete_transient(TrashSchemaMigrations::RETRY_TRANSIENT);
-        SlackNotificationDispatcher::deleteAllJobs();
 
         /**
          * Fired after lite options are removed.

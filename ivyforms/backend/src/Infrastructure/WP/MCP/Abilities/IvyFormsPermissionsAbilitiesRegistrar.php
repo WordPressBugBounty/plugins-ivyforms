@@ -112,6 +112,7 @@ class IvyFormsPermissionsAbilitiesRegistrar
                 'Grant one or more IvyForms permissions to a WordPress role. Administrator access required. '
                 . 'Optionally limit the grant to specific form IDs (omit formIds to grant globally). '
                 . 'Valid permission keys: %s. '
+                . 'access_settings_page is site-wide and cannot be combined with formIds. '
                 . 'Use list-permission-keys to discover keys/roles and get-access-rules to review the result.',
                 'ivyforms'
             ),
@@ -149,7 +150,10 @@ class IvyFormsPermissionsAbilitiesRegistrar
             'execute_callback' => static function (array $input) {
                 $roleSlug    = sanitize_text_field((string) ($input['roleSlug'] ?? ''));
                 $permissions = self::stringList($input['permissions'] ?? []);
-                $formIds     = self::optionalFormIds($input['formIds'] ?? null);
+                $formIds     = self::optionalFormIds($input);
+                if ($formIds instanceof WP_Error) {
+                    return $formIds;
+                }
 
                 return McpPermissionsHelper::grantRole($roleSlug, $permissions, $formIds);
             },
@@ -203,7 +207,10 @@ class IvyFormsPermissionsAbilitiesRegistrar
             'execute_callback' => static function (array $input) {
                 $roleSlug    = sanitize_text_field((string) ($input['roleSlug'] ?? ''));
                 $permissions = self::stringList($input['permissions'] ?? []);
-                $formIds     = self::optionalFormIds($input['formIds'] ?? null);
+                $formIds     = self::optionalFormIds($input);
+                if ($formIds instanceof WP_Error) {
+                    return $formIds;
+                }
 
                 return McpPermissionsHelper::revokeRole($roleSlug, $permissions, $formIds);
             },
@@ -225,7 +232,8 @@ class IvyFormsPermissionsAbilitiesRegistrar
             'description' => __(
                 'Grant one or more IvyForms permissions to a specific WordPress user. Administrator access '
                 . 'required. Identify the user by userId, or by userLogin/userEmail. Optionally limit the grant '
-                . 'to specific form IDs (omit formIds to grant globally). User-targeted grants override '
+                . 'to specific form IDs (omit formIds to grant globally); access_settings_page is site-wide '
+                . 'and cannot be combined with formIds. User-targeted grants override '
                 . 'role-targeted grants for the same permission.',
                 'ivyforms'
             ),
@@ -262,7 +270,10 @@ class IvyFormsPermissionsAbilitiesRegistrar
             'execute_callback' => static function (array $input) {
                 $userId      = self::resolveUserId($input);
                 $permissions = self::stringList($input['permissions'] ?? []);
-                $formIds     = self::optionalFormIds($input['formIds'] ?? null);
+                $formIds     = self::optionalFormIds($input);
+                if ($formIds instanceof WP_Error) {
+                    return $formIds;
+                }
 
                 return McpPermissionsHelper::grantUser($userId, $permissions, $formIds);
             },
@@ -324,7 +335,10 @@ class IvyFormsPermissionsAbilitiesRegistrar
             'execute_callback' => static function (array $input) {
                 $userId      = self::resolveUserId($input);
                 $permissions = self::stringList($input['permissions'] ?? []);
-                $formIds     = self::optionalFormIds($input['formIds'] ?? null);
+                $formIds     = self::optionalFormIds($input);
+                if ($formIds instanceof WP_Error) {
+                    return $formIds;
+                }
 
                 return McpPermissionsHelper::revokeUser($userId, $permissions, $formIds);
             },
@@ -372,23 +386,42 @@ class IvyFormsPermissionsAbilitiesRegistrar
     }
 
     /**
-     * @param mixed $value
-     * @return list<int>|null
+     * Omitted formIds means global scope. A supplied list must contain only
+     * positive form IDs; an empty or invalid list is rejected so it never
+     * falls back to global scope.
+     *
+     * @param array<string, mixed> $input
+     * @return list<int>|null|WP_Error
      */
-    private static function optionalFormIds($value): ?array
+    private static function optionalFormIds(array $input)
     {
-        if ($value === null || !is_array($value) || $value === []) {
+        if (!array_key_exists('formIds', $input) || $input['formIds'] === null) {
             return null;
+        }
+
+        $value = $input['formIds'];
+        if (!is_array($value) || $value === []) {
+            return self::invalidFormIdsError();
         }
 
         $ids = [];
         foreach ($value as $item) {
             $id = filter_var($item, FILTER_VALIDATE_INT);
-            if ($id !== false && $id > 0) {
-                $ids[] = $id;
+            if ($id === false || $id <= 0) {
+                return self::invalidFormIdsError();
             }
+            $ids[] = $id;
         }
 
-        return $ids === [] ? null : array_values(array_unique($ids));
+        return array_values(array_unique($ids));
+    }
+
+    private static function invalidFormIdsError(): WP_Error
+    {
+        return new WP_Error(
+            'invalid_form_ids',
+            __('formIds must be a non-empty list of positive form IDs. Omit formIds to target all forms.', 'ivyforms'),
+            ['status' => 400]
+        );
     }
 }

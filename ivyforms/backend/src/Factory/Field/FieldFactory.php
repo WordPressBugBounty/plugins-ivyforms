@@ -4,7 +4,10 @@ namespace IvyForms\Factory\Field;
 
 use IvyForms\Common\Exceptions\ValidationException;
 use IvyForms\Common\Helpers\NameFieldKeyHelper;
+use IvyForms\Common\Helpers\PhoneCountryHelper;
 use IvyForms\Entity\Field\Field as FieldEntity;
+use IvyForms\Common\Helpers\ShortcodeParameter;
+use IvyForms\Common\Helpers\UrlPlaceholderSlot;
 use IvyForms\ValueObjects\Field\Field;
 use IvyForms\ValueObjects\Field\FieldGeneralSettings;
 use IvyForms\ValueObjects\Field\FieldOptions;
@@ -13,6 +16,7 @@ use IvyForms\ValueObjects\Field\FileUploadFieldAdvancedSettings;
 use IvyForms\ValueObjects\Field\ConfirmationGeneralSettings;
 use IvyForms\ValueObjects\Field\TimeFieldGeneralSettings;
 use IvyForms\ValueObjects\Field\DateFieldGeneralSettings;
+use IvyForms\ValueObjects\Field\DynamicChoicesSettings;
 
 /**
  * Class FieldFactory
@@ -53,6 +57,8 @@ class FieldFactory
             $data['confirmFieldHideLabel']     = $settings['confirmFieldHideLabel'] ?? false;
             $data['phoneFormat']               = $settings['phoneFormat'] ?? '';
             $data['phoneAutoDetect']           = $settings['phoneAutoDetect'] ?? false;
+            $data['phonePreferredCountries']   = $settings['phonePreferredCountries'] ?? [];
+            $data['phoneDefaultCountry']       = $settings['phoneDefaultCountry'] ?? '';
             $data['minValue']                  = $settings['minValue'] ?? null;
             $data['maxValue']                  = $settings['maxValue'] ?? null;
             $data['step']                      = $settings['step'] ?? 1;
@@ -72,8 +78,16 @@ class FieldFactory
             $data['ratingIcon']                = $settings['ratingIcon'] ?? 'star';
             $data['htmlContent']               = $settings['htmlContent'] ?? '';
             $data['agreementText']             = $settings['agreementText'] ?? '';
+            $data['shortcodeParameter']        = $settings['shortcodeParameter'] ?? '';
+            $data['urlPlaceholder']            = $settings['urlPlaceholder'] ?? '';
             $data['limitDateRange']            = $settings['limitDateRange'] ?? false;
             $data['limitTimeRange']            = $settings['limitTimeRange'] ?? false;
+            $data['dynamicChoicesSource']      = $settings['dynamicChoicesSource']
+                ?? ($data['dynamicChoicesSource'] ?? DynamicChoicesSettings::SOURCE_OFF);
+            $data['dynamicChoicesPostType']    = $settings['dynamicChoicesPostType']
+                ?? ($data['dynamicChoicesPostType'] ?? '');
+            $data['dynamicChoicesTaxonomy']    = $settings['dynamicChoicesTaxonomy']
+                ?? ($data['dynamicChoicesTaxonomy'] ?? '');
             $data['maxFileSizeMb'] = isset($settings['maxFileSizeMb']) ? (int) $settings['maxFileSizeMb'] : 0;
             $data['saveUploadsTo'] = isset($settings['saveUploadsTo'])
                 ? (string) $settings['saveUploadsTo']
@@ -187,6 +201,11 @@ class FieldFactory
             self::validateString($data['htmlContent'] ?? '', 4294967295, 'htmlContent'),
             self::validateString($data['agreementText'] ?? '', 1000, 'agreementText'),
             self::validateBool($data['limitRange'] ?? false),
+            DynamicChoicesSettings::fromFieldData($data),
+            ShortcodeParameter::normalize($data['shortcodeParameter'] ?? ''),
+            UrlPlaceholderSlot::normalize($data['urlPlaceholder'] ?? ''),
+            PhoneCountryHelper::sanitizeCountryCodes($data['phonePreferredCountries'] ?? []),
+            PhoneCountryHelper::sanitizeCountryCode($data['phoneDefaultCountry'] ?? ''),
         );
         $advancedSettings = new FieldAdvancedSettings(
             self::resolveDefaultValue($data),

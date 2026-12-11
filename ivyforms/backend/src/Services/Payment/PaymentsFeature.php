@@ -5,7 +5,7 @@ namespace IvyForms\Services\Payment;
 /**
  * Release gate for Stripe and PayPal.
  *
- * Square stays "Coming soon" on the Integrations page regardless of this flag.
+ * Square also needs the `square` release flag (see Features) and stays "Coming soon" without it.
  * While disabled, Stripe and PayPal cards stay "Coming soon" and nothing else can be
  * managed: no Payments admin page, no payment settings pages and no Payment Method field.
  */

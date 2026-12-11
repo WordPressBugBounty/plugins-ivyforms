@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: IvyForms\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-23 12:56+0000\n"
+"POT-Creation-Date: 2026-12-09 15:07+0000\n"
 "PO-Revision-Date: 2026-07-15T17:12+02:00\n"
 "Last-Translator: \n"
 "Language-Team: \n"
@@ -314,8 +314,9 @@ msgstr ""
 msgid ""
 "Grant one or more IvyForms permissions to a WordPress role. Administrator "
 "access required. Optionally limit the grant to specific form IDs (omit "
-"formIds to grant globally). Valid permission keys: %s. Use list-permission-"
-"keys to discover keys/roles and get-access-rules to review the result."
+"formIds to grant globally). Valid permission keys: %s. access_settings_page "
+"is site-wide and cannot be combined with formIds. Use list-permission-keys "
+"to discover keys/roles and get-access-rules to review the result."
 msgstr ""
 
 msgid "Grant Role Permission"
@@ -355,7 +356,8 @@ msgid ""
 "Grant one or more IvyForms permissions to a specific WordPress user. "
 "Administrator access required. Identify the user by userId, or by userLogin/"
 "userEmail. Optionally limit the grant to specific form IDs (omit formIds to "
-"grant globally). User-targeted grants override role-targeted grants for the "
+"grant globally); access_settings_page is site-wide and cannot be combined "
+"with formIds. User-targeted grants override role-targeted grants for the "
 "same permission."
 msgstr ""
 
@@ -377,6 +379,11 @@ msgid ""
 "userEmail. Optionally limit the revoke to specific form IDs (omit formIds to "
 "revoke from global rules only). If a user rule has no permissions left "
 "afterwards it is removed entirely."
+msgstr ""
+
+msgid ""
+"formIds must be a non-empty list of positive form IDs. Omit formIds to "
+"target all forms."
 msgstr ""
 
 msgid "Open Form Builder"
@@ -1046,61 +1053,56 @@ msgstr ""
 msgid "step must be a positive number (>0)."
 msgstr ""
 
-msgid ""
-"Added a Dashboard page with an overview of your forms, entries, and recent "
-"activity."
+msgid "Added an Akismet integration that checks form submissions for spam."
 msgstr ""
 
 msgid ""
-"Added the Hidden field for passing values such as URL parameters with each "
-"submission."
+"Added dynamic choices that fill Dropdown and Checkbox options from posts, "
+"pages, or terms."
 msgstr ""
 
 msgid ""
-"Added a History panel to the form builder for going back to earlier versions "
-"of a form."
+"Added field prefill from shortcode parameters, so one form can start with "
+"different values."
 msgstr ""
 
 msgid ""
-"Added Trash for forms and entries, so deleted items can be restored or "
-"deleted permanently."
+"Added field prefill from URL parameters (ivy_var1, ivy_var2, ...), such as "
+"email links."
+msgstr ""
+
+msgid "Improved the Payments page layout on phones and narrow screens."
 msgstr ""
 
 msgid ""
-"Added style controls for colors, fonts, and spacing to the IvyForms "
-"Gutenberg block."
+"Improved visitor IP detection so forwarded IP headers are trusted only from "
+"known proxies."
 msgstr ""
 
 msgid ""
-"Added a notifications panel in the header with IvyForms updates and "
-"announcements."
+"Fixed email notifications showing Radio, Checkbox, and Dropdown values "
+"instead of labels."
 msgstr ""
 
 msgid ""
-"Added a View/Download Uploaded Files permission to control who can open "
-"uploaded files."
-msgstr ""
-
-msgid "Added Undo and Redo to the Styles tab of the form builder."
-msgstr ""
-
-msgid "Improved the form builder so its header stays visible while scrolling."
-msgstr ""
-
-msgid "Fixed Payments list pagination loading the wrong page."
+"Fixed the charged amount not matching the form Total with several Product "
+"and Quantity pairs."
 msgstr ""
 
 msgid ""
-"Fixed Payments list search returning no results and the Status filter having "
-"no effect."
+"Fixed Payments Export CSV ignoring the Status filter and stopping at 100 "
+"payments."
 msgstr ""
 
-msgid "Fixed sorting payments by Customer showing an empty table."
+msgid "Fixed the last column of the exported payments CSV having no name."
 msgstr ""
 
 msgid ""
-"Fixed the saved payment currency showing USD after reload and resetting on "
-"the next save."
+"Fixed several security issues in permissions, file uploads, and Google "
+"Sheets."
+msgstr ""
+
+msgid "Fixed a content injection issue reported through Patchstack."
 msgstr ""
 
 msgid "View forms list"
@@ -1116,6 +1118,9 @@ msgid "Access this settings page"
 msgstr ""
 
 msgid "View entries from the admin area"
+msgstr ""
+
+msgid "Edit entries from the admin area"
 msgstr ""
 
 msgid "Delete entries from the admin area"
@@ -1172,16 +1177,23 @@ msgstr ""
 msgid "Upgrade to PRO"
 msgstr ""
 
+msgid "Sorry, you are not allowed to visit this preview form as this user."
+msgstr ""
+
+msgid "You need a higher level of permission."
+msgstr ""
+
 msgid "Sorry, the form ID for this preview does not exist."
 msgstr ""
 
 msgid "You need to check that the right form ID exists."
 msgstr ""
 
-msgid "Sorry, you are not allowed to visit this preview form as this user."
+msgid ""
+"This preview link has expired. Open the preview again from the form builder."
 msgstr ""
 
-msgid "You need a higher level of permission."
+msgid "Preview link expired"
 msgstr ""
 
 msgid "Preview form"
@@ -1557,6 +1569,107 @@ msgid "Year"
 msgstr ""
 
 msgid "Payment could not be processed. Please check your card and try again."
+msgstr ""
+
+msgid "{amount} / week"
+msgstr ""
+
+msgid "{amount} / month"
+msgstr ""
+
+msgid "{amount} / 3 months"
+msgstr ""
+
+msgid "{amount} / year"
+msgstr ""
+
+msgid "Billed every week until you cancel."
+msgstr ""
+
+msgid "{days}-day free trial, then billed weekly."
+msgstr ""
+
+msgid ""
+"You won't be charged today. After the trial, {amount} is charged every week "
+"until you cancel."
+msgstr ""
+
+msgid ""
+"You'll be charged {amount} every week until you cancel. Your first charge is "
+"today."
+msgstr ""
+
+msgid ""
+"Your free trial ends {date}. After that you'll be charged {amount} every "
+"week until you cancel."
+msgstr ""
+
+msgid "Billed every month until you cancel."
+msgstr ""
+
+msgid "{days}-day free trial, then billed monthly."
+msgstr ""
+
+msgid ""
+"You won't be charged today. After the trial, {amount} is charged every month "
+"until you cancel."
+msgstr ""
+
+msgid ""
+"You'll be charged {amount} every month until you cancel. Your first charge "
+"is today."
+msgstr ""
+
+msgid ""
+"Your free trial ends {date}. After that you'll be charged {amount} every "
+"month until you cancel."
+msgstr ""
+
+msgid "Billed every 3 months until you cancel."
+msgstr ""
+
+msgid "{days}-day free trial, then billed every 3 months."
+msgstr ""
+
+msgid ""
+"You won't be charged today. After the trial, {amount} is charged every 3 "
+"months until you cancel."
+msgstr ""
+
+msgid ""
+"You'll be charged {amount} every 3 months until you cancel. Your first "
+"charge is today."
+msgstr ""
+
+msgid ""
+"Your free trial ends {date}. After that you'll be charged {amount} every 3 "
+"months until you cancel."
+msgstr ""
+
+msgid "Billed every year until you cancel."
+msgstr ""
+
+msgid "{days}-day free trial, then billed yearly."
+msgstr ""
+
+msgid ""
+"You won't be charged today. After the trial, {amount} is charged every year "
+"until you cancel."
+msgstr ""
+
+msgid ""
+"You'll be charged {amount} every year until you cancel. Your first charge is "
+"today."
+msgstr ""
+
+msgid ""
+"Your free trial ends {date}. After that you'll be charged {amount} every "
+"year until you cancel."
+msgstr ""
+
+msgid ""
+"This subscription can't be paid with the payment methods available here. "
+"Please contact the site owner."
 msgstr ""
 
 msgid "Could not verify your card. Please check the details and try again."
@@ -1939,6 +2052,15 @@ msgstr ""
 msgid "Failed to save settings"
 msgstr ""
 
+msgid "Load Google Fonts"
+msgstr ""
+
+msgid ""
+"IvyForms loads the Inter and Roboto fonts from Google Fonts, so visitors' "
+"browsers connect to Google. Turn this off to stop it; forms then use a "
+"fallback font."
+msgstr ""
+
 msgid "Enable MCP for AI assistants"
 msgstr ""
 
@@ -1956,7 +2078,15 @@ msgstr ""
 msgid "Settings category and option must be provided."
 msgstr ""
 
+msgid "This setting is managed by IvyForms and cannot be changed."
+msgstr ""
+
 msgid "Settings option updated successfully"
+msgstr ""
+
+msgid ""
+"Connection credentials cannot be changed here. Use the integration's Connect "
+"or Disconnect option."
 msgstr ""
 
 msgid "You do not have permission to access settings."
@@ -2391,6 +2521,9 @@ msgstr ""
 msgid "Switch to publish or unpublish the form"
 msgstr ""
 
+msgid "Your submission has been received."
+msgstr ""
+
 msgid ""
 "Thanks for reaching out! We’ve received your message and will get back to "
 "you shortly."
@@ -2477,6 +2610,30 @@ msgstr ""
 msgid "Add custom CSS classes to style this field"
 msgstr ""
 
+msgid "Shortcode parameter"
+msgstr ""
+
+msgid "event_name"
+msgstr ""
+
+msgid ""
+"Pre-fill this field from the embed shortcode, for example [ivyforms id=\"1\" "
+"event_name=\"GDPR Workshop\"]. The visitor can still edit the value. A "
+"choice is selected only when the shortcode matches an option exactly."
+msgstr ""
+
+msgid "URL placeholder"
+msgstr ""
+
+msgid "None"
+msgstr ""
+
+msgid ""
+"Pre-fill this field from the page URL, for example ?ivy_var1=GDPR+Workshop. "
+"The visitor can still edit the value. A choice is selected only when the URL "
+"matches an option exactly."
+msgstr ""
+
 msgid "Custom validation message"
 msgstr ""
 
@@ -2537,6 +2694,35 @@ msgstr ""
 msgid "Difficult to use"
 msgstr ""
 
+#, php-format
+msgid ""
+"Options are loaded from %s. To change the source or add options by hand, go "
+"to the Advanced tab."
+msgstr ""
+
+msgid "Dynamic choices active"
+msgstr ""
+
+msgid "No items found for this source."
+msgstr ""
+
+msgid "(no title)"
+msgstr ""
+
+msgid "Post type"
+msgstr ""
+
+msgid "Dynamic choices source"
+msgstr ""
+
+msgid ""
+"Options are loaded from the selected post type or taxonomy when the form is "
+"displayed."
+msgstr ""
+
+msgid "Taxonomy"
+msgstr ""
+
 msgid "Email confirmation label"
 msgstr ""
 
@@ -2547,6 +2733,11 @@ msgid "Add a field to start building your form"
 msgstr ""
 
 msgid "Enable auto country detection"
+msgstr ""
+
+msgid ""
+"Sends the visitor's IP address to a third-party service (ip2c.org) to detect "
+"their country."
 msgstr ""
 
 msgid "Enable confirmation"
@@ -2897,9 +3088,6 @@ msgstr ""
 msgid "Format"
 msgstr ""
 
-msgid "None"
-msgstr ""
-
 msgid "US style with decimal (ex: 123,456.00)"
 msgstr ""
 
@@ -2921,6 +3109,14 @@ msgstr ""
 msgid "Partonomic name"
 msgstr ""
 
+msgid "Default country"
+msgstr ""
+
+msgid ""
+"The field opens on this country when auto country detection is off or cannot "
+"detect a supported country."
+msgstr ""
+
 msgid "Phone format"
 msgstr ""
 
@@ -2931,6 +3127,15 @@ msgid "International"
 msgstr ""
 
 msgid "National"
+msgstr ""
+
+msgid "Preferred countries"
+msgstr ""
+
+msgid "Shown at the top of the country list, in the order you select them."
+msgstr ""
+
+msgid "Select countries"
 msgstr ""
 
 msgid "Placeholder"
@@ -3522,6 +3727,35 @@ msgstr ""
 msgid "After form submission:"
 msgstr ""
 
+msgid "Akismet anti-spam"
+msgstr ""
+
+msgid "Submissions that are charged are not checked with Akismet."
+msgstr ""
+
+msgid "Reject submission"
+msgstr ""
+
+#, php-format
+msgid "Rejected spam submissions: %d"
+msgstr ""
+
+msgid ""
+"Save a valid Akismet API key in Settings → Security to use Akismet on this "
+"form."
+msgstr ""
+
+msgid "Save as spam"
+msgstr ""
+
+msgid ""
+"Spam can be saved only when entries are stored in the database. Until then, "
+"spam is rejected."
+msgstr ""
+
+msgid "When spam is detected"
+msgstr ""
+
 msgid "Allow IvyForms to be used as a data source in Mailchimp"
 msgstr ""
 
@@ -3569,6 +3803,15 @@ msgid ""
 "enabled."
 msgstr ""
 
+msgid "Do not store the visitor's IP address"
+msgstr ""
+
+msgid ""
+"New entries of this form are saved without an IP address, and the "
+"{{wp.user_ip}} placeholder stays empty in its emails and integrations. "
+"Entries saved before keep theirs."
+msgstr ""
+
 msgid "Duplicate confirmation"
 msgstr ""
 
@@ -3605,6 +3848,42 @@ msgid ""
 msgstr ""
 
 msgid "New confirmation"
+msgstr ""
+
+msgid "Identify the person by"
+msgstr ""
+
+msgid ""
+"The Email field chosen here is no longer in the form. Select another one."
+msgstr ""
+
+msgid "Select an Email field"
+msgstr ""
+
+msgid "Select the Email field that identifies the person."
+msgstr ""
+
+msgid "Include in the export"
+msgstr ""
+
+msgid "Field values"
+msgstr ""
+
+msgid ""
+"Add an Email field to this form to identify the person who makes a request."
+msgstr ""
+
+msgid "Personal data requests"
+msgstr ""
+
+msgid ""
+"Entries of this form are found by the email address in Tools > Export "
+"Personal Data and Tools > Erase Personal Data. Erasing deletes the matching "
+"entries permanently, with their uploaded files. Entries with a payment "
+"record are kept."
+msgstr ""
+
+msgid "Include this form in personal data requests"
 msgstr ""
 
 msgid "Search confirmations"
@@ -3748,8 +4027,8 @@ msgid ""
 msgstr ""
 
 msgid ""
-"Conversational mode is not supported for multi-page forms or forms that "
-"contain NPS or Likert scale fields."
+"Conversational mode is not supported for forms that contain NPS, Likert "
+"scale or Ranking fields."
 msgstr ""
 
 msgid "Payments"
@@ -3856,6 +4135,29 @@ msgstr ""
 msgid "Form Scheduling & Entry Limits"
 msgstr ""
 
+msgid "Display"
+msgstr ""
+
+msgid "Email Verification"
+msgstr ""
+
+msgid "Choose how this form appears on your site."
+msgstr ""
+
+msgid "Display type"
+msgstr ""
+
+msgid ""
+"Inline places the form on the page and is the default. Modal opens it in a "
+"popup over the page."
+msgstr ""
+
+msgid "Inline"
+msgstr ""
+
+msgid "Modal"
+msgstr ""
+
 msgid "Limit entries"
 msgstr ""
 
@@ -3863,6 +4165,44 @@ msgid "Stop accepting submissions after a maximum number of entries."
 msgstr ""
 
 msgid "Store entries in database"
+msgstr ""
+
+msgid "Delete old entries automatically"
+msgstr ""
+
+msgid "Delete entries older than (days)"
+msgstr ""
+
+msgid ""
+"Entries older than the chosen number of days are permanently deleted, "
+"together with their uploaded files. This cannot be undone."
+msgstr ""
+
+msgid ""
+"Entries of this form older than the chosen number of days, including "
+"existing ones, will be permanently deleted with their uploaded files. "
+"Deletion runs once a day and cannot be undone."
+msgstr ""
+
+#, php-format
+msgid "Enter a whole number of days between %1$d and %2$d."
+msgstr ""
+
+msgid "You do not have permission to change the automatic deletion of entries."
+msgstr ""
+
+msgid ""
+"The last daily deletion was skipped because uploaded files could not be "
+"removed in that request. This happens when scheduled tasks run from the "
+"command line (WP-CLI or a system cron job) without "
+"IVYFORMS_PRIVATE_UPLOADS_DIR in wp-config.php, or while Trash is not "
+"available."
+msgstr ""
+
+msgid ""
+"The last daily deletion could not delete the old entries of this form. It "
+"will try again on the next run. If this message stays, turn on WordPress "
+"debug logging to see the reason."
 msgstr ""
 
 msgid "Subject"
@@ -4001,6 +4341,11 @@ msgstr ""
 msgid "Add new entry"
 msgstr ""
 
+msgid ""
+"Some entries could not be reported to Akismet. Their status was still "
+"changed."
+msgstr ""
+
 msgid "Booking ID"
 msgstr ""
 
@@ -4039,6 +4384,15 @@ msgstr ""
 msgid "Are you sure you want to permanently delete all entries in Trash?"
 msgstr ""
 
+msgid "Are you sure you want to permanently delete all spam entries?"
+msgstr ""
+
+msgid ""
+"Every spam entry is deleted: of the selected form, or of all forms when none "
+"is selected. The search and the date filter do not narrow it. This action "
+"cannot be undone."
+msgstr ""
+
 msgid "Browser"
 msgstr ""
 
@@ -4061,6 +4415,27 @@ msgid "Entries moved to Trash: {count}"
 msgstr ""
 
 msgid "Entries restored: {count}"
+msgstr ""
+
+msgid "Marked as spam"
+msgstr ""
+
+msgid "Marked as not spam"
+msgstr ""
+
+msgid "Empty spam"
+msgstr ""
+
+msgid "Failed to empty spam."
+msgstr ""
+
+msgid "Not spam"
+msgstr ""
+
+msgid "Spam"
+msgstr ""
+
+msgid "Spam entries deleted successfully"
 msgstr ""
 
 msgid "We didn't find any entries"
@@ -4137,6 +4512,37 @@ msgstr ""
 msgid "Entry updated successfully"
 msgstr ""
 
+#, php-format
+msgid "IvyForms entries removed: %d"
+msgstr ""
+
+#, php-format
+msgid "IvyForms entries kept because they have payment records: %d"
+msgstr ""
+
+msgid ""
+"Some IvyForms entries could not be removed. Try again. If it keeps failing, "
+"turn on WordPress debug logging to see the reason."
+msgstr ""
+
+msgid ""
+"IvyForms entries were kept because their uploaded files cannot be deleted "
+"right now. Try again later."
+msgstr ""
+
+msgid ""
+"Form entries that name this email address in the field the form uses to "
+"identify a person."
+msgstr ""
+
+msgid ""
+"IvyForms could not read the entries for this request. Try again. If it keeps "
+"failing, turn on WordPress debug logging to see the reason."
+msgstr ""
+
+msgid "IvyForms entries"
+msgstr ""
+
 msgid "You have unsaved changes. Discard them?"
 msgstr ""
 
@@ -4185,6 +4591,24 @@ msgstr ""
 msgid "General details"
 msgstr ""
 
+msgid "Notes"
+msgstr ""
+
+msgid "No notes yet."
+msgstr ""
+
+msgid "Notes could not be loaded."
+msgstr ""
+
+msgid "Try again"
+msgstr ""
+
+msgid "Notification resent on {date}"
+msgstr ""
+
+msgid "System note"
+msgstr ""
+
 msgid "Save entry"
 msgstr ""
 
@@ -4221,6 +4645,9 @@ msgstr ""
 msgid "Submitted on"
 msgstr ""
 
+msgid "Last saved on"
+msgstr ""
+
 msgid "Unknown"
 msgstr ""
 
@@ -4249,6 +4676,13 @@ msgstr ""
 msgid "Amelia Booking plugin installed successfully!"
 msgstr ""
 
+msgid "Active Campaign"
+msgstr ""
+
+msgid ""
+"Connect your forms to Active Campaign and automate your customer workflows."
+msgstr ""
+
 msgid "Brevo"
 msgstr ""
 
@@ -4256,6 +4690,14 @@ msgid ""
 "Brevo is an all-in-one email marketing and SMS platform. Save time while "
 "growing your business with marketing automation. Use IvyForms to collect "
 "customer information and automatically add it to your Brevo list."
+msgstr ""
+
+msgid "Constant Contact"
+msgstr ""
+
+msgid ""
+"Add form submissions to your Constant Contact lists and keep your contacts "
+"up to date."
 msgstr ""
 
 msgid "Create tables"
@@ -4300,6 +4742,21 @@ msgid ""
 "the integrations based on your needs."
 msgstr ""
 
+msgid "HubSpot"
+msgstr ""
+
+msgid ""
+"Integrate with HubSpot to automatically create or update contacts in HubSpot."
+msgstr ""
+
+msgid "Kit"
+msgstr ""
+
+msgid ""
+"Use IvyForms to collect subscriber information and automatically add it to "
+"your Kit (formerly ConvertKit) account."
+msgstr ""
+
 msgid "Lite"
 msgstr ""
 
@@ -4312,12 +4769,28 @@ msgstr ""
 msgid "Connect your forms to Mailchimp and grow your email list effortlessly."
 msgstr ""
 
+msgid "Campaign Monitor"
+msgstr ""
+
+msgid ""
+"Add or update subscribers in Campaign Monitor, or unsubscribe and remove "
+"them from a list."
+msgstr ""
+
 msgid "MailerLite"
 msgstr ""
 
 msgid ""
 "Use Ivy Form to collect customer information and automatically add it to "
 "your MailerLite list."
+msgstr ""
+
+msgid "MailPoet"
+msgstr ""
+
+msgid ""
+"Use IvyForms to collect subscriber information and automatically add it to "
+"your MailPoet lists."
 msgstr ""
 
 msgid "Pro"
@@ -4418,6 +4891,11 @@ msgid "Google account connected successfully."
 msgstr ""
 
 msgid "Failed to connect Google account. Please try again."
+msgstr ""
+
+msgid ""
+"Google did not confirm that access was revoked, so the account is still "
+"connected. Please try again."
 msgstr ""
 
 msgid ""
@@ -4596,6 +5074,15 @@ msgstr ""
 msgid "Square could not be disconnected. Please try again."
 msgstr ""
 
+msgid "Square location updated"
+msgstr ""
+
+msgid "The Square location could not be changed. Please try again."
+msgstr ""
+
+msgid "Payments are taken at this location, in its currency."
+msgstr ""
+
 msgid "Square is not connected. Connect Square in Settings → Payment."
 msgstr ""
 
@@ -4708,6 +5195,157 @@ msgstr ""
 msgid "The selected payment method is not available."
 msgstr ""
 
+msgid ""
+"Subscriptions are not available on this site right now. Please contact the "
+"site owner."
+msgstr ""
+
+msgid "The selected payment method does not support subscriptions."
+msgstr ""
+
+msgid "Subscription"
+msgstr ""
+
+msgid "Charge the form total on a repeating schedule instead of once."
+msgstr ""
+
+msgid "The amount charged each period is the form's payment total."
+msgstr ""
+
+msgid ""
+"Subscriptions are paid with Stripe. When a subscription applies, visitors "
+"see only Stripe; PayPal and Square stay available for one-time payments."
+msgstr ""
+
+msgid "Plan name"
+msgstr ""
+
+msgid "Shown to the visitor and in Stripe."
+msgstr ""
+
+msgid "Add a plan name. Visitors see it at checkout."
+msgstr ""
+
+msgid "Billing interval"
+msgstr ""
+
+msgid "How often the visitor is charged."
+msgstr ""
+
+msgid "Weekly"
+msgstr ""
+
+msgid "Monthly"
+msgstr ""
+
+msgid "Quarterly"
+msgstr ""
+
+msgid "Yearly"
+msgstr ""
+
+msgid "Free trial, days (optional)"
+msgstr ""
+
+msgid "Leave empty for no trial."
+msgstr ""
+
+msgid "Customer email"
+msgstr ""
+
+msgid "Used for receipts and to link renewals to the entry."
+msgstr ""
+
+msgid "Let the visitor choose one-time or recurring"
+msgstr ""
+
+msgid ""
+"The visitor picks in one of the form's choice fields. Any other option keeps "
+"the one-time payment."
+msgstr ""
+
+msgid "Choice field"
+msgstr ""
+
+msgid "A radio or dropdown field with an option for recurring."
+msgstr ""
+
+msgid "Select the field the visitor chooses in."
+msgstr ""
+
+msgid "Add a radio or dropdown field to the form to let the visitor choose."
+msgstr ""
+
+msgid "Option that means recurring"
+msgstr ""
+
+msgid "Select the option that starts the subscription."
+msgstr ""
+
+msgid ""
+"Some subscription settings still need a value before this form can take "
+"subscriptions. Fill them in and save again."
+msgstr ""
+
+msgid "One-time"
+msgstr ""
+
+msgid "Renewal"
+msgstr ""
+
+msgid "Trial"
+msgstr ""
+
+msgid "Past due"
+msgstr ""
+
+msgid "Canceled"
+msgstr ""
+
+msgid "Incomplete"
+msgstr ""
+
+msgid "/ week"
+msgstr ""
+
+msgid "/ month"
+msgstr ""
+
+msgid "/ 3 months"
+msgstr ""
+
+msgid "/ year"
+msgstr ""
+
+msgid "Plan"
+msgstr ""
+
+msgid "Next renewal"
+msgstr ""
+
+msgid "Not available"
+msgstr ""
+
+msgid "Free trial"
+msgstr ""
+
+msgid "{days} days"
+msgstr ""
+
+msgid "Canceled on {date}"
+msgstr ""
+
+msgid ""
+"The last payment did not go through. Stripe will retry it. Check the payment "
+"method there."
+msgstr ""
+
+msgid "Manage in Stripe"
+msgstr ""
+
+msgid "Manage in PayPal"
+msgstr ""
+
 msgid "This payment was already recorded. Please do not submit again."
 msgstr ""
 
@@ -4724,6 +5362,9 @@ msgid "Square is disconnected. Connect Square to accept payments on this form."
 msgstr ""
 
 msgid "Transaction ID"
+msgstr ""
+
+msgid "Transaction URL"
 msgstr ""
 
 msgid "View in Square"
@@ -4867,6 +5508,23 @@ msgid ""
 "Private channels appear after you invite the IvyForms bot to them in Slack."
 msgstr ""
 
+#, php-format
+msgid "%s (Private)"
+msgstr ""
+
+msgid "Private channel (hidden)"
+msgstr ""
+
+msgid ""
+"To see your private channels here, disconnect Slack and connect it again in "
+"Settings > Integrations."
+msgstr ""
+
+msgid ""
+"Private channels are listed only for their members in Slack, matched by "
+"email. No Slack user has your WordPress email."
+msgstr ""
+
 msgid "Slack feed not found."
 msgstr ""
 
@@ -4874,6 +5532,13 @@ msgid "Slack feed limit reached for this form."
 msgstr ""
 
 msgid "Slack channel limit reached for this feed."
+msgstr ""
+
+msgid "You can only select private channels you are a member of in Slack."
+msgstr ""
+
+msgid ""
+"Slack could not be reached to check the selected channels. Try again later."
 msgstr ""
 
 msgid ""
@@ -4902,6 +5567,27 @@ msgstr ""
 msgid "Auto"
 msgstr ""
 
+msgid "API key"
+msgstr ""
+
+msgid ""
+"Akismet checks form submissions for spam. Add your API key here, then turn "
+"Akismet on in the settings of each form."
+msgstr ""
+
+msgid ""
+"This API key is not valid. Akismet cannot be turned on for forms until a "
+"valid key is saved."
+msgstr ""
+
+msgid "The API key is valid."
+msgstr ""
+
+msgid ""
+"Akismet could not be reached to validate the key, so nothing was saved. "
+"Please try again."
+msgstr ""
+
 msgid "Browser default"
 msgstr ""
 
@@ -4918,6 +5604,9 @@ msgid "Dark"
 msgstr ""
 
 msgid "Enable honeypot protection"
+msgstr ""
+
+msgid "Enter Akismet API key"
 msgstr ""
 
 msgid "Enter hCaptcha secret key"
@@ -5321,6 +6010,9 @@ msgstr ""
 msgid "Items per page"
 msgstr ""
 
+msgid "/page"
+msgstr ""
+
 msgid "Locate"
 msgstr ""
 
@@ -5549,9 +6241,6 @@ msgstr ""
 msgid "Maximum amount"
 msgstr ""
 
-msgid "Inline"
-msgstr ""
-
 msgid "Columns"
 msgstr ""
 
@@ -5683,6 +6372,14 @@ msgstr ""
 msgid "Batch update successful"
 msgstr ""
 
+#, php-format
+msgid "Up to %d entries can be marked as spam at a time."
+msgstr ""
+
+msgid ""
+"Your submission could not be sent. Please check your entry and try again."
+msgstr ""
+
 msgid "Batch update failed"
 msgstr ""
 
@@ -5743,6 +6440,9 @@ msgstr ""
 msgid "Error in field init hook:"
 msgstr ""
 
+msgid "Error in submitted hook:"
+msgstr ""
+
 #, php-format
 msgid "Failed to send email notification for form ID: %s"
 msgstr ""
@@ -5751,6 +6451,14 @@ msgstr ""
 msgid ""
 "Invalid sender or receiver email after placeholder replacement. Sender: %s "
 "receiver: %s"
+msgstr ""
+
+msgid ""
+"The sender or recipient address of the notification is not a valid email "
+"address."
+msgstr ""
+
+msgid "The email could not be sent. Check the site's email settings."
 msgstr ""
 
 #, php-format
@@ -5777,6 +6485,13 @@ msgid "Saving progress is not available."
 msgstr ""
 
 msgid "This entry is not a draft."
+msgstr ""
+
+msgid "This entry is already submitted."
+msgstr ""
+
+#, php-format
+msgid "Unknown partial lifecycle status: %s"
 msgstr ""
 
 #, php-format
@@ -5996,6 +6711,11 @@ msgid "form_ids must be null or an array of integers."
 msgstr ""
 
 msgid "Invalid form id in rule."
+msgstr ""
+
+#, php-format
+msgid ""
+"\"%s\" applies to the whole site and cannot be limited to specific forms."
 msgstr ""
 
 msgid "Invalid role slug."
@@ -6279,9 +6999,6 @@ msgid "List of industries"
 msgstr ""
 
 msgid "Generate choices"
-msgstr ""
-
-msgid "Try again"
 msgstr ""
 
 msgid "Insert Choices"
@@ -11661,9 +12378,6 @@ msgstr ""
 msgid "Night shift"
 msgstr ""
 
-msgid "Notes"
-msgstr ""
-
 msgid "Performance marketing"
 msgstr ""
 
@@ -12224,6 +12938,9 @@ msgstr ""
 msgid "Choose one or more forms for this rule."
 msgstr ""
 
+msgid "Settings page access always applies to all forms."
+msgstr ""
+
 msgid "Select forms"
 msgstr ""
 
@@ -12237,6 +12954,165 @@ msgid "Failed to save permissions."
 msgstr ""
 
 msgid "All emails for selected roles"
+msgstr ""
+
+msgid "Download PDF"
+msgstr ""
+
+msgid "The PDF could not be downloaded."
+msgstr ""
+
+msgid "The PDF could not be generated."
+msgstr ""
+
+msgid "You are not allowed to download this PDF."
+msgstr ""
+
+#, php-format
+msgid "Submission #%d"
+msgstr ""
+
+#, php-format
+msgid "Page %1$s of %2$s"
+msgstr ""
+
+msgid "PDF"
+msgstr ""
+
+msgid "PDF settings saved."
+msgstr ""
+
+msgid "The PDF settings could not be saved."
+msgstr ""
+
+msgid "The PDF settings could not be loaded."
+msgstr ""
+
+msgid "Branding"
+msgstr ""
+
+msgid "Access"
+msgstr ""
+
+msgid "Paper size"
+msgstr ""
+
+msgid "A4"
+msgstr ""
+
+msgid "Letter"
+msgstr ""
+
+msgid "Orientation"
+msgstr ""
+
+msgid "Portrait"
+msgstr ""
+
+msgid "Landscape"
+msgstr ""
+
+msgid "Font"
+msgstr ""
+
+msgid "Font size (pt)"
+msgstr ""
+
+msgid "Heading color"
+msgstr ""
+
+msgid "Accent color"
+msgstr ""
+
+msgid "Text direction"
+msgstr ""
+
+msgid "Left to right"
+msgstr ""
+
+msgid "Right to left"
+msgstr ""
+
+msgid ""
+"Right-to-left support is basic: text is aligned to the right, but letters "
+"are not joined or reordered."
+msgstr ""
+
+msgid "Default file name"
+msgstr ""
+
+msgid "The .pdf extension is added automatically."
+msgstr ""
+
+msgid "Default footer text"
+msgstr ""
+
+msgid "Shown at the bottom of every page"
+msgstr ""
+
+msgid "Logo"
+msgstr ""
+
+msgid "PNG or JPEG from the Media Library."
+msgstr ""
+
+msgid "Select image"
+msgstr ""
+
+msgid "Replace"
+msgstr ""
+
+msgid "Remove"
+msgstr ""
+
+msgid "Business name"
+msgstr ""
+
+msgid "Website"
+msgstr ""
+
+msgid "Tax or VAT number"
+msgstr ""
+
+msgid "Who can download PDFs from entries"
+msgstr ""
+
+msgid "Everyone who can view entries"
+msgstr ""
+
+msgid "Administrators only"
+msgstr ""
+
+msgid "Let logged-in submitters download their own PDF"
+msgstr ""
+
+msgid "Download link expires after (hours)"
+msgstr ""
+
+msgid ""
+"Choose a template, the fields and the look of this form's PDF with IvyForms "
+"Pro."
+msgstr ""
+
+msgid "Create a PDF for this form"
+msgstr ""
+
+msgid "Send the PDF to people"
+msgstr ""
+
+msgid ""
+"Attach the PDF to notification emails or share a download link with IvyForms "
+"Pro."
+msgstr ""
+
+msgid "Sample text"
+msgstr ""
+
+msgid "Jane Doe"
+msgstr ""
+
+msgid ""
+"This is sample text. It shows how a longer answer wraps in the document."
 msgstr ""
 
 msgid "What's new in "

@@ -345,11 +345,12 @@ class AbstractRepository
     /**
      * Start a database transaction.
      *
-     * @return bool
+     * @return bool False when the statement failed. wpdb::query() returns 0 for these statements,
+     *              so only false is a failure.
      */
     public function beginTransaction(): bool
     {
-        return (bool) $this->wpdb->query('START TRANSACTION');
+        return $this->wpdb->query('START TRANSACTION') !== false;
     }
 
     /**
@@ -359,7 +360,7 @@ class AbstractRepository
      */
     public function commit(): bool
     {
-        return (bool) $this->wpdb->query('COMMIT');
+        return $this->wpdb->query('COMMIT') !== false;
     }
 
     /**
@@ -369,6 +370,6 @@ class AbstractRepository
      */
     public function rollback(): bool
     {
-        return (bool) $this->wpdb->query('ROLLBACK');
+        return $this->wpdb->query('ROLLBACK') !== false;
     }
 }

@@ -35,23 +35,36 @@ class DraftEntryQueryHelper
     }
 
     /**
-     * Draft / submitted / expiring-soon totals in one pass over the entries the other filters
-     * select. SELECT placeholders come first, then the WHERE ones.
+     * Draft / submitted / expiring-soon totals, and one total per add-on status (`lifecycle_0`,
+     * `lifecycle_1`, ... in the order of `$addOnStatuses`), in one pass over the entries the other
+     * filters select. SELECT placeholders come first, then the WHERE ones.
      *
      * @param array<string, mixed>|null $params
+     * @param string[] $addOnStatuses
      * @return array{sql: string, params: array<int, int|string>}
      */
-    public static function getLifecycleCountQuery(string $table, ?array $params, string $now): array
-    {
+    public static function getLifecycleCountQuery(
+        string $table,
+        ?array $params,
+        string $now,
+        array $addOnStatuses = []
+    ): array {
         $scope = EntryQueryHelper::buildCountScope($table, $params);
+        $addOnStatuses = array_values($addOnStatuses);
+        $addOnSums = '';
+        foreach (array_keys($addOnStatuses) as $index) {
+            $addOnSums .= ", SUM(e.lifecycleStatus = %s) as lifecycle_{$index}";
+        }
         // Entries in Trash are not counted, the same as the read/starred badges.
         $sql = "SELECT
             SUM(e.lifecycleStatus = 'draft') as draftCount,
-            SUM(e.lifecycleStatus = 'submitted') as submittedCount,
+            SUM(e.lifecycleStatus = 'submitted' AND " . SpamEntryQueryHelper::notSpamClause('e.')
+            . ") as submittedCount,
             SUM(e.lifecycleStatus = 'draft' AND e.expiryWarningAt <= %s AND e.expiresAt > %s) as expiringSoonCount
+            {$addOnSums}
         FROM {$scope['from']} {$scope['where']} AND " . EntryQueryHelper::getActiveEntryClause('e');
 
-        return ['sql' => $sql, 'params' => array_merge([$now, $now], $scope['params'])];
+        return ['sql' => $sql, 'params' => array_merge([$now, $now], $addOnStatuses, $scope['params'])];
     }
 
     /**

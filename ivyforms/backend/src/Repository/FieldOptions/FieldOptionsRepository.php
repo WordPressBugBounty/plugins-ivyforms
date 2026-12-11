@@ -164,7 +164,8 @@ class FieldOptionsRepository extends AbstractRepository implements FieldOptionsR
             ),
             ARRAY_A
         );
-        if ($rows === false) {
+        // get_results() returns an empty list for a failed query, as for one that finds nothing.
+        if (!is_array($rows) || $this->wpdb->last_error !== '') {
             throw new QueryExecutionException(
                 BackendStrings::getExceptionStrings()['unable_find_by_id'] . __CLASS__
             );
@@ -205,7 +206,8 @@ class FieldOptionsRepository extends AbstractRepository implements FieldOptionsR
             ),
             ARRAY_A
         );
-        if ($rows === false || $rows === null) {
+        // get_results() returns an empty list for a failed query, as for one that finds nothing.
+        if (!is_array($rows) || $this->wpdb->last_error !== '') {
             throw new QueryExecutionException(
                 BackendStrings::getExceptionStrings()['unable_find_by_id'] . __CLASS__
             );

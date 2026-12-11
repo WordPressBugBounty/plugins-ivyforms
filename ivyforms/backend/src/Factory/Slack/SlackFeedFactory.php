@@ -48,7 +48,7 @@ class SlackFeedFactory
 
     /**
      * @param array<string, mixed> $data
-     * @return array<int, array{id: string, name: string, type?: string}>
+     * @return array<int, array{id: string, name: string, type?: string, isPrivate?: bool}>
      */
     private static function normalizeChannels(array $data): array
     {
@@ -78,6 +78,10 @@ class SlackFeedFactory
                 $type = isset($channel['type']) ? (string) $channel['type'] : '';
                 if ($type !== '') {
                     $normalized['type'] = $type;
+                }
+
+                if (!empty($channel['isPrivate'])) {
+                    $normalized['isPrivate'] = true;
                 }
 
                 $channels[] = $normalized;

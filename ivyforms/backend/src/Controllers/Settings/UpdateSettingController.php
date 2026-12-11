@@ -12,6 +12,8 @@ use IvyForms\Common\Exceptions\InvalidArgumentException;
 use IvyForms\Common\Sanitizer\Sanitizer;
 use IvyForms\Controllers\Controller;
 use IvyForms\Services\Settings\ClientSettingsService;
+use IvyForms\Services\Settings\ServerManagedSettings;
+use IvyForms\Services\Settings\SettingsCredentialPolicy;
 use IvyForms\Services\Translations\BackendStrings;
 use WP_REST_Request;
 use WP_REST_Response;
@@ -60,10 +62,16 @@ class UpdateSettingController extends Controller
             );
         }
 
+        ServerManagedSettings::assertClientWritable($settingsCategory, $settingsOption);
+        SettingsCredentialPolicy::assertCanWrite($settingsCategory, $settingsValue);
+
         return new WP_REST_Response([
             'message' => BackendStrings::getSettingsStrings()['settings_option_updated'],
             'data'    => [
-                'value' => $this->clientSettingsService->update($settingsCategory, $settingsOption, $settingsValue),
+                'value' => SettingsCredentialPolicy::redact(
+                    $settingsCategory,
+                    $this->clientSettingsService->update($settingsCategory, $settingsOption, $settingsValue)
+                ),
             ]
         ], 200);
     }

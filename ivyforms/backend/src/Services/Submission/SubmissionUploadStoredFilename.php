@@ -75,7 +75,11 @@ final class SubmissionUploadStoredFilename
         $tmp = isset($fileStruct['tmp_name']) ? (string) $fileStruct['tmp_name'] : '';
         self::$sniffedMime = UploadMimeSniffer::sniff($tmp);
         $extension = self::storedExtension($clientExt, self::$sniffedMime) ?? $clientExt;
-        if ($extension === '' || UploadFileExtensionPolicy::isDangerous($extension)) {
+        if (
+            $extension === ''
+            || UploadFileExtensionPolicy::isDangerous($extension)
+            || UploadFileExtensionPolicy::isActiveContentMime(self::$sniffedMime)
+        ) {
             $extension = self::REJECTED_EXTENSION;
         }
 

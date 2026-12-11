@@ -80,6 +80,27 @@ final class AdminFormListPermissionService
      */
     public function filterFormIdsVisibleInEntryLists(array $allFormIds): array
     {
+        return $this->filterFormIdsByGrants($allFormIds, ['view_entries_admin', 'delete_entries_admin']);
+    }
+
+    /**
+     * Forms whose builder data (notifications, confirmations, form settings) the user may edit.
+     *
+     * @param list<int> $allFormIds
+     * @return list<int>
+     */
+    public function filterFormIdsEditable(array $allFormIds): array
+    {
+        return $this->filterFormIdsByGrants($allFormIds, ['add_edit_forms']);
+    }
+
+    /**
+     * @param list<int> $allFormIds
+     * @param list<string> $grantKeys
+     * @return list<int>
+     */
+    private function filterFormIdsByGrants(array $allFormIds, array $grantKeys): array
+    {
         if (IvyFormsAccess::hasImplicitElevatedAccess()) {
             return $allFormIds;
         }
@@ -100,7 +121,7 @@ final class AdminFormListPermissionService
                 continue;
             }
             $grants = $this->permissionResolver->effectiveGrants($user, $fid);
-            if (self::grantsIncludeAny($grants, ['view_entries_admin', 'delete_entries_admin'])) {
+            if (self::grantsIncludeAny($grants, $grantKeys)) {
                 $out[] = $fid;
             }
         }

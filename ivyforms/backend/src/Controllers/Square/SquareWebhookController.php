@@ -69,6 +69,18 @@ class SquareWebhookController
             );
         }
 
+        // A site that already disconnected has nothing to clear. Without this, a revoke that reaches it
+        // late would mail the administrator again and show the "disconnected by Square" warning.
+        if (!$this->squareOAuthService->isConnected()) {
+            return new WP_REST_Response(
+                [
+                    'message' => BackendStrings::getCommonStrings()['ok'],
+                    'data' => ['success' => true, 'ignored' => true],
+                ],
+                200
+            );
+        }
+
         $this->squareOAuthService->clearSquareSettingsFromRevocationWebhook();
         $this->squareOAuthService->notifyAdminDisconnected();
 

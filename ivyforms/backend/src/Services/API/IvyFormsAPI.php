@@ -8,6 +8,7 @@ use IvyForms\Factory\Form\FormFactory;
 use IvyForms\Services\Confirmation\ConfirmationService;
 use IvyForms\Services\Entry\EntryService;
 use IvyForms\Services\FieldOptions\FieldOptionsService;
+use IvyForms\Services\Form\FormPrivacySettingsGuard;
 use IvyForms\Services\Form\FormService;
 use IvyForms\Services\Form\FormTrashService;
 use IvyForms\Services\Field\FieldService;
@@ -18,6 +19,7 @@ use IvyForms\Common\Exceptions\ValidationException;
 use IvyForms\Services\Notification\NotificationService;
 use IvyForms\Services\Settings\SettingsService;
 use IvyForms\Services\Translations\BackendStrings;
+use IvyForms\ValueObjects\Form\PrivacySettings;
 use IvyForms\Vendor\DI\ContainerBuilder;
 use WP_Error;
 use IvyForms\Services\API\IvyFormsAPIHelpers;
@@ -203,6 +205,9 @@ class IvyFormsAPI
                     BackendStrings::getExceptionStrings()['invalid_form_data']
                 );
             }
+            // A new form starts with automatic deletion of old entries off, as in the admin, import and
+            // duplication; a valid period is kept.
+            $formData['privacySettings'] = PrivacySettings::withDeletionOff($formData['privacySettings'] ?? null);
             $formData = FormFactory::create($formData);
             return self::getInstance()->formService->createForm($formData);
         });
@@ -229,9 +234,14 @@ class IvyFormsAPI
                     BackendStrings::getExceptionStrings()['invalid_form_data']
                 );
             }
-            self::getInstance()->formService->getActiveFormById($formId);
+            $stored = FormPrivacySettingsGuard::storedOf(
+                self::getInstance()->formService->getActiveFormById($formId)
+            );
+            $keepStoredPrivacySettings = FormPrivacySettingsGuard::writesStored($formData, $stored);
+            // An update that leaves the privacy settings out must not turn automatic deletion off.
+            $formData = FormPrivacySettingsGuard::resolve($formData, $stored, '__return_true');
             $formData = FormFactory::create($formData);
-            return self::getInstance()->formService->updateForm($formId, $formData);
+            return self::getInstance()->formService->updateForm($formId, $formData, $keepStoredPrivacySettings);
         });
     }
 

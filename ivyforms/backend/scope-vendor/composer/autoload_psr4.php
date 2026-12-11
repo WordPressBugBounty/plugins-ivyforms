@@ -6,10 +6,15 @@ $vendorDir = dirname(__DIR__);
 $baseDir = dirname($vendorDir);
 
 return array(
+    'IvyForms\\Vendor\\Svg\\' => array($vendorDir . '/dompdf/php-svg-lib/src/Svg'),
+    'IvyForms\\Vendor\\Sabberworm\\CSS\\' => array($vendorDir . '/sabberworm/php-css-parser/src'),
     'IvyForms\\Vendor\\Psr\\Container\\' => array($vendorDir . '/psr/container/src'),
     'IvyForms\\Vendor\\PhpDocReader\\' => array($vendorDir . '/php-di/phpdoc-reader/src/PhpDocReader'),
     'IvyForms\\Vendor\\Melograno\\UsageTracker\\' => array($vendorDir . '/melograno/usage-tracker/src'),
+    'IvyForms\\Vendor\\Masterminds\\' => array($vendorDir . '/masterminds/html5/src'),
     'IvyForms\\Vendor\\Laravel\\SerializableClosure\\' => array($vendorDir . '/laravel/serializable-closure/src'),
     'IvyForms\\Vendor\\Invoker\\' => array($vendorDir . '/php-di/invoker/src'),
+    'IvyForms\\Vendor\\FontLib\\' => array($vendorDir . '/dompdf/php-font-lib/src/FontLib'),
+    'IvyForms\\Vendor\\Dompdf\\' => array($vendorDir . '/dompdf/dompdf/src'),
     'IvyForms\\Vendor\\DI\\' => array($vendorDir . '/php-di/php-di/src'),
 );

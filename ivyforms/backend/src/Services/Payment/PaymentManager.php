@@ -6,6 +6,7 @@ use IvyForms\Common\Exceptions\QueryExecutionException;
 use IvyForms\Common\Features\Features;
 use IvyForms\Entity\Payment\Payment;
 use IvyForms\Repository\Payment\PaymentRepositoryInterface;
+use IvyForms\Services\Payment\Subscription\SubscriptionListDetails;
 
 class PaymentManager
 {
@@ -13,12 +14,16 @@ class PaymentManager
 
     private PaymentListCustomerName $paymentListCustomerName;
 
+    private SubscriptionListDetails $subscriptionListDetails;
+
     public function __construct(
         PaymentRepositoryInterface $paymentRepository,
-        PaymentListCustomerName $paymentListCustomerName
+        PaymentListCustomerName $paymentListCustomerName,
+        SubscriptionListDetails $subscriptionListDetails
     ) {
         $this->paymentRepository = $paymentRepository;
         $this->paymentListCustomerName = $paymentListCustomerName;
+        $this->subscriptionListDetails = $subscriptionListDetails;
     }
 
     public function createPayment(Payment $payment): int
@@ -29,6 +34,32 @@ class PaymentManager
     public function getPaymentByEntryId(int $entryId): ?Payment
     {
         return $this->paymentRepository->getByEntryId($entryId);
+    }
+
+    /**
+     * The entry's payment, with its subscription and every charge of it when it started one
+     * (IVY-1797). Null when the entry has no payment.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function getEntryPaymentDetails(int $entryId): ?array
+    {
+        $payment = $this->getPaymentByEntryId($entryId);
+        if ($payment === null) {
+            return null;
+        }
+
+        $details = $payment->toArray();
+        $subscription = $this->subscriptionListDetails->forEntry($entryId);
+        if ($subscription !== null) {
+            $details['subscription'] = $subscription;
+            $details['payments'] = array_map(
+                static fn(Payment $charge): array => $charge->toArray(),
+                $this->paymentRepository->getAllByEntryId($entryId)
+            );
+        }
+
+        return $details;
     }
 
     public function paymentExistsByTransactionId(string $transactionId): bool
@@ -137,6 +168,10 @@ class PaymentManager
         if ($incoming->getCustomerName()) {
             $existing->setCustomerName($incoming->getCustomerName());
         }
+        // A pending first charge learns which subscription it started once the entry is saved.
+        if ($incoming->getSubscriptionId()) {
+            $existing->setSubscription($incoming->getType(), $incoming->getSubscriptionId());
+        }
     }
 
     /**
@@ -152,6 +187,7 @@ class PaymentManager
 
         $result = $this->paymentRepository->search($criteria);
         $items = $this->paymentListCustomerName->attach($result['data'] ?? []);
+        $items = $this->subscriptionListDetails->attach($items);
 
         return [
             'items' => $items,

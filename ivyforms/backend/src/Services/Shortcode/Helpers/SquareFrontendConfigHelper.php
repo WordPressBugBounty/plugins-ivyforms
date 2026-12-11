@@ -4,8 +4,8 @@ namespace IvyForms\Services\Shortcode\Helpers;
 
 use IvyForms\Plugin\Plugin;
 use IvyForms\Services\Payment\SquareEnvironment;
+use IvyForms\Services\Payment\SquareLocationService;
 use IvyForms\Services\Payment\SquareOAuthService;
-use IvyForms\Services\Payment\SquarePaymentService;
 use IvyForms\Services\Settings\SettingsService;
 
 class SquareFrontendConfigHelper
@@ -90,6 +90,8 @@ class SquareFrontendConfigHelper
         }
 
         delete_transient(self::LOCATION_LOOKUP_FAILED_TRANSIENT);
+        // Read again: the lookup can refresh the tokens, and the earlier copy would put the old ones back.
+        $squareSettings = self::readSquareSettings($settingsService);
         $squareSettings['locationId'] = $locationId;
         $squareSettings['locationName'] = (string) ($location['name'] ?? ($squareSettings['locationName'] ?? ''));
         $squareSettings['currency'] = (string) ($location['currency'] ?? ($squareSettings['currency'] ?? 'USD'));
@@ -117,8 +119,8 @@ class SquareFrontendConfigHelper
         }
 
         try {
-            $squarePaymentService = $plugin->container->get(SquarePaymentService::class);
-            $location = $squarePaymentService->getPrimaryLocationFromApi();
+            $squareLocationService = $plugin->container->get(SquareLocationService::class);
+            $location = $squareLocationService->getPrimaryLocation();
 
             return is_array($location) ? $location : [];
         } catch (\Throwable $e) {

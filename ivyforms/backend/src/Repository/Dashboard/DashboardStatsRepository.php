@@ -8,6 +8,7 @@
 namespace IvyForms\Repository\Dashboard;
 
 use IvyForms\Common\Exceptions\QueryExecutionException;
+use IvyForms\Common\Helpers\SpamEntryQueryHelper;
 use IvyForms\Common\Helpers\TrashQueryHelper;
 use IvyForms\Services\Translations\BackendStrings;
 
@@ -202,7 +203,8 @@ class DashboardStatsRepository implements DashboardStatsRepositoryInterface
     }
 
     /**
-     * Entries in Trash, and the entries of a form in Trash, are left out of every dashboard number.
+     * Entries in Trash, the entries of a form in Trash and spam entries are left out of every
+     * dashboard number.
      *
      * @return list<string>
      */
@@ -212,6 +214,7 @@ class DashboardStatsRepository implements DashboardStatsRepositoryInterface
             TrashQueryHelper::activeClause(TrashQueryHelper::COLUMN),
             "formId NOT IN (SELECT id FROM {$this->formsTable} WHERE "
                 . TrashQueryHelper::trashedClause(TrashQueryHelper::COLUMN) . ')',
+            SpamEntryQueryHelper::notSpamClause(),
         ];
     }
 

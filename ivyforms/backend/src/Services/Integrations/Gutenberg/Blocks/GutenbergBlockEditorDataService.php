@@ -11,6 +11,7 @@ namespace IvyForms\Services\Integrations\Gutenberg\Blocks;
 
 use IvyForms\Common\Features\Features;
 use IvyForms\Services\API\IvyFormsAPI;
+use IvyForms\Services\Permissions\AdminFormListPermissionService;
 use IvyForms\Services\Translations\BackendStrings;
 
 /**
@@ -24,6 +25,13 @@ use IvyForms\Services\Translations\BackendStrings;
  */
 class GutenbergBlockEditorDataService
 {
+    private AdminFormListPermissionService $permissionService;
+
+    public function __construct(AdminFormListPermissionService $permissionService)
+    {
+        $this->permissionService = $permissionService;
+    }
+
     /**
      * Payload the block script fetches the first time a block renders on the editor canvas.
      *
@@ -50,7 +58,7 @@ class GutenbergBlockEditorDataService
      *
      * @return array<string, string>
      */
-    public function getBootstrapLabels(): array
+    public static function getBootstrapLabels(): array
     {
         $stylesStrings = BackendStrings::getStylesFormBuilderStrings();
 
@@ -62,7 +70,7 @@ class GutenbergBlockEditorDataService
     }
 
     /**
-     * Get forms formatted for select dropdown
+     * Get forms formatted for select dropdown, limited to the forms the current user sees in the admin form list
      *
      * @return array<int, array<string, mixed>> Array of forms with id, title, and settings
      */
@@ -76,7 +84,7 @@ class GutenbergBlockEditorDataService
 
         $formsList = [];
         foreach ($forms as $form) {
-            if (!is_object($form) || !method_exists($form, 'getId') || !method_exists($form, 'getName')) {
+            if (!$this->isSelectableForm($form)) {
                 continue;
             }
 
@@ -84,6 +92,17 @@ class GutenbergBlockEditorDataService
         }
 
         return $formsList;
+    }
+
+    /**
+     * @param mixed $form
+     */
+    private function isSelectableForm($form): bool
+    {
+        return is_object($form)
+            && method_exists($form, 'getId')
+            && method_exists($form, 'getName')
+            && $this->permissionService->canAccessFormInAdminLists((int) $form->getId());
     }
 
     /**

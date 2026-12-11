@@ -41,4 +41,13 @@ final class UploadedFileRegistry
     {
         return self::$stored;
     }
+
+    /**
+     * Forget every recorded URL, so a request that sends for several entries in turn signs
+     * only the files of the entry being sent.
+     */
+    public static function clear(): void
+    {
+        self::$stored = [];
+    }
 }

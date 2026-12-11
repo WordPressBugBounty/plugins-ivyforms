@@ -7,6 +7,8 @@
 
 namespace IvyForms\Services\Form\Style;
 
+use IvyForms\Common\Helpers\RtlHelper;
+
 // phpcs:disable PSR1.Files.SideEffects
 
 if (!defined('ABSPATH')) {
@@ -251,7 +253,7 @@ class FieldBaseStylesApplier
             return;
         }
 
-        $styles[] = '  text-align: ' . esc_attr($labelAlignment) . ' !important;';
+        $styles[] = '  text-align: ' . esc_attr(RtlHelper::mirrorAlignment($labelAlignment)) . ' !important;';
         $styles[] = '  justify-content: ' . esc_attr($justifyContent) . ' !important;';
         $styles[] = '  display: flex !important;';
         $styles[] = '  width: 100% !important;';
@@ -319,7 +321,7 @@ class FieldBaseStylesApplier
 
         $placeholderAlignment = $this->sanitizeAlignment($activeStyles['fieldPlaceholderAlignment'] ?? null);
         if (null !== $placeholderAlignment) {
-            $styles[] = '  text-align: ' . esc_attr($placeholderAlignment) . ' !important;';
+            $styles[] = '  text-align: ' . esc_attr(RtlHelper::mirrorAlignment($placeholderAlignment)) . ' !important;';
         }
 
         if (!empty($styles)) {

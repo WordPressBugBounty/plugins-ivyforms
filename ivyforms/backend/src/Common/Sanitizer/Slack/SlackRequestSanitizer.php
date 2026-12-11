@@ -253,7 +253,7 @@ class SlackRequestSanitizer
 
     /**
      * @param mixed $channels
-     * @return array<int, array{id: string, name: string, type?: string}>
+     * @return array<int, array{id: string, name: string, type?: string, isPrivate?: bool}>
      *
      * @throws InvalidArgumentException
      */
@@ -284,6 +284,10 @@ class SlackRequestSanitizer
             $type = (string) Sanitizer::sanitizeText((string) ($channel['type'] ?? ''));
             if ($type !== '') {
                 $entry['type'] = $type;
+            }
+
+            if (!empty($channel['isPrivate'])) {
+                $entry['isPrivate'] = true;
             }
 
             $sanitized[] = $entry;

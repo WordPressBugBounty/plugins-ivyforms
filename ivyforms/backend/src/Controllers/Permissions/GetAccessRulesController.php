@@ -17,6 +17,7 @@ use IvyForms\Controllers\Controller;
 use IvyForms\Repository\Permissions\AccessRulesRepository;
 use IvyForms\Repository\Form\FormRepositoryInterface;
 use IvyForms\Services\Permissions\PermissionCatalog;
+use IvyForms\Services\Permissions\SiteWidePermissionScope;
 use IvyForms\Services\Translations\BackendStrings;
 use WP_REST_Request;
 use WP_REST_Response;
@@ -42,7 +43,10 @@ class GetAccessRulesController extends Controller
         Sanitizer::verifyNonce($data->get_header('X-WP-Nonce'));
 
         $payload              = $this->accessRulesRepository->getPayload();
-        $rules                = $this->stripDeletedFormIdsFromRules($payload['rules']);
+        // Older form-scoped rules may still carry site-wide keys; return them clean so the next save passes.
+        $rules                = $this->stripDeletedFormIdsFromRules(
+            SiteWidePermissionScope::stripFromFormScopedRules($payload['rules'])
+        );
         $roleNames            = wp_roles()->role_names;
         $permissionLabelMap   = PermissionCatalog::labelMap();
         $permissionStrings    = BackendStrings::getPermissionsStrings();

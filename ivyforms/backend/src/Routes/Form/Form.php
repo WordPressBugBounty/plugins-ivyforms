@@ -22,7 +22,7 @@ use IvyForms\Controllers\Form\ValidateBeforeSubmitController;
 use IvyForms\Controllers\Form\ExportFormController;
 use IvyForms\Controllers\Form\ImportFormController;
 use IvyForms\Infrastructure\WP\REST\RestRouteParamReader;
-use IvyForms\Services\Permissions\AdminFormListPermissionService;
+use IvyForms\Services\Permissions\FormReadPermissionService;
 use IvyForms\Services\Permissions\RoutePermissionService;
 use WP_REST_Server;
 
@@ -51,8 +51,8 @@ class Form
      */
     private static function registerFormCrudRoutes(Container $container, string $routeNamespace): void
     {
-        $routePermissionService         = $container->get(RoutePermissionService::class);
-        $adminFormListPermissionService = $container->get(AdminFormListPermissionService::class);
+        $routePermissionService    = $container->get(RoutePermissionService::class);
+        $formReadPermissionService = $container->get(FormReadPermissionService::class);
         // Get single form
         register_rest_route(
             $routeNamespace,
@@ -60,19 +60,13 @@ class Form
             [
                 'methods'  => WP_REST_Server::READABLE,
                 'callback' => $container->get(GetFormController::class),
-                'permission_callback' => static function ($request) use (
-                    $adminFormListPermissionService,
-                    $routePermissionService
-                ) {
+                'permission_callback' => static function ($request) use ($formReadPermissionService) {
                     $formId = RestRouteParamReader::getPositiveIntParam($request);
                     if ($formId === null) {
                         return false;
                     }
 
-                    // Entry-only delegates need the form structure to render entry details,
-                    // so allow either forms-list access or entries access for this form.
-                    return $adminFormListPermissionService->canAccessFormInAdminLists($formId)
-                        || $routePermissionService->canViewEntries($formId);
+                    return $formReadPermissionService->canReadForm($formId);
                 }
             ]
         );

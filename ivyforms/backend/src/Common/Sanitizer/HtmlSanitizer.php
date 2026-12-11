@@ -259,6 +259,18 @@ class HtmlSanitizer
     }
 
     /**
+     * Kses drops script and style tags but keeps their inner text; remove the whole block instead.
+     */
+    public static function removeScriptAndStyleBlocks(string $content): string
+    {
+        if (stripos($content, '<script') === false && stripos($content, '<style') === false) {
+            return $content;
+        }
+
+        return (string) preg_replace('@<(script|style)[^>]*?>.*?(</\\1>|$)@si', '', $content);
+    }
+
+    /**
      * Sanitize agreement text allowing basic HTML tags (links, formatting)
      *
      * @param mixed $content The agreement text to sanitize

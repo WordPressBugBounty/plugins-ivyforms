@@ -10,6 +10,7 @@ namespace IvyForms\Factory\Security;
 use IvyForms\Common\Exceptions\ForbiddenException;
 use IvyForms\Services\Security\Common\CaptchaServiceInterface;
 use IvyForms\Services\Settings\SettingsService;
+use IvyForms\Services\Translations\BackendStrings;
 
 /**
  * Main facade for security service management
@@ -100,11 +101,28 @@ class SecurityServiceFactory
         $service = $this->createActiveCaptchaService($formFields);
 
         if ($service === null) {
-            // No CAPTCHA service active for this form, validation passes
+            $this->assertNoUnverifiableCaptchaField($formFields);
+
             return true;
         }
 
         return $service->validateFormSubmission($submissionData, $formFields);
+    }
+
+    /**
+     * A form with a CAPTCHA field whose provider cannot verify tokens (e.g. missing keys) must not accept submissions.
+     *
+     * @param array<object> $formFields The form field objects
+     * @throws ForbiddenException
+     */
+    private function assertNoUnverifiableCaptchaField(array $formFields): void
+    {
+        $provider = $this->resolver->findCaptchaFieldProvider($formFields);
+        if ($provider === CaptchaProviderResolver::PROVIDER_NONE) {
+            return;
+        }
+
+        throw new ForbiddenException(BackendStrings::getSecurityStrings()[$provider . '_not_configured']);
     }
 
     /**

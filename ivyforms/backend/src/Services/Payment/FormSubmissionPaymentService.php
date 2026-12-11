@@ -5,6 +5,9 @@ namespace IvyForms\Services\Payment;
 use IvyForms\Entity\Form\Form;
 use IvyForms\Entity\Payment\Order as OrderEntity;
 use IvyForms\Entity\Payment\Payment as PaymentEntity;
+use IvyForms\Services\Payment\Subscription\SubscriptionCheckout;
+use IvyForms\Services\Payment\Subscription\SubscriptionService;
+use IvyForms\Services\Payment\Subscription\SubscriptionSummary;
 use IvyForms\Services\Translations\BackendStrings;
 use IvyForms\ValueObjects\Payment\Order as OrderValueObject;
 use IvyForms\ValueObjects\Payment\Payment as PaymentValueObject;
@@ -37,16 +40,24 @@ class FormSubmissionPaymentService
 
     private PaymentGatewayRegistry $paymentGatewayRegistry;
 
+    private ?SubscriptionCheckout $subscriptionCheckout;
+
+    private ?SubscriptionService $subscriptionService;
+
     public function __construct(
         PaymentAmountCalculator $paymentAmountCalculator,
         PaymentManager $paymentManager,
         OrderManager $orderManager,
-        PaymentGatewayRegistry $paymentGatewayRegistry
+        PaymentGatewayRegistry $paymentGatewayRegistry,
+        ?SubscriptionCheckout $subscriptionCheckout = null,
+        ?SubscriptionService $subscriptionService = null
     ) {
         $this->paymentAmountCalculator = $paymentAmountCalculator;
         $this->paymentManager = $paymentManager;
         $this->orderManager = $orderManager;
         $this->paymentGatewayRegistry = $paymentGatewayRegistry;
+        $this->subscriptionCheckout = $subscriptionCheckout;
+        $this->subscriptionService = $subscriptionService;
     }
 
     /**
@@ -70,6 +81,12 @@ class FormSubmissionPaymentService
         ?string $customerName = null
     ): void {
         if ($status === self::STATUS_PENDING) {
+            // A subscription's charge is stored by its invoice once it goes through; the intent
+            // awaiting customer action would stay behind as a second, pending row.
+            if ($chargeResult->isRequiresAction() && $chargeResult->getSubscription() !== null) {
+                return;
+            }
+
             $this->persistDurableStripePayment($chargeResult, $form, $status, $customerName);
 
             return;
@@ -139,16 +156,75 @@ class FormSubmissionPaymentService
             return true;
         }
 
-        return $this->persistPayment(
+        $customerName = isset($paymentOutcome['customerName']) ? (string) $paymentOutcome['customerName'] : null;
+        $subscriptionId = $this->recordSubscriptionSignup($entryId, $formId, $paymentOutcome, $customerName);
+        if (
+            $subscriptionId !== null
+            && $status === self::STATUS_SUCCEEDED
+            && ($paymentOutcome['subscription']['status'] ?? '') === 'trialing'
+        ) {
+            // Nothing was charged yet: the row stands for the trial until the first renewal.
+            $status = 'trialing';
+        }
+
+        try {
+            $recorded = $this->persistPayment(
+                $entryId,
+                $formId,
+                $paymentResult,
+                (float) ($paymentOutcome['paymentTotal'] ?? 0),
+                (string) ($paymentOutcome['paymentCurrency'] ?? 'USD'),
+                (string) ($paymentOutcome['paymentMethod'] ?? ''),
+                $status,
+                $customerName,
+                $subscriptionId
+            );
+        } catch (\Throwable $exception) {
+            $this->detachSignupEntry($subscriptionId, $entryId);
+            throw $exception;
+        }
+        if (!$recorded) {
+            $this->detachSignupEntry($subscriptionId, $entryId);
+        }
+
+        return $recorded;
+    }
+
+    /**
+     * The submission deletes its entry when the payment is not stored, so the subscription stored
+     * for it must not keep the link.
+     */
+    private function detachSignupEntry(?int $subscriptionId, int $entryId): void
+    {
+        if ($subscriptionId !== null && $this->subscriptionService !== null) {
+            $this->subscriptionService->detachEntry($subscriptionId, $entryId);
+        }
+    }
+
+    /**
+     * The subscription the submission started, stored with its entry; null for a one-time payment.
+     *
+     * @param array<string, mixed> $paymentOutcome
+     */
+    private function recordSubscriptionSignup(
+        int $entryId,
+        int $formId,
+        array $paymentOutcome,
+        ?string $customerName
+    ): ?int {
+        if ($this->subscriptionService === null || !is_array($paymentOutcome['subscription'] ?? null)) {
+            return null;
+        }
+
+        $subscription = $this->subscriptionService->recordSignup(
             $entryId,
             $formId,
-            $paymentResult,
-            (float) ($paymentOutcome['paymentTotal'] ?? 0),
-            (string) ($paymentOutcome['paymentCurrency'] ?? 'USD'),
             (string) ($paymentOutcome['paymentMethod'] ?? ''),
-            $status,
-            isset($paymentOutcome['customerName']) ? (string) $paymentOutcome['customerName'] : null
+            $paymentOutcome['subscription'],
+            $customerName
         );
+
+        return $subscription !== null ? $subscription->getId() : null;
     }
 
     /**
@@ -162,7 +238,8 @@ class FormSubmissionPaymentService
         string $paymentCurrency,
         string $paymentMethod,
         string $status,
-        ?string $customerName = null
+        ?string $customerName = null,
+        ?int $subscriptionId = null
     ): bool {
         $transactionId = (string) ($paymentResult['transactionId'] ?? '');
         if ($transactionId === '') {
@@ -185,6 +262,9 @@ class FormSubmissionPaymentService
             )
         );
         $paymentEntity->setStatus($status);
+        if ($subscriptionId !== null) {
+            $paymentEntity->setSubscription(PaymentValueObject::TYPE_SUBSCRIPTION, $subscriptionId);
+        }
 
         return $this->paymentManager->upsertByTransactionId($paymentEntity);
     }
@@ -200,27 +280,26 @@ class FormSubmissionPaymentService
     }
 
     /**
-     * Persist the Square order record linked to an entry.
+     * Persist the Square order record linked to an entry, when the payment outcome has one. Does
+     * nothing without a stored entry.
+     *
+     * @param array<string, mixed> $paymentOutcome From {@see self::processWhenRequired()}.
      */
-    public function recordOrderForEntry(
-        int $entryId,
-        string $squareOrderId,
-        ?string $squareCustomerId,
-        int $amountCents,
-        string $currency
-    ): void {
-        if ($squareOrderId === '') {
+    public function recordOrderForEntry(int $entryId, array $paymentOutcome): void
+    {
+        if ($entryId <= 0 || empty($paymentOutcome['squareOrderId'])) {
             return;
         }
 
+        $currency = (string) $paymentOutcome['paymentCurrency'];
         $orderEntity = new OrderEntity(
             new OrderValueObject(
                 0,
                 $entryId,
-                $squareOrderId,
+                (string) $paymentOutcome['squareOrderId'],
                 'COMPLETED',
-                $squareCustomerId,
-                $amountCents,
+                $paymentOutcome['squareCustomerId'] ?? null,
+                MoneyMinorUnits::toMinor((float) $paymentOutcome['paymentTotal'], $currency),
                 strtoupper($currency)
             )
         );
@@ -243,7 +322,8 @@ class FormSubmissionPaymentService
      *     customerName: ?string,
      *     requiresAction: bool,
      *     clientSecret: ?string,
-     *     paymentIntentId: ?string
+     *     paymentIntentId: ?string,
+     *     confirmationDetails?: array<string, array<string, int|string|null>>
      * }
      *
      * @SuppressWarnings(PHPMD.NPathComplexity)
@@ -260,11 +340,16 @@ class FormSubmissionPaymentService
             return $this->skippedPaymentOutcome();
         }
 
-        return (new FormSubmissionChargeOrchestrator(
+        $outcome = (new FormSubmissionChargeOrchestrator(
             $this->paymentAmountCalculator,
             $this->paymentGatewayRegistry,
-            $this
+            $this,
+            $this->subscriptionCheckout ?? new SubscriptionCheckout()
         ))->process($rawParams, $form, $formFields, $submissionData, $paymentField);
+        // What the visitor's page states under the confirmation: a subscription's schedule (IVY-1797).
+        $outcome['confirmationDetails'] = SubscriptionSummary::fromPaymentOutcome($outcome);
+
+        return $outcome;
     }
 
     /**
@@ -292,12 +377,7 @@ class FormSubmissionPaymentService
      */
     private function shouldSkipPayment(?object $paymentField, array $rawParams): bool
     {
-        if ($paymentField === null) {
-            return true;
-        }
-
-        return !PaymentMethodFieldConfig::isRequired($paymentField)
-            && PaymentMethodFieldConfig::resolveGatewayIdFromToken($rawParams, $paymentField) === null;
+        return !PaymentMethodFieldConfig::submissionPays($paymentField, $rawParams);
     }
 
     private function paymentErrorResponse(string $message): WP_REST_Response

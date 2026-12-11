@@ -6,9 +6,9 @@ use IvyForms\Common\Exceptions\ForbiddenException;
 use IvyForms\Common\Exceptions\InvalidArgumentException;
 use IvyForms\Common\Sanitizer\Sanitizer;
 use IvyForms\Controllers\Controller;
-use IvyForms\Services\Entry\EntryService;
 use IvyForms\Services\Permissions\PermissionResourceResolver;
 use IvyForms\Services\Permissions\RoutePermissionService;
+use IvyForms\Services\Security\Akismet\AkismetReportService;
 use IvyForms\Services\Translations\BackendStrings;
 use WP_REST_Request;
 use WP_REST_Response;
@@ -20,20 +20,20 @@ use WP_REST_Response;
  */
 class BulkUpdateEntryController extends Controller
 {
-    private EntryService $entryService;
-
     private RoutePermissionService $routePermissionService;
 
     private PermissionResourceResolver $permissionResourceResolver;
 
+    private AkismetReportService $akismetReportService;
+
     public function __construct(
-        EntryService $entryService,
         RoutePermissionService $routePermissionService,
-        PermissionResourceResolver $permissionResourceResolver
+        PermissionResourceResolver $permissionResourceResolver,
+        AkismetReportService $akismetReportService
     ) {
-        $this->entryService               = $entryService;
         $this->routePermissionService     = $routePermissionService;
         $this->permissionResourceResolver = $permissionResourceResolver;
+        $this->akismetReportService       = $akismetReportService;
     }
 
     /**
@@ -95,15 +95,24 @@ class BulkUpdateEntryController extends Controller
             }
         }
 
-        $this->entryService->getEntryManager()->bulkUpdateColumn(
-            $sanitized['column'],
-            $sanitized['value'],
-            $sanitized['ids']
-        );
+        try {
+            // The plain bulk update; while Akismet is on, a status change also reports the entries
+            // that moved into or out of spam and says how many (`reported`, `notReported`).
+            $reportCounts = $this->akismetReportService->bulkUpdateColumn(
+                $sanitized['column'],
+                $sanitized['value'],
+                $sanitized['ids']
+            );
+        } catch (InvalidArgumentException $e) {
+            return new WP_REST_Response([
+                'success' => false,
+                'message' => $e->getMessage(),
+            ], 400);
+        }
 
         return new WP_REST_Response([
             'success' => true,
             'message' => BackendStrings::getExceptionStrings()['batch_update_successful'],
-        ], 200);
+        ] + $reportCounts, 200);
     }
 }

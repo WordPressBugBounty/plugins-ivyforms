@@ -4,6 +4,7 @@ if (!defined('ABSPATH')) {
     exit; // Exit if accessed directly
 }
 
+use IvyForms\Common\Features\Features;
 use IvyForms\Services\Menu\MenuManager;
 use IvyForms\Services\Menu\MenuMapper;
 use IvyForms\Services\Menu\MenuService;
@@ -13,6 +14,8 @@ use IvyForms\Services\Integrations\IntegrationService;
 use IvyForms\Services\Permissions\PermissionGate;
 use IvyForms\Services\Permissions\PermissionResolver;
 use IvyForms\Services\Permissions\RoutePermissionService;
+use IvyForms\Services\Permissions\FormReadPermissionService;
+use IvyForms\Services\Preview\PreviewService;
 use IvyForms\Controllers\Integrations\InstallPluginController;
 use IvyForms\Controllers\Integration\GetAllIntegrationsController;
 use IvyForms\Controllers\Integration\GetIntegrationController;
@@ -23,15 +26,20 @@ use IvyForms\Services\Form\FormImportExportService;
 use IvyForms\Repository\Entry\DraftEntryRepositoryInterface;
 use IvyForms\Services\Entry\DraftEntryService;
 use IvyForms\Services\Entry\EntryService;
+use IvyForms\Services\Entry\PartialEntryService;
 use IvyForms\Services\Field\FieldDuplicateValidationService;
 use IvyForms\Services\Field\FieldService;
 use IvyForms\Services\Mailer\MailerService;
 use IvyForms\Services\Notification\NotificationService;
+use IvyForms\Services\Security\Akismet\AkismetSubmissionGuard;
 use IvyForms\Services\Security\SecurityService;
 use IvyForms\Services\Confirmation\ConfirmationService;
 use IvyForms\Services\Submission\FormSubmissionService;
 use IvyForms\Services\Submission\SubmissionDataFormatterService;
+use IvyForms\Services\Submission\SubmissionProtection;
+use IvyForms\Services\Submission\SubmissionUploadPostAttachments;
 use IvyForms\Services\Submission\SubmissionUploadService;
+use IvyForms\Services\Fonts\GoogleFontsLoader;
 use IvyForms\Services\GoogleSheets\Helpers\GoogleSheetsRequestSanitizer;
 use IvyForms\Services\GoogleSheets\Hooks\GoogleSheetsEntryHooks;
 use IvyForms\Services\GoogleSheets\Hooks\GoogleSheetsFormHooks;
@@ -53,6 +61,9 @@ use IvyForms\Controllers\GoogleSheets\GoogleSheetsPickerConfigController;
 use IvyForms\Controllers\GoogleSheets\GoogleSheetsStatusController;
 use IvyForms\Controllers\GoogleSheets\GoogleSheetsUpdateController;
 use IvyForms\Controllers\GoogleSheets\GoogleSheetsUpdateStatusController;
+use IvyForms\Services\Pdf\Engine\DompdfEngine;
+use IvyForms\Services\Pdf\Engine\PdfEngineInterface;
+use IvyForms\Services\Pdf\Engine\PdfWorkingDirectory;
 use IvyForms\Services\Settings\SettingsService;
 use IvyForms\Services\Usage\UsageTrackingService;
 use IvyForms\Services\Dashboard\DashboardService;
@@ -62,6 +73,8 @@ use IvyForms\Services\Payment\FormSubmissionPaymentService;
 use IvyForms\Services\Payment\OrderManager;
 use IvyForms\Services\Payment\PaymentAmountCalculator;
 use IvyForms\Services\Payment\PaymentGatewayRegistry;
+use IvyForms\Services\Payment\Subscription\SubscriptionCheckout;
+use IvyForms\Services\Payment\Subscription\SubscriptionService;
 use IvyForms\Services\Payment\PaymentManager;
 use IvyForms\Services\Payment\SquarePaymentGateway;
 use IvyForms\Services\Multilingual\FormTranslationApplier;
@@ -127,7 +140,7 @@ return [
             $container->get(FormService::class),
             $container->get(FieldService::class),
             $container->get(FieldDuplicateValidationService::class),
-            $container->get(SecurityService::class),
+            $container->get(SubmissionProtection::class),
             $container->get(EntryService::class),
             $container->get(NotificationService::class),
             $container->get(MailerService::class),
@@ -138,10 +151,32 @@ return [
         );
     },
 
+    SubmissionProtection::class => static function ($container) {
+        return new SubmissionProtection(
+            $container->get(SecurityService::class),
+            $container->get(AkismetSubmissionGuard::class)
+        );
+    },
+
     DraftEntryService::class => static function ($container) {
         return new DraftEntryService(
             $container->get(DraftEntryRepositoryInterface::class),
             $container->get(EntryService::class)
+        );
+    },
+
+    PartialEntryService::class => static function ($container) {
+        return new PartialEntryService(
+            $container->get(DraftEntryRepositoryInterface::class),
+            $container->get(SubmissionUploadPostAttachments::class)
+        );
+    },
+
+    // Hooks the preview in on construction when the request is a form preview
+    PreviewService::class => static function ($container) {
+        return new PreviewService(
+            $container->get(FormReadPermissionService::class),
+            $container->get(DraftEntryService::class)
         );
     },
 
@@ -205,6 +240,12 @@ return [
         return new MultilingualHooks(
             $container->get(MultilingualSyncService::class),
             $container->get(StringRegistrar::class)
+        );
+    },
+
+    GoogleFontsLoader::class => static function ($container) {
+        return new GoogleFontsLoader(
+            $container->get(SettingsService::class)
         );
     },
 
@@ -339,7 +380,8 @@ return [
             $container->get(NotificationService::class),
             $container->get(ConfirmationService::class),
             $container->get(\IvyForms\Services\Permissions\AccessRulesFormScopeExtender::class),
-            $container->get(SettingsService::class)
+            $container->get(SettingsService::class),
+            $container->get(RoutePermissionService::class)
         );
     },
 
@@ -372,9 +414,16 @@ return [
         );
     },
 
+    // The PDF library sits behind this one binding (IVY-1574).
+    PdfEngineInterface::class => static function ($container) {
+        return new DompdfEngine($container->get(PdfWorkingDirectory::class));
+    },
+
     PaymentGatewayRegistry::class => function ($container) {
         $registry = new PaymentGatewayRegistry();
-        $registry->register($container->get(SquarePaymentGateway::class));
+        if (Features::enabled('square')) {
+            $registry->register($container->get(SquarePaymentGateway::class));
+        }
 
         /**
          * Allow Pro/addons to register additional payment gateways.
@@ -391,7 +440,9 @@ return [
             $container->get(PaymentAmountCalculator::class),
             $container->get(PaymentManager::class),
             $container->get(OrderManager::class),
-            $container->get(PaymentGatewayRegistry::class)
+            $container->get(PaymentGatewayRegistry::class),
+            $container->get(SubscriptionCheckout::class),
+            $container->get(SubscriptionService::class)
         );
     },
 

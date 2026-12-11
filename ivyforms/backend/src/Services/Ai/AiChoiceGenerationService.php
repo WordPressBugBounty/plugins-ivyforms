@@ -25,10 +25,12 @@ class AiChoiceGenerationService
     private const MAX_TOKENS = 2048;
 
     private AiTextClient $aiTextClient;
+    private AiUsageService $aiUsageService;
 
-    public function __construct(AiTextClient $aiTextClient)
+    public function __construct(AiTextClient $aiTextClient, AiUsageService $aiUsageService)
     {
         $this->aiTextClient = $aiTextClient;
+        $this->aiUsageService = $aiUsageService;
     }
 
     /**
@@ -65,7 +67,10 @@ class AiChoiceGenerationService
             $this->normalizeConversationHistory($conversationHistory)
         );
 
-        return $this->normalizeResponse($raw);
+        $choices = $this->normalizeResponse($raw);
+        $this->aiUsageService->record(AiUsageService::CHOICE_GENERATION);
+
+        return $choices;
     }
 
     /**

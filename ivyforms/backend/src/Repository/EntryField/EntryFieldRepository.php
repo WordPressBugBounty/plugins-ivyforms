@@ -11,6 +11,8 @@ use Exception;
 use IvyForms\Common\Exceptions\InvalidArgumentException;
 use IvyForms\Common\Exceptions\QueryExecutionException;
 use IvyForms\Common\Helpers\EntryQueryHelper;
+use IvyForms\Common\Helpers\LifecycleStatusQueryHelper;
+use IvyForms\Common\Helpers\SpamEntryQueryHelper;
 use IvyForms\Factory\EntryField\EntryFieldFactory;
 use IvyForms\Repository\AbstractRepository;
 use IvyForms\Services\InstallActions\DB\Entry\EntriesTable;
@@ -23,6 +25,9 @@ class EntryFieldRepository extends AbstractRepository implements EntryFieldRepos
     public const FACTORY = EntryFieldFactory::class;
 
     private const DUPLICATE_NORMALIZED_CHECK_BATCH_SIZE = 500;
+
+    // Stored values are normalized in PHP, so a public submission may normalize at most this many of them.
+    private const DUPLICATE_NORMALIZED_CHECK_MAX_ROWS = 5000;
 
     private const BATCH_INSERT_CHUNK_SIZE = 50;
 
@@ -203,6 +208,7 @@ class EntryFieldRepository extends AbstractRepository implements EntryFieldRepos
      * @param int $formId
      * @param int $fieldId
      * @param string $value
+     * @param string[] $ignoredLifecycleStatuses Entries in these lifecycle statuses do not count
      * @return bool
      * @throws QueryExecutionException
      */
@@ -210,7 +216,8 @@ class EntryFieldRepository extends AbstractRepository implements EntryFieldRepos
         int $formId,
         int $fieldId,
         string $value,
-        ?int $excludeEntryId = null
+        ?int $excludeEntryId = null,
+        array $ignoredLifecycleStatuses = []
     ): bool {
         global $wpdb;
 
@@ -221,7 +228,8 @@ class EntryFieldRepository extends AbstractRepository implements EntryFieldRepos
             INNER JOIN {$this->table} ef ON e.id = ef.entryId
             WHERE e.formId = %d
               AND ef.fieldId = %d
-              AND ef.fieldValue = %s";
+              AND ef.fieldValue = %s
+              AND " . SpamEntryQueryHelper::notSpamClause('e.');
 
         $params = [$formId, $fieldId, $value];
 
@@ -229,6 +237,8 @@ class EntryFieldRepository extends AbstractRepository implements EntryFieldRepos
             $sql .= ' AND e.id != %d';
             $params[] = $excludeEntryId;
         }
+
+        $sql .= LifecycleStatusQueryHelper::ignoredClause($ignoredLifecycleStatuses, $params);
 
         $sql .= ' LIMIT 1';
 
@@ -247,12 +257,15 @@ class EntryFieldRepository extends AbstractRepository implements EntryFieldRepos
     }
 
     /**
-     * Check if a normalized value matches any stored value after applying a normalizer.
+     * Check if a normalized value matches a stored value after applying a normalizer.
+     * Stored values equal to the normalized value match across the whole history; other stored values
+     * are normalized only for the newest DUPLICATE_NORMALIZED_CHECK_MAX_ROWS rows of the field.
      *
      * @param int $formId
      * @param int $fieldId
      * @param string $normalizedValue
      * @param callable(string): string $normalizeStoredValue
+     * @param string[] $ignoredLifecycleStatuses Entries in these lifecycle statuses do not count
      * @return bool
      * @throws QueryExecutionException
      */
@@ -261,63 +274,86 @@ class EntryFieldRepository extends AbstractRepository implements EntryFieldRepos
         int $fieldId,
         string $normalizedValue,
         callable $normalizeStoredValue,
-        ?int $excludeEntryId = null
+        ?int $excludeEntryId = null,
+        array $ignoredLifecycleStatuses = []
     ): bool {
         global $wpdb;
 
-        $query = $this->buildNormalizedDuplicateCheckQuery(
-            EntriesTable::getTableName(),
-            $formId,
-            $fieldId,
-            $excludeEntryId
-        );
-        $offset = 0;
-        $limit = self::DUPLICATE_NORMALIZED_CHECK_BATCH_SIZE;
+        // Values stored already normalized (e.g. date timestamps) are found by one query. The normalizer
+        // must keep the value unchanged, so an equal stored value is guaranteed to normalize to it.
+        if (
+            $normalizeStoredValue($normalizedValue) === $normalizedValue
+            && $this->checkDuplicateValue(
+                $formId,
+                $fieldId,
+                $normalizedValue,
+                $excludeEntryId,
+                $ignoredLifecycleStatuses
+            )
+        ) {
+            return true;
+        }
 
-        while (true) {
-            $rows = $wpdb->get_col($wpdb->prepare($query['sql'], ...array_merge($query['params'], [$limit, $offset])));
+        $beforeId = PHP_INT_MAX;
+        $scanned = 0;
 
-            if ($rows === false) {
+        while ($scanned < self::DUPLICATE_NORMALIZED_CHECK_MAX_ROWS) {
+            $query = $this->buildNormalizedDuplicateCheckQuery(
+                EntriesTable::getTableName(),
+                $formId,
+                $fieldId,
+                $excludeEntryId,
+                $beforeId,
+                $ignoredLifecycleStatuses
+            );
+            $rows = $wpdb->get_results($wpdb->prepare($query['sql'], $query['params']), ARRAY_A);
+
+            if ($wpdb->last_error !== '') {
                 throw new QueryExecutionException(
                     sprintf(
                         BackendStrings::getExceptionStrings()['failed_check_duplicates'],
-                        $wpdb->last_error ?: BackendStrings::getExceptionStrings()['unknown_error']
+                        $wpdb->last_error
                     )
                 );
             }
 
-            if ($rows === []) {
-                break;
-            }
+            $storedValues = array_column($rows, 'fieldValue');
 
-            if ($this->normalizedValueExistsInRows($rows, $normalizedValue, $normalizeStoredValue)) {
+            if ($this->normalizedValueExistsInRows($storedValues, $normalizedValue, $normalizeStoredValue)) {
                 return true;
             }
 
-            if (count($rows) < $limit) {
-                break;
+            if (count($rows) < self::DUPLICATE_NORMALIZED_CHECK_BATCH_SIZE) {
+                return false;
             }
 
-            $offset += $limit;
+            $beforeId = (int) end($rows)['id'];
+            $scanned += count($rows);
         }
 
         return false;
     }
 
     /**
-     * @return array{sql: string, params: array<int, int>}
+     * Newest rows first, paged by row id instead of OFFSET so a batch does not re-read earlier batches.
+     *
+     * @param string[] $ignoredLifecycleStatuses
+     * @return array{sql: string, params: array<int, int|string>}
      */
     private function buildNormalizedDuplicateCheckQuery(
         string $entriesTable,
         int $formId,
         int $fieldId,
-        ?int $excludeEntryId
+        ?int $excludeEntryId,
+        int $beforeId,
+        array $ignoredLifecycleStatuses
     ): array {
-        $sql = "SELECT ef.fieldValue
+        $sql = "SELECT ef.id, ef.fieldValue
             FROM {$entriesTable} e
             INNER JOIN {$this->table} ef ON e.id = ef.entryId
             WHERE e.formId = %d
-              AND ef.fieldId = %d";
+              AND ef.fieldId = %d
+              AND " . SpamEntryQueryHelper::notSpamClause('e.');
 
         $params = [$formId, $fieldId];
 
@@ -326,7 +362,11 @@ class EntryFieldRepository extends AbstractRepository implements EntryFieldRepos
             $params[] = $excludeEntryId;
         }
 
-        $sql .= ' LIMIT %d OFFSET %d';
+        $sql .= LifecycleStatusQueryHelper::ignoredClause($ignoredLifecycleStatuses, $params);
+
+        $sql .= ' AND ef.id < %d ORDER BY ef.id DESC LIMIT %d';
+        $params[] = $beforeId;
+        $params[] = self::DUPLICATE_NORMALIZED_CHECK_BATCH_SIZE;
 
         return ['sql' => $sql, 'params' => $params];
     }

@@ -10,7 +10,7 @@ class SlackChannelNormalizer
     /**
      * @param array<int, array<string, mixed>>      $conversations
      * @param array<int, array<string, mixed>>|null $users
-     * @return array<int, array{id: string, name: string, type: string}>
+     * @return array<int, array{id: string, name: string, type: string, isPrivate?: bool}>
      */
     public function buildChannelPickerEntries(array $conversations, ?array $users): array
     {
@@ -31,7 +31,7 @@ class SlackChannelNormalizer
 
     /**
      * @param array<string, mixed> $channel
-     * @return array{id: string, name: string, type: string}|null
+     * @return array{id: string, name: string, type: string, isPrivate: bool}|null
      */
     public function normalizeChannelEntry(array $channel): ?array
     {
@@ -42,9 +42,10 @@ class SlackChannelNormalizer
         }
 
         return [
-            'id'   => $id,
-            'name' => $name,
-            'type' => 'channel',
+            'id'        => $id,
+            'name'      => $name,
+            'type'      => 'channel',
+            'isPrivate' => !empty($channel['is_private']),
         ];
     }
 

@@ -15,6 +15,7 @@ use IvyForms\Common\Exceptions\NotFoundException;
 use IvyForms\Common\Exceptions\ValidationException;
 use IvyForms\Common\Sanitizer\Sanitizer;
 use IvyForms\Entity\Form\Form;
+use IvyForms\Services\Confirmation\ConfirmationPayloadFilter;
 use IvyForms\Services\Confirmation\ConfirmationService;
 use IvyForms\Services\Entry\DraftEntryService;
 use IvyForms\Services\Entry\EntryService;
@@ -27,9 +28,7 @@ use IvyForms\Services\Multilingual\SubmissionLanguageResolver;
 use IvyForms\Services\Notification\NotificationService;
 use IvyForms\Services\Payment\FormSubmissionPaymentService;
 use IvyForms\Services\Payment\PaymentChargeHookDispatcher;
-use IvyForms\Services\Payment\MoneyMinorUnits;
 use IvyForms\Services\Placeholder\PlaceholderService;
-use IvyForms\Services\Security\SecurityService;
 use IvyForms\Services\Translations\BackendStrings;
 use WP_REST_Response;
 
@@ -42,7 +41,7 @@ class FormSubmissionService
     private FormService $formService;
     private FieldService $fieldService;
     private FieldDuplicateValidationService $fieldDuplicateValidationService;
-    private SecurityService $securityService;
+    private SubmissionProtection $submissionProtection;
     private EntryService $entryService;
     private NotificationService $notificationService;
     private MailerService $mailerService;
@@ -60,7 +59,7 @@ class FormSubmissionService
         FormService $formService,
         FieldService $fieldService,
         FieldDuplicateValidationService $fieldDuplicateValidationService,
-        SecurityService $securityService,
+        SubmissionProtection $submissionProtection,
         EntryService $entryService,
         NotificationService $notificationService,
         MailerService $mailerService,
@@ -73,7 +72,7 @@ class FormSubmissionService
         $this->formService = $formService;
         $this->fieldService = $fieldService;
         $this->fieldDuplicateValidationService = $fieldDuplicateValidationService;
-        $this->securityService = $securityService;
+        $this->submissionProtection = $submissionProtection;
         $this->entryService = $entryService;
         $this->notificationService = $notificationService;
         $this->mailerService = $mailerService;
@@ -87,6 +86,7 @@ class FormSubmissionService
     /**
      * @param array<string, mixed> $params Normalized submission payload
      * @param array<string, mixed> $uploadedFiles Multipart files from the transport layer
+     * @param string $source Where the submission came from, a `SubmissionHold::SOURCE_*` value
      *
      * @return array<string, mixed>
      *
@@ -95,7 +95,8 @@ class FormSubmissionService
     public function processSubmission(
         array $params,
         array $uploadedFiles = [],
-        ?int $formIdOverride = null
+        ?int $formIdOverride = null,
+        string $source = SubmissionHold::SOURCE_FORM
     ): array {
         $context = $this->buildSubmissionContext($params, $uploadedFiles, $formIdOverride);
 
@@ -108,8 +109,33 @@ class FormSubmissionService
             'ivyforms/form/before_submission',
             $context['formId'],
             $context['submissionData'],
-            $context['formFields']
+            $context['formFields'],
+            $source
         );
+
+        $heldStatus = SubmissionHold::lifecycleFor(
+            $context['formId'],
+            $context['submissionData'],
+            $context['formFields'],
+            $context['form'],
+            $source
+        );
+
+        // Spam stops here, after the checks that refuse a submission (a closed form) and before
+        // any payment, stored or held entry, email (a verification email included) or integration.
+        $spamResult = $this->submissionProtection->stopSpam(
+            $context,
+            $this->formSubmissionPaymentService->findPaymentMethodField($context['formFields']),
+            $heldStatus !== null
+        );
+        if ($spamResult !== null) {
+            // Spam the form saves: a spam entry and the usual confirmation. Rejected spam threw.
+            return $spamResult;
+        }
+
+        if ($heldStatus !== null) {
+            return $this->holdSubmission($context, $heldStatus);
+        }
 
         $paymentOutcome = $this->formSubmissionPaymentService->processWhenRequired(
             $context['params'],
@@ -121,9 +147,13 @@ class FormSubmissionService
 
         $this->paymentChargeHookDispatcher->dispatchFailureIfNeeded($context, $paymentOutcome);
 
-        $earlyPaymentResult = $this->buildEarlyPaymentResult($paymentOutcome);
-        if ($earlyPaymentResult !== null) {
-            return $earlyPaymentResult;
+        // What ends the submission before an entry is stored: a payment that failed or needs the
+        // visitor's action, or spam on a payment form that charged nothing (a zero total), which
+        // the check above left out as a paying submission.
+        $earlyResult = $this->buildEarlyPaymentResult($paymentOutcome)
+            ?? $this->submissionProtection->stopUnchargedSpam($context, $paymentOutcome);
+        if ($earlyResult !== null) {
+            return $earlyResult;
         }
 
         $entry = $this->persistEntryWithOrphanProtection(
@@ -152,26 +182,90 @@ class FormSubmissionService
         }
 
         $entryId = (int) ($entry['id'] ?? 0);
-        if ($entryId > 0 && !empty($paymentOutcome['squareOrderId'])) {
-            $this->formSubmissionPaymentService->recordOrderForEntry(
-                $entryId,
-                (string) $paymentOutcome['squareOrderId'],
-                isset($paymentOutcome['squareCustomerId']) ? (string) $paymentOutcome['squareCustomerId'] : null,
-                MoneyMinorUnits::toMinor(
-                    (float) $paymentOutcome['paymentTotal'],
-                    (string) $paymentOutcome['paymentCurrency']
-                ),
-                (string) $paymentOutcome['paymentCurrency']
-            );
-        }
+        $this->submissionProtection->rememberSpamCheck($entryId, (int) $context['formId']);
+        $this->formSubmissionPaymentService->recordOrderForEntry($entryId, $paymentOutcome);
         $entryId = $entry['id'] ?? null;
         $this->paymentChargeHookDispatcher->dispatchSuccessIfNeeded(
             (int) ($entryId ?? 0),
             $context,
             $paymentOutcome
         );
-        $placeholderData = $this->buildPlaceholderData($context['formFields'], $context['submissionData'], $entryId);
-        $notificationsResult = $this->dispatchNotifications($context, $placeholderData);
+
+        $stages = $this->runPostPersistStages($context, $entryId);
+
+        return $this->buildSuccessResult(
+            $entry,
+            $stages['notifications'],
+            $stages['confirmation'],
+            $paymentOutcome['confirmationDetails'] ?? []
+        );
+    }
+
+    /**
+     * entry_persisted, notifications, confirmation payload, after_submission, in that order.
+     *
+     * @param array{
+     *     formId: int,
+     *     form: Form,
+     *     formFields: array<int, mixed>,
+     *     submissionData: array<string, mixed>,
+     *     fieldLabels: array<string, string>,
+     *     language: string|null
+     * } $context
+     *
+     * @return array{notifications: mixed, confirmation: array{message: string, result: array<string, mixed>|null}}
+     */
+    public function runPostPersistStages(array $context, ?int $entryId): array
+    {
+        /**
+         * Fires after the entry (and payment) is persisted, before placeholders,
+         * notifications, and confirmations.
+         *
+         * @since 1.6.0
+         *
+         * Arguments:
+         * - int $formId Form that was submitted
+         * - array<string, mixed> $submissionData Sanitized submission values
+         * - array<int, mixed> $formFields Fields for the form
+         * - int|null $entryId Stored entry id, or null when entries are not stored
+         * - Form $form Submitted form
+         *
+         * Example usage:
+         * add_action('ivyforms/form/entry_persisted', function (
+         *     $formId,
+         *     $submissionData,
+         *     $formFields,
+         *     $entryId,
+         *     $form
+         * ) {
+         *     // …
+         * }, 10, 5);
+         */
+        do_action(
+            'ivyforms/form/entry_persisted',
+            $context['formId'],
+            $context['submissionData'],
+            $context['formFields'],
+            $entryId,
+            $context['form']
+        );
+
+        $placeholderData = $this->buildPlaceholderData(
+            $context['formId'],
+            $context['formFields'],
+            $context['submissionData'],
+            $entryId
+        );
+        $notificationsResult = $this->notificationService->processNotifications(
+            $context['formId'],
+            $context['submissionData'],
+            $context['formFields'],
+            $placeholderData['fieldData'],
+            $placeholderData['generalData'],
+            $this->mailerService,
+            $context['fieldLabels'],
+            $context['language']
+        );
         $confirmationPayload = $this->confirmationService->sanitizeProcessedPayload(
             $this->confirmationService->processConfirmations(
                 $context['formId'],
@@ -185,6 +279,14 @@ class FormSubmissionService
             )
         );
 
+        $confirmationPayload = ConfirmationPayloadFilter::apply(
+            $confirmationPayload,
+            $context['formId'],
+            $context['submissionData'],
+            $context['formFields'],
+            $entryId
+        );
+
         do_action(
             'ivyforms/form/after_submission',
             $context['formId'],
@@ -193,7 +295,7 @@ class FormSubmissionService
             $entryId
         );
 
-        return $this->buildSuccessResult($entry, $notificationsResult, $confirmationPayload);
+        return ['notifications' => $notificationsResult, 'confirmation' => $confirmationPayload];
     }
 
     /**
@@ -261,7 +363,7 @@ class FormSubmissionService
 
         $language = $this->submissionLanguageResolver->resolveFromParams($params);
         $fieldLabels = $this->submissionLanguageResolver->translateFieldLabels($formId, $formFields, $language);
-        $this->securityService->validateFormSubmission($params, $formFields);
+        $this->submissionProtection->validateFormSubmission($params, $formFields);
 
         $params = $this->mergeUploadedFilesIntoValues($params, $uploadedFiles, $formFields);
         foreach (['sourceId', 'idempotencyKey', 'paymentMethodId', 'paymentIntentId', 'paypalOrderId'] as $key) {
@@ -356,6 +458,54 @@ class FormSubmissionService
     }
 
     /**
+     * Store the submission as the add-on's partial entry and answer the visitor. Payment, the
+     * entry-persist hooks, notifications and confirmations do not run until the add-on submits it.
+     *
+     * @param array{
+     *     formId: int,
+     *     form: Form,
+     *     formFields: array<int, mixed>,
+     *     submissionData: array<string, mixed>,
+     *     params: array<string, mixed>,
+     *     fieldLabels: array<string, string>,
+     *     language: string|null
+     * } $context
+     *
+     * @return array<string, mixed>
+     */
+    private function holdSubmission(array $context, string $lifecycleStatus): array
+    {
+        $entryId = $this->draftEntryService->holdEntry(
+            $context['formId'],
+            $context['params']['resumeToken'] ?? null,
+            $context['formFields'],
+            $context['submissionData'],
+            $lifecycleStatus
+        );
+        // The release runs later, in another request: the spam check made now stays with the entry.
+        $this->submissionProtection->rememberSpamCheck($entryId, (int) $context['formId']);
+
+        SubmissionHold::announce($context, $entryId, $lifecycleStatus);
+
+        $confirmationPayload = $this->confirmationService->sanitizeProcessedPayload(
+            SubmissionHold::confirmationPayload(
+                $context['formId'],
+                $context['submissionData'],
+                $context['formFields'],
+                $entryId,
+                $lifecycleStatus
+            )
+        );
+
+        return $this->buildSuccessResult(
+            ['stored' => true, 'id' => $entryId, 'held' => true],
+            true,
+            $confirmationPayload,
+            []
+        );
+    }
+
+    /**
      * @param array<int, mixed> $formFields
      * @param array<string, mixed> $submissionData
      *
@@ -383,65 +533,67 @@ class FormSubmissionService
     }
 
     /**
+     * @param int $formId
      * @param array<int, mixed> $formFields
      * @param array<string, mixed> $submissionData
+     * @param int|null $entryId
      *
      * @return array{fieldData: array<string, mixed>, generalData: array<string, mixed>}
      */
-    private function buildPlaceholderData(array $formFields, array $submissionData, ?int $entryId): array
-    {
+    private function buildPlaceholderData(
+        int $formId,
+        array $formFields,
+        array $submissionData,
+        ?int $entryId
+    ): array {
         return [
             'fieldData' => PlaceholderService::buildFieldData($formFields, $submissionData),
-            'generalData' => PlaceholderService::buildGeneralData($entryId ?? 0, $submissionData),
+            'generalData' => PlaceholderService::buildFilteredGeneralData($formId, $entryId, $submissionData),
         ];
     }
 
     /**
-     * @param array{
-     *     formId: int,
-     *     form: Form,
-     *     formFields: array<int, mixed>,
-     *     submissionData: array<string, mixed>,
-     *     params: array<string, mixed>,
-     *     fieldLabels: array<string, string>,
-     *     language: string|null
-     * } $context
-     * @param array{fieldData: array<string, mixed>, generalData: array<string, mixed>} $placeholderData
-     *
-     * @return mixed
-     */
-    private function dispatchNotifications(array $context, array $placeholderData)
-    {
-        return $this->notificationService->processNotifications(
-            $context['formId'],
-            $context['submissionData'],
-            $context['formFields'],
-            $placeholderData['fieldData'],
-            $placeholderData['generalData'],
-            $this->mailerService,
-            $context['fieldLabels'],
-            $context['language']
-        );
-    }
-
-    /**
-     * @param array{stored: bool, id?: int} $entry
+     * @param array{stored: bool, id?: int, held?: bool} $entry
      * @param mixed $notificationsResult
      * @param array{message: string, result: array<string, mixed>|null} $confirmationPayload
+     * @param array<string, mixed> $confirmationDetails What the page states under the confirmation,
+     *        e.g. the subscription a payment started
      *
      * @return array<string, mixed>
      */
     private function buildSuccessResult(
         array $entry,
         $notificationsResult,
-        array $confirmationPayload
+        array $confirmationPayload,
+        array $confirmationDetails
     ): array {
-        return [
+        $result = [
             'success' => $notificationsResult,
             'entry' => $entry,
             'confirmation' => $confirmationPayload['message'],
             'confirmationResult' => $confirmationPayload['result'],
-        ];
+        ] + $confirmationDetails;
+
+        /**
+         * Filters the normalized submission response payload before it is returned to the client.
+         *
+         * @since 0.4.0
+         *
+         * @param array<string, mixed> $result Submission response payload.
+         * @param array{stored: bool, id?: int, held?: bool} $entry Entry storage metadata; `held` when
+         *        `ivyforms/form/hold_submission` held it as a partial entry.
+         * @param mixed $notificationsResult Notification processing result.
+         * @param array{message: string, result: array<string, mixed>|null} $confirmationPayload Confirmation payload.
+         */
+        $filtered = apply_filters(
+            'ivyforms/form/submission_result',
+            $result,
+            $entry,
+            $notificationsResult,
+            $confirmationPayload
+        );
+
+        return $filtered;
     }
 
     /**

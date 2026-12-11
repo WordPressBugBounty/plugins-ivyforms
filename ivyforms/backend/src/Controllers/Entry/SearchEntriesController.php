@@ -17,6 +17,8 @@ use IvyForms\Services\Entry\EntryService;
 use IvyForms\Services\Form\FormService;
 use IvyForms\Services\Permissions\AdminFormListPermissionService;
 use IvyForms\Services\Permissions\IvyFormsAccess;
+use IvyForms\Services\Permissions\PermissionGate;
+use IvyForms\Services\Security\Akismet\AkismetSettingsStore;
 use IvyForms\Services\Translations\BackendStrings;
 use WP_REST_Request;
 use WP_REST_Response;
@@ -29,14 +31,21 @@ class SearchEntriesController extends Controller
 
     private AdminFormListPermissionService $adminFormListPermissionService;
 
+    private PermissionGate $permissionGate;
+    private AkismetSettingsStore $akismetSettingsStore;
+
     public function __construct(
         EntryService $entryService,
         FormService $formService,
-        AdminFormListPermissionService $adminFormListPermissionService
+        AdminFormListPermissionService $adminFormListPermissionService,
+        PermissionGate $permissionGate,
+        AkismetSettingsStore $akismetSettingsStore
     ) {
         $this->entryService                     = $entryService;
         $this->formService                      = $formService;
         $this->adminFormListPermissionService   = $adminFormListPermissionService;
+        $this->permissionGate                   = $permissionGate;
+        $this->akismetSettingsStore             = $akismetSettingsStore;
     }
 
     /**
@@ -66,13 +75,38 @@ class SearchEntriesController extends Controller
         // Call the searchEntries method
         $entriesArr = $this->entryService->getEntryManager()->searchEntries($params);
 
-        // Map the data to Entry entities
-        $entries = array_map(function ($entryData) {
-            $entryEntity = EntryFactory::create($entryData);
-            return $entryEntity->toArray();
+        // Map the data to Entry entities. Each row says whether its form allows editing, since an
+        // Edit entries grant can be limited to other forms; it is checked once per form.
+        $canEditByForm = [];
+        $entries = array_map(function ($entryData) use (&$canEditByForm) {
+            $entryArray = EntryFactory::create($entryData)->toArray();
+            $formId     = (int) $entryArray['formId'];
+            if (!array_key_exists($formId, $canEditByForm)) {
+                $canEditByForm[$formId] = $this->permissionGate->canEditEntrySubmissions($formId);
+            }
+            $entryArray['canEdit'] = $canEditByForm[$formId];
+            return $entryArray;
         }, $entriesArr['data']);
 
+        /**
+         * Add per-entry keys to the rows of the entries list (e.g. a quiz score).
+         *
+         * @since 1.6.0
+         *
+         * @param array<int, array<string, mixed>> $entries Entry rows of the current page
+         * @param array<string, mixed> $params Sanitized search params
+         */
+        $filteredEntries = apply_filters('ivyforms/entries/search_rows', $entries, $params);
+        /** @var mixed $filteredEntries Callbacks may return anything; only an array replaces the rows. */
+        $entries = is_array($filteredEntries) ? $filteredEntries : $entries;
+
         $filterCount = $this->entryService->getEntryManager()->getFilterCount($params);
+        if (AkismetSettingsStore::isFeatureEnabled() && !empty($params['filters']['formId'])) {
+            // Rejected spam leaves no entry, so the selected form's count is the only trace of it.
+            $filterCount['spamRejectedCount'] = $this->akismetSettingsStore->getRejectCount(
+                (int) $params['filters']['formId']
+            );
+        }
         // Pass `true` to retrieve raw field values for the result table.
         $entryFields = $this->entryService->getEntryFieldManager()->getEntryFields($entriesArr['data'], true, true);
         $formIdToName = $entriesArr['formIdToName'] ?? [];

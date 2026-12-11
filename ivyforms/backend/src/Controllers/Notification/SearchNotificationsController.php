@@ -10,7 +10,10 @@ namespace IvyForms\Controllers\Notification;
 use IvyForms\Common\Exceptions\ForbiddenException;
 use IvyForms\Common\Sanitizer\Sanitizer;
 use IvyForms\Controllers\Controller;
+use IvyForms\Services\Form\FormService;
 use IvyForms\Services\Notification\NotificationService;
+use IvyForms\Services\Permissions\AdminFormListPermissionService;
+use IvyForms\Services\Permissions\IvyFormsAccess;
 use WP_REST_Request;
 use WP_REST_Response;
 use IvyForms\Services\Translations\BackendStrings;
@@ -19,10 +22,18 @@ class SearchNotificationsController extends Controller
 {
     private NotificationService $notificationService;
 
+    private FormService $formService;
+
+    private AdminFormListPermissionService $adminFormListPermissionService;
+
     public function __construct(
-        NotificationService $notificationService
+        NotificationService $notificationService,
+        FormService $formService,
+        AdminFormListPermissionService $adminFormListPermissionService
     ) {
-        $this->notificationService = $notificationService;
+        $this->notificationService            = $notificationService;
+        $this->formService                    = $formService;
+        $this->adminFormListPermissionService = $adminFormListPermissionService;
     }
 
     /**
@@ -38,6 +49,15 @@ class SearchNotificationsController extends Controller
 
         // Sanitize the filtering data
         $params = Sanitizer::sanitizeSearchParams($data->get_query_params());
+
+        // Rows and total count only cover forms the caller may edit, whatever the client filters
+        if (!IvyFormsAccess::hasImplicitElevatedAccess()) {
+            $allIdsUnique = $this->formService->getAllFormIds();
+            $editableIds  = $this->adminFormListPermissionService->filterFormIdsEditable($allIdsUnique);
+            if ($editableIds !== $allIdsUnique) {
+                $params['visibleFormIds'] = $editableIds;
+            }
+        }
 
         // Call the searchNotifications method
         $notificationsArr = $this->notificationService->searchNotifications($params);

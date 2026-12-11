@@ -9,6 +9,11 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n==0 || n==1) ? 0 : 1;\n"
 
 #, php-format
+msgid ""
+"\"%s\" applies to the whole site and cannot be limited to specific forms."
+msgstr ""
+
+#, php-format
 msgid "%1$s must be a number."
 msgstr "%1$s doit être un nombre."
 
@@ -17,10 +22,29 @@ msgid "%1$s must be at most %2$d characters."
 msgstr "%1$s doit comporter au maximum %2$d caractères."
 
 #, php-format
+msgid "%s (Private)"
+msgstr ""
+
+#, php-format
 msgid "%s cannot be empty."
 msgstr ""
 
 msgid "+1 (_) _-_"
+msgstr ""
+
+msgid "/ 3 months"
+msgstr ""
+
+msgid "/ month"
+msgstr ""
+
+msgid "/ week"
+msgstr ""
+
+msgid "/ year"
+msgstr ""
+
+msgid "/page"
 msgstr ""
 
 msgid "0 = no limit"
@@ -74,6 +98,9 @@ msgstr "8 pouces (12 parts)"
 msgid "90 min"
 msgstr ""
 
+msgid "A4"
+msgstr ""
+
 msgid "ACH payment forms"
 msgstr "Formulaires de paiement ACH"
 
@@ -111,6 +138,9 @@ msgid "AM/PM"
 msgstr ""
 
 msgid "API"
+msgstr ""
+
+msgid "API key"
 msgstr ""
 
 msgid "API response for field {fieldKey}:"
@@ -178,6 +208,9 @@ msgid ""
 "permanently."
 msgstr ""
 
+msgid "A radio or dropdown field with an option for recurring."
+msgstr ""
+
 msgid "A simple contact form with essential fields."
 msgstr "Un formulaire de contact simple, avec les champs indispensables."
 
@@ -235,6 +268,9 @@ msgid ""
 "presentation selection and certification options."
 msgstr ""
 
+msgid "Accent color"
+msgstr ""
+
 msgid "Accept PayPal Checkout payments on your forms"
 msgstr ""
 
@@ -242,6 +278,9 @@ msgid "Accept card payments on your forms with Square"
 msgstr ""
 
 msgid "Accept card payments on your forms with Stripe"
+msgstr ""
+
+msgid "Access"
 msgstr ""
 
 msgid "Access pass"
@@ -279,6 +318,9 @@ msgstr "Activer la licence"
 
 msgid "Active"
 msgstr "Actif"
+
+msgid "Active Campaign"
+msgstr ""
 
 msgid "Active notifications not found."
 msgstr "Aucune notification active trouvée."
@@ -334,12 +376,22 @@ msgid ""
 "or reorder-form-fields with pageId to populate the new page."
 msgstr ""
 
+msgid "Add a plan name. Visitors see it at checkout."
+msgstr ""
+
 msgid "Add a product field to the form, then link this quantity field to it."
+msgstr ""
+
+msgid "Add a radio or dropdown field to the form to let the visitor choose."
 msgstr ""
 
 msgid ""
 "Add advanced fields, smarter logic and richer notifications to capture "
 "better data."
+msgstr ""
+
+msgid ""
+"Add an Email field to this form to identify the person who makes a request."
 msgstr ""
 
 msgid "Add and edit forms"
@@ -373,13 +425,18 @@ msgid "Add field"
 msgstr "Ajouter un champ"
 
 msgid "Add form fields to message"
+msgstr "Ajouter des champs du formulaire au message"
+
+msgid ""
+"Add form submissions to your Constant Contact lists and keep your contacts "
+"up to date."
 msgstr ""
 
 msgid "Add more Google Sheets"
 msgstr ""
 
 msgid "Add new"
-msgstr ""
+msgstr "Ajouter"
 
 msgid "Add new entry"
 msgstr ""
@@ -419,6 +476,11 @@ msgstr "Ajouter une option"
 msgid "Add options"
 msgstr "Ajouter des options"
 
+msgid ""
+"Add or update subscribers in Campaign Monitor, or unsubscribe and remove "
+"them from a list."
+msgstr ""
+
 msgid "Add star"
 msgstr "Ajouter aux favoris"
 
@@ -433,45 +495,25 @@ msgstr ""
 msgid "Added %d fields successfully."
 msgstr "%d champs ajoutés avec succès."
 
-msgid ""
-"Added Trash for forms and entries, so deleted items can be restored or "
-"deleted permanently."
-msgstr ""
-
-msgid "Added Undo and Redo to the Styles tab of the form builder."
+msgid "Added an Akismet integration that checks form submissions for spam."
 msgstr ""
 
 msgid ""
-"Added a Dashboard page with an overview of your forms, entries, and recent "
-"activity."
+"Added dynamic choices that fill Dropdown and Checkbox options from posts, "
+"pages, or terms."
 msgstr ""
 
 msgid ""
-"Added a History panel to the form builder for going back to earlier versions "
-"of a form."
+"Added field prefill from URL parameters (ivy_var1, ivy_var2, ...), such as "
+"email links."
 msgstr ""
 
 msgid ""
-"Added a View/Download Uploaded Files permission to control who can open "
-"uploaded files."
-msgstr ""
-
-msgid ""
-"Added a notifications panel in the header with IvyForms updates and "
-"announcements."
+"Added field prefill from shortcode parameters, so one form can start with "
+"different values."
 msgstr ""
 
 msgid "Added page"
-msgstr ""
-
-msgid ""
-"Added style controls for colors, fonts, and spacing to the IvyForms "
-"Gutenberg block."
-msgstr ""
-
-msgid ""
-"Added the Hidden field for passing values such as URL parameters with each "
-"submission."
 msgstr ""
 
 msgid "Added {field}"
@@ -539,6 +581,9 @@ msgstr "E-mail de l’administrateur"
 
 msgid "Admin notification email"
 msgstr "E-mail de notification pour l’administrateur"
+
+msgid "Administrators only"
+msgstr ""
 
 msgid "Advanced"
 msgstr "Avancé"
@@ -628,6 +673,19 @@ msgstr "Formulaires de consentement"
 
 msgid "Agreement text"
 msgstr "Texte de l’accord"
+
+msgid "Akismet anti-spam"
+msgstr ""
+
+msgid ""
+"Akismet checks form submissions for spam. Add your API key here, then turn "
+"Akismet on in the settings of each form."
+msgstr ""
+
+msgid ""
+"Akismet could not be reached to validate the key, so nothing was saved. "
+"Please try again."
+msgstr ""
 
 msgid "Alignment with company culture, values, and team dynamics"
 msgstr ""
@@ -897,6 +955,9 @@ msgid ""
 "entries, notifications and confirmations will be deleted as well."
 msgstr ""
 
+msgid "Are you sure you want to permanently delete all spam entries?"
+msgstr ""
+
 msgid "Are you sure you want to permanently delete the entry in Trash?"
 msgstr ""
 
@@ -972,6 +1033,11 @@ msgid "Attach or provide details if doctor's note is required"
 msgstr ""
 "Joignez un fichier ou fournissez des détails si un certificat médical est "
 "requis"
+
+msgid ""
+"Attach the PDF to notification emails or share a download link with IvyForms "
+"Pro."
+msgstr ""
 
 msgid "Attach uploaded file(s) to this notification"
 msgstr ""
@@ -1140,7 +1206,22 @@ msgstr ""
 msgid "Biggest project description"
 msgstr ""
 
+msgid "Billed every 3 months until you cancel."
+msgstr ""
+
+msgid "Billed every month until you cancel."
+msgstr ""
+
+msgid "Billed every week until you cancel."
+msgstr ""
+
+msgid "Billed every year until you cancel."
+msgstr ""
+
 msgid "Billing address field"
+msgstr ""
+
+msgid "Billing interval"
 msgstr ""
 
 msgid "Billing name field"
@@ -1239,6 +1320,9 @@ msgstr "La clé de site et la clé secrète sont toutes deux obligatoires"
 msgid "Brand marketing"
 msgstr ""
 
+msgid "Branding"
+msgstr ""
+
 msgid "Brevo"
 msgstr ""
 
@@ -1300,6 +1384,9 @@ msgid "Business / Vendor name"
 msgstr "Nom de l’entreprise / du fournisseur"
 
 msgid "Business consultation & strategy session booking form"
+msgstr ""
+
+msgid "Business name"
 msgstr ""
 
 msgid "Business registration document"
@@ -1416,8 +1503,17 @@ msgstr ""
 msgid "Calendar background color"
 msgstr "Couleur d’arrière-plan du calendrier"
 
+msgid "Campaign Monitor"
+msgstr ""
+
 msgid "Cancel"
 msgstr "Annuler"
+
+msgid "Canceled"
+msgstr ""
+
+msgid "Canceled on {date}"
+msgstr ""
 
 msgid "Candidate evaluation form"
 msgstr "Formulaire d’évaluation du candidat"
@@ -1488,6 +1584,9 @@ msgstr "Caractères"
 msgid "Charge"
 msgstr ""
 
+msgid "Charge the form total on a repeating schedule instead of once."
+msgstr ""
+
 msgid "Charity event forms"
 msgstr "Formulaires d’événements caritatifs"
 
@@ -1536,6 +1635,9 @@ msgstr "Choix 2"
 msgid "Choice 3"
 msgstr "Choix 3"
 
+msgid "Choice field"
+msgstr ""
+
 msgid "Choice type"
 msgstr "Type de choix"
 
@@ -1548,8 +1650,13 @@ msgstr ""
 msgid "Choose a spreadsheet"
 msgstr ""
 
-msgid "Choose an action to perform"
+msgid ""
+"Choose a template, the fields and the look of this form's PDF with IvyForms "
+"Pro."
 msgstr ""
+
+msgid "Choose an action to perform"
+msgstr "Choisissez une action à effectuer"
 
 msgid "Choose cake flavor"
 msgstr "Choisir la saveur du gâteau"
@@ -1561,6 +1668,9 @@ msgid "Choose file"
 msgstr "Choisir un fichier"
 
 msgid "Choose files"
+msgstr ""
+
+msgid "Choose how this form appears on your site."
 msgstr ""
 
 msgid "Choose one or more forms for this rule."
@@ -1931,7 +2041,7 @@ msgid "Connect APIs effortlessly for smooth, integrated workflows."
 msgstr ""
 
 msgid "Connect Account"
-msgstr ""
+msgstr "Connecter le compte"
 
 msgid "Connect a Google Sheet to start syncing form submissions."
 msgstr ""
@@ -1974,6 +2084,10 @@ msgstr ""
 "d’automatisation de Zapier"
 
 msgid ""
+"Connect your forms to Active Campaign and automate your customer workflows."
+msgstr ""
+
+msgid ""
 "Connect your forms to Amelia Booking and manage your bookings effortlessly."
 msgstr ""
 
@@ -1997,6 +2111,13 @@ msgstr ""
 msgid ""
 "Connect your forms with Slack to receive instant notifications for new "
 "submissions."
+msgstr ""
+"Connectez vos formulaires à Slack pour recevoir des notifications "
+"instantanées à chaque nouvelle soumission."
+
+msgid ""
+"Connection credentials cannot be changed here. Use the integration's Connect "
+"or Disconnect option."
 msgstr ""
 
 msgid "Connectivity problems"
@@ -2029,6 +2150,9 @@ msgstr "À reconsidérer après amélioration"
 
 msgid "Consider for another role"
 msgstr "À considérer pour un autre poste"
+
+msgid "Constant Contact"
+msgstr ""
 
 msgid "Construction"
 msgstr ""
@@ -2091,8 +2215,8 @@ msgid "Conversational Form"
 msgstr ""
 
 msgid ""
-"Conversational mode is not supported for multi-page forms or forms that "
-"contain NPS or Likert scale fields."
+"Conversational mode is not supported for forms that contain NPS, Likert "
+"scale or Ranking fields."
 msgstr ""
 
 msgid ""
@@ -2226,6 +2350,9 @@ msgstr "Créer un formulaire"
 
 msgid "Create Notification"
 msgstr "Créer une notification"
+
+msgid "Create a PDF for this form"
+msgstr ""
 
 msgid ""
 "Create a copy of an existing IvyForms email notification using its ID. The "
@@ -2434,6 +2561,9 @@ msgstr "Message d’erreur personnalisé"
 msgid "Customer"
 msgstr ""
 
+msgid "Customer email"
+msgstr ""
+
 msgid "Customer feedback forms"
 msgstr "Formulaires d’avis clients"
 
@@ -2453,7 +2583,7 @@ msgid "Customer support feedback form"
 msgstr "Formulaire d’avis sur le service client"
 
 msgid "Customize message title"
-msgstr ""
+msgstr "Personnaliser le titre du message"
 
 msgid "Customize the predefined options (one option per line)"
 msgstr "Personnalisez les options prédéfinies (une option par ligne)"
@@ -2574,6 +2704,15 @@ msgstr "Diminuer"
 msgid "Default"
 msgstr "Par défaut"
 
+msgid "Default country"
+msgstr ""
+
+msgid "Default file name"
+msgstr ""
+
+msgid "Default footer text"
+msgstr ""
+
 msgid "Default form styles JSON must decode to array."
 msgstr ""
 "Le JSON des styles de formulaire par défaut doit se décoder en tableau."
@@ -2612,7 +2751,13 @@ msgstr ""
 msgid "Delete entries from the admin area"
 msgstr ""
 
+msgid "Delete entries older than (days)"
+msgstr ""
+
 msgid "Delete forms"
+msgstr ""
+
+msgid "Delete old entries automatically"
 msgstr ""
 
 msgid "Delete permanently"
@@ -2860,7 +3005,7 @@ msgid "Disconnect"
 msgstr ""
 
 msgid "Disconnect Account"
-msgstr ""
+msgstr "Déconnecter le compte"
 
 msgid "Disconnect PayPal"
 msgstr ""
@@ -2877,6 +3022,12 @@ msgstr ""
 msgid "Discount"
 msgstr ""
 
+msgid "Display"
+msgstr ""
+
+msgid "Display type"
+msgstr ""
+
 msgid "Divi"
 msgstr ""
 
@@ -2885,6 +3036,9 @@ msgstr "Ne pas recruter"
 
 msgid "Do not proceed"
 msgstr "Ne pas continuer"
+
+msgid "Do not store the visitor's IP address"
+msgstr ""
 
 msgid "Do you require any special assistance?"
 msgstr "Avez-vous besoin d’une assistance particulière ?"
@@ -2915,6 +3069,12 @@ msgstr "Formulaires de don"
 
 msgid "Download"
 msgstr "Télécharger"
+
+msgid "Download PDF"
+msgstr ""
+
+msgid "Download link expires after (hours)"
+msgstr ""
 
 msgid "Draft"
 msgstr ""
@@ -3029,6 +3189,12 @@ msgstr ""
 msgid "Duration of consent"
 msgstr "Durée de validité du consentement"
 
+msgid "Dynamic choices active"
+msgstr ""
+
+msgid "Dynamic choices source"
+msgstr ""
+
 msgid "EU style with decimal (ex: 123.456,00)"
 msgstr "Format européen avec décimales (ex: 123.456,00)"
 
@@ -3071,6 +3237,9 @@ msgid "Edit choices"
 msgstr ""
 
 msgid "Edit entries details"
+msgstr ""
+
+msgid "Edit entries from the admin area"
 msgstr ""
 
 msgid "Edit entry"
@@ -3123,6 +3292,9 @@ msgstr ""
 
 msgid "Email"
 msgstr "E-mail"
+
+msgid "Email Verification"
+msgstr ""
 
 msgid "Email address"
 msgstr "Adresse e-mail"
@@ -3180,6 +3352,9 @@ msgid "Empty Trash"
 msgstr ""
 
 msgid "Empty payment message"
+msgstr ""
+
+msgid "Empty spam"
 msgstr ""
 
 msgid "Enable"
@@ -3257,6 +3432,9 @@ msgstr "Engagement & interactions"
 msgid "Engineering"
 msgstr "Ingénierie"
 
+msgid "Enter Akismet API key"
+msgstr ""
+
 msgid "Enter HTML code"
 msgstr "Saisir du code HTML"
 
@@ -3277,6 +3455,10 @@ msgstr "Saisir l’URL"
 
 msgid "Enter a short message for the cake (optional)"
 msgstr "Saisir un court message pour le gâteau (facultatif)"
+
+#, php-format
+msgid "Enter a whole number of days between %1$d and %2$d."
+msgstr ""
 
 msgid "Enter additional notes"
 msgstr "Saisir des notes supplémentaires"
@@ -3300,7 +3482,7 @@ msgid "Enter amount"
 msgstr ""
 
 msgid "Enter an integration name"
-msgstr ""
+msgstr "Saisissez un nom pour l’intégration"
 
 msgid "Enter any additional comments or notes"
 msgstr "Saisissez des commentaires ou des notes complémentaires"
@@ -3462,7 +3644,7 @@ msgid "Enter industries worked in"
 msgstr ""
 
 msgid "Enter integration name"
-msgstr ""
+msgstr "Saisir le nom de l’intégration"
 
 msgid "Enter internship experience"
 msgstr ""
@@ -3759,6 +3941,24 @@ msgstr "Soumissions supprimées avec succès"
 msgid "Entries moved to Trash: {count}"
 msgstr ""
 
+msgid ""
+"Entries of this form are found by the email address in Tools > Export "
+"Personal Data and Tools > Erase Personal Data. Erasing deletes the matching "
+"entries permanently, with their uploaded files. Entries with a payment "
+"record are kept."
+msgstr ""
+
+msgid ""
+"Entries of this form older than the chosen number of days, including "
+"existing ones, will be permanently deleted with their uploaded files. "
+"Deletion runs once a day and cannot be undone."
+msgstr ""
+
+msgid ""
+"Entries older than the chosen number of days are permanently deleted, "
+"together with their uploaded files. This cannot be undone."
+msgstr ""
+
 msgid "Entries restored: {count}"
 msgstr ""
 
@@ -3893,6 +4093,9 @@ msgstr "Erreur dans le hook beforeSaveFields :"
 
 msgid "Error in field init hook:"
 msgstr "Erreur dans le hook d’initialisation du champ :"
+
+msgid "Error in submitted hook:"
+msgstr ""
 
 #, php-format
 msgid "Error loading Turnstile settings: %s"
@@ -4049,6 +4252,15 @@ msgstr "Formulaire de commande de t-shirts de l’événement"
 msgid "Event type"
 msgstr "Type d’événement"
 
+msgid ""
+"Every spam entry is deleted: of the selected form, or of all forms when none "
+"is selected. The search and the date filter do not narrow it. This action "
+"cannot be undone."
+msgstr ""
+
+msgid "Everyone who can view entries"
+msgstr ""
+
 msgid "Exact location of the issue"
 msgstr "Lieu exact du problème"
 
@@ -4176,7 +4388,7 @@ msgid "Failed to connect Google account. Please try again."
 msgstr ""
 
 msgid "Failed to connect Slack workspace."
-msgstr ""
+msgstr "Impossible de connecter l’espace de travail Slack."
 
 msgid "Failed to create confirmation."
 msgstr "Échec de la création de la confirmation."
@@ -4260,6 +4472,9 @@ msgid "Failed to duplicate the field."
 msgstr "Impossible de dupliquer le champ."
 
 msgid "Failed to empty Trash:"
+msgstr ""
+
+msgid "Failed to empty spam."
 msgstr ""
 
 msgid "Failed to execute reCAPTCHA invisible"
@@ -4511,6 +4726,9 @@ msgstr "Texte du champ"
 msgid "Field text color"
 msgstr "Couleur du texte du champ"
 
+msgid "Field values"
+msgstr ""
+
 msgid "Fields"
 msgstr "Champs"
 
@@ -4590,20 +4808,30 @@ msgstr "Formulaire d’inscription à un cours de fitness"
 msgid "Fitness goals"
 msgstr "Objectifs de remise en forme"
 
-msgid "Fixed Payments list pagination loading the wrong page."
+msgid ""
+"Fixed Payments Export CSV ignoring the Status filter and stopping at 100 "
+"payments."
+msgstr ""
+
+msgid "Fixed a content injection issue reported through Patchstack."
 msgstr ""
 
 msgid ""
-"Fixed Payments list search returning no results and the Status filter having "
-"no effect."
-msgstr ""
-
-msgid "Fixed sorting payments by Customer showing an empty table."
+"Fixed email notifications showing Radio, Checkbox, and Dropdown values "
+"instead of labels."
 msgstr ""
 
 msgid ""
-"Fixed the saved payment currency showing USD after reload and resetting on "
-"the next save."
+"Fixed several security issues in permissions, file uploads, and Google "
+"Sheets."
+msgstr ""
+
+msgid ""
+"Fixed the charged amount not matching the form Total with several Product "
+"and Quantity pairs."
+msgstr ""
+
+msgid "Fixed the last column of the exported payments CSV having no name."
 msgstr ""
 
 msgid "Flexibility"
@@ -4626,6 +4854,9 @@ msgstr ""
 msgid "Follow-up email"
 msgstr "E-mail de relance"
 
+msgid "Font"
+msgstr ""
+
 msgid "Font color"
 msgstr "Couleur de police"
 
@@ -4637,6 +4868,9 @@ msgstr "Sélection de la famille de police"
 
 msgid "Font size"
 msgstr "Taille de police"
+
+msgid "Font size (pt)"
+msgstr ""
 
 msgid "Font style"
 msgstr "Style de police"
@@ -4770,6 +5004,11 @@ msgstr "Description du formulaire"
 
 msgid "Form duplicated successfully"
 msgstr "Formulaire dupliqué avec succès"
+
+msgid ""
+"Form entries that name this email address in the field the form uses to "
+"identify a person."
+msgstr ""
 
 msgid "Form fields"
 msgstr ""
@@ -5228,6 +5467,12 @@ msgstr ""
 
 msgid "Founder / CEO"
 msgstr "Fondateur / PDG"
+
+msgid "Free trial"
+msgstr ""
+
+msgid "Free trial, days (optional)"
+msgstr ""
 
 msgid "Freelancer application form"
 msgstr ""
@@ -5701,6 +5946,11 @@ msgstr ""
 msgid "Google account connected successfully."
 msgstr ""
 
+msgid ""
+"Google did not confirm that access was revoked, so the account is still "
+"connected. Please try again."
+msgstr ""
+
 msgid "Got it, thanks!"
 msgstr "Compris, merci !"
 
@@ -5720,15 +5970,17 @@ msgstr ""
 msgid ""
 "Grant one or more IvyForms permissions to a WordPress role. Administrator "
 "access required. Optionally limit the grant to specific form IDs (omit "
-"formIds to grant globally). Valid permission keys: %s. Use list-permission-"
-"keys to discover keys/roles and get-access-rules to review the result."
+"formIds to grant globally). Valid permission keys: %s. access_settings_page "
+"is site-wide and cannot be combined with formIds. Use list-permission-keys "
+"to discover keys/roles and get-access-rules to review the result."
 msgstr ""
 
 msgid ""
 "Grant one or more IvyForms permissions to a specific WordPress user. "
 "Administrator access required. Identify the user by userId, or by userLogin/"
 "userEmail. Optionally limit the grant to specific form IDs (omit formIds to "
-"grant globally). User-targeted grants override role-targeted grants for the "
+"grant globally); access_settings_page is site-wide and cannot be combined "
+"with formIds. User-targeted grants override role-targeted grants for the "
 "same permission."
 msgstr ""
 
@@ -5832,6 +6084,9 @@ msgid "Header button"
 msgstr "Bouton de l’en-tête"
 
 msgid "Header logo"
+msgstr ""
+
+msgid "Heading color"
 msgstr ""
 
 msgid "Heading level select"
@@ -5963,8 +6218,14 @@ msgstr "Quelle est la probabilité que vous nous recommandiez ?"
 msgid "How often do you use our product/service?"
 msgstr "À quelle fréquence utilisez-vous notre produit/service ?"
 
+msgid "How often the visitor is charged."
+msgstr ""
+
 msgid "How would you describe the collaboration?"
 msgstr "Comment décririez-vous la collaboration ?"
+
+msgid "HubSpot"
+msgstr ""
 
 msgid "Hybrid"
 msgstr "Hybride"
@@ -6126,6 +6387,9 @@ msgstr "Taille de l’icône"
 msgid "Icon type"
 msgstr "Type d’icône"
 
+msgid "Identify the person by"
+msgstr ""
+
 msgid "Image URL"
 msgstr "URL de l’image"
 
@@ -6153,7 +6417,12 @@ msgstr ""
 msgid "Improve IvyForms. Enable data usage"
 msgstr ""
 
-msgid "Improved the form builder so its header stays visible while scrolling."
+msgid "Improved the Payments page layout on phones and narrow screens."
+msgstr ""
+
+msgid ""
+"Improved visitor IP detection so forwarded IP headers are trusted only from "
+"known proxies."
 msgstr ""
 
 msgid "Improvements"
@@ -6174,10 +6443,19 @@ msgstr "Inclure le logo de l’événement ?"
 msgid "Include gift packaging"
 msgstr "Inclure l’emballage cadeau"
 
+msgid "Include in the export"
+msgstr ""
+
 msgid "Include team logo?"
 msgstr "Inclure le logo de l’équipe ?"
 
+msgid "Include this form in personal data requests"
+msgstr ""
+
 msgid "Included in the {plan} plan"
+msgstr ""
+
+msgid "Incomplete"
 msgstr ""
 
 msgid "Increase value"
@@ -6229,6 +6507,11 @@ msgid "Initial state"
 msgstr ""
 
 msgid "Inline"
+msgstr ""
+
+msgid ""
+"Inline places the form on the page and is the default. Modal opens it in a "
+"popup over the page."
 msgstr ""
 
 msgid "Input"
@@ -6303,6 +6586,10 @@ msgstr "Assureur"
 msgid "Intake forms"
 msgstr "Formulaires d’accueil"
 
+msgid ""
+"Integrate with HubSpot to automatically create or update contacts in HubSpot."
+msgstr ""
+
 msgid "Integrate wpDataTables"
 msgstr "Intégrer wpDataTables"
 
@@ -6311,7 +6598,7 @@ msgid "Integration \"%s\" not found"
 msgstr "Intégration \"%s\" introuvable"
 
 msgid "Integration name"
-msgstr ""
+msgstr "Nom de l’intégration"
 
 msgid "Integration slug is required"
 msgstr "Le slug de l’intégration est obligatoire"
@@ -6563,7 +6850,34 @@ msgid ""
 "folder outside the web root."
 msgstr ""
 
+msgid ""
+"IvyForms could not read the entries for this request. Try again. If it keeps "
+"failing, turn on WordPress debug logging to see the reason."
+msgstr ""
+
 msgid "IvyForms default"
+msgstr ""
+
+msgid "IvyForms entries"
+msgstr ""
+
+#, php-format
+msgid "IvyForms entries kept because they have payment records: %d"
+msgstr ""
+
+#, php-format
+msgid "IvyForms entries removed: %d"
+msgstr ""
+
+msgid ""
+"IvyForms entries were kept because their uploaded files cannot be deleted "
+"right now. Try again later."
+msgstr ""
+
+msgid ""
+"IvyForms loads the Inter and Roboto fonts from Google Fonts, so visitors' "
+"browsers connect to Google. Turn this off to stop it; forms then use a "
+"fallback font."
 msgstr ""
 
 msgid "IvyForms logo"
@@ -6600,6 +6914,9 @@ msgstr "Ivy (par défaut)"
 
 msgid "Ivy styles"
 msgstr "Styles Ivy"
+
+msgid "Jane Doe"
+msgstr ""
 
 msgid "Jewelry"
 msgstr "Bijoux"
@@ -6652,6 +6969,9 @@ msgstr "Conférences plénières"
 msgid "Kids menu"
 msgstr "Menu enfant"
 
+msgid "Kit"
+msgstr ""
+
 msgid "Kitchen upgrade change form"
 msgstr "Formulaire de modification de la mise à niveau de la cuisine"
 
@@ -6682,6 +7002,9 @@ msgstr "Manque de connaissances du domaine"
 msgid "Lack of motivation"
 msgstr "Manque de motivation"
 
+msgid "Landscape"
+msgstr ""
+
 msgid "Laptop"
 msgstr "Ordinateur portable"
 
@@ -6708,6 +7031,9 @@ msgstr "Mois dernier"
 
 msgid "Last name"
 msgstr "Nom de famille"
+
+msgid "Last saved on"
+msgstr ""
 
 msgid "Latest entries"
 msgstr ""
@@ -6739,6 +7065,9 @@ msgstr "Congé"
 msgid "Leave a Review"
 msgstr ""
 
+msgid "Leave empty for no trial."
+msgstr ""
+
 msgid "Leave end date"
 msgstr "Date de fin du congé"
 
@@ -6761,6 +7090,9 @@ msgstr ""
 msgid "Left"
 msgstr "Gauche"
 
+msgid "Left to right"
+msgstr ""
+
 msgid "Legal"
 msgstr "Juridique"
 
@@ -6772,6 +7104,15 @@ msgstr "Durée de la collaboration"
 
 msgid "Less than 3 months"
 msgstr "Moins de 3 mois"
+
+msgid "Let logged-in submitters download their own PDF"
+msgstr ""
+
+msgid "Let the visitor choose one-time or recurring"
+msgstr ""
+
+msgid "Letter"
+msgstr ""
 
 msgid "Liability release forms"
 msgstr "Formulaires de décharge de responsabilité"
@@ -6957,6 +7298,9 @@ msgstr "Direct"
 msgid "Live coding interview"
 msgstr "Entretien de programmation en direct"
 
+msgid "Load Google Fonts"
+msgstr ""
+
 msgid "Loading forms…"
 msgstr ""
 
@@ -6978,6 +7322,9 @@ msgstr "Problèmes de connexion"
 msgid ""
 "Logistics and warehouse employment form focusing on physical capability, "
 "safety compliance, and operational experience."
+msgstr ""
+
+msgid "Logo"
 msgstr ""
 
 msgid "Long-term customer"
@@ -7002,6 +7349,9 @@ msgid "Made with"
 msgstr ""
 
 msgid "Made with IvyForms"
+msgstr ""
+
+msgid "MailPoet"
 msgstr ""
 
 msgid "Mailchimp"
@@ -7032,6 +7382,12 @@ msgid "Making API call for field {fieldKey}"
 msgstr "Lancement d’un appel API pour le champ {fieldKey}"
 
 msgid "Manage forms"
+msgstr ""
+
+msgid "Manage in PayPal"
+msgstr ""
+
+msgid "Manage in Stripe"
 msgstr ""
 
 msgid "Manage integrations"
@@ -7113,6 +7469,12 @@ msgstr "Marquer comme non lu"
 
 msgid "Mark as urgent"
 msgstr "Marquer comme urgent"
+
+msgid "Marked as not spam"
+msgstr ""
+
+msgid "Marked as spam"
+msgstr ""
 
 msgid "Marketer"
 msgstr "Spécialiste marketing"
@@ -7359,6 +7721,9 @@ msgstr "Numéro de mobile"
 msgid "Mobile phone"
 msgstr "Téléphone mobile"
 
+msgid "Modal"
+msgstr ""
+
 msgid "Model release forms"
 msgstr "Formulaires d’autorisation de droit à l’image"
 
@@ -7373,6 +7738,9 @@ msgstr "Mois"
 
 msgid "Month placeholder"
 msgstr "Sélectionnez un mois"
+
+msgid "Monthly"
+msgstr ""
 
 msgid "Monthly budget range"
 msgstr ""
@@ -7487,6 +7855,8 @@ msgid ""
 "Multiple Slack feeds and channels require an IvyForms Pro Essentials license "
 "or higher."
 msgstr ""
+"Plusieurs flux et canaux Slack nécessitent une licence IvyForms Pro "
+"Essentials ou supérieure."
 
 msgid "Multiple choice"
 msgstr "Choix multiple"
@@ -7585,6 +7955,12 @@ msgstr "Neutre"
 msgid "New confirmation"
 msgstr ""
 
+msgid ""
+"New entries of this form are saved without an IP address, and the "
+"{{wp.user_ip}} placeholder stays empty in its emails and integrations. "
+"Entries saved before keep theirs."
+msgstr ""
+
 msgid "New features"
 msgstr ""
 
@@ -7605,7 +7981,7 @@ msgstr "Nouveau style"
 
 #, php-format
 msgid "New submission: %s"
-msgstr ""
+msgstr "Nouvelle soumission : %s"
 
 msgid "New theme saved successfully"
 msgstr ""
@@ -7621,6 +7997,9 @@ msgstr "Suivant"
 
 msgid "Next Button"
 msgstr "Bouton « Suivant »"
+
+msgid "Next renewal"
+msgstr ""
 
 msgid "Nice"
 msgstr "Agréable"
@@ -7699,10 +8078,16 @@ msgstr "Aucune amélioration nécessaire"
 msgid "No issues"
 msgstr "Aucun problème"
 
+msgid "No items found for this source."
+msgstr ""
+
 msgid "No matching changes"
 msgstr ""
 
 msgid "No matching posts"
+msgstr ""
+
+msgid "No notes yet."
 msgstr ""
 
 msgid "No notification IDs provided for deletion."
@@ -7763,6 +8148,9 @@ msgstr "Pas du tout"
 msgid "Not at this time"
 msgstr "Pas pour le moment"
 
+msgid "Not available"
+msgstr ""
+
 msgid "Not really"
 msgstr "Pas vraiment"
 
@@ -7772,10 +8160,16 @@ msgstr "Non pertinent"
 msgid "Not selected"
 msgstr "Non sélectionné"
 
+msgid "Not spam"
+msgstr ""
+
 msgid "Not sure"
 msgstr "Pas sûr"
 
 msgid "Notes"
+msgstr ""
+
+msgid "Notes could not be loaded."
 msgstr ""
 
 msgid "Nothing to show yet"
@@ -7799,6 +8193,9 @@ msgstr "Notification dupliquée avec succès"
 
 msgid "Notification not found."
 msgstr "Notification introuvable."
+
+msgid "Notification resent on {date}"
+msgstr ""
 
 msgid "Notification updated successfully"
 msgstr "Notification mise à jour avec succès"
@@ -7884,7 +8281,7 @@ msgid "On Sunday"
 msgstr ""
 
 msgid "Once you add a Slack feed it will appear here"
-msgstr ""
+msgstr "Dès que vous ajouterez un flux Slack, il apparaîtra ici"
 
 msgid "Once you create a confirmation it will appear here"
 msgstr ""
@@ -7902,6 +8299,9 @@ msgstr ""
 
 msgid "Oncology"
 msgstr "Oncologie"
+
+msgid "One-time"
+msgstr ""
 
 msgid "One-time project"
 msgstr "Projet ponctuel"
@@ -7987,6 +8387,9 @@ msgstr "Libellé de l’option"
 msgid "Option list:"
 msgstr "Liste d’options :"
 
+msgid "Option that means recurring"
+msgstr ""
+
 msgid "Option value"
 msgstr "Valeur de l’option"
 
@@ -8001,6 +8404,17 @@ msgid "Optional information or requests"
 msgstr "Informations ou demandes facultatives"
 
 msgid "Options"
+msgstr ""
+
+#, php-format
+msgid ""
+"Options are loaded from %s. To change the source or add options by hand, go "
+"to the Advanced tab."
+msgstr ""
+
+msgid ""
+"Options are loaded from the selected post type or taxonomy when the form is "
+"displayed."
 msgstr ""
 
 msgid "Options list"
@@ -8026,6 +8440,9 @@ msgstr "Nom de l’organisation / de l’entreprise"
 
 msgid "Organization representative signature"
 msgstr "Signature du représentant de l’organisation"
+
+msgid "Orientation"
+msgstr ""
 
 msgid "Other"
 msgstr "Autre"
@@ -8084,7 +8501,16 @@ msgstr ""
 msgid "Ownership and accountability"
 msgstr "Appropriation et redevabilité"
 
+msgid "PDF"
+msgstr ""
+
+msgid "PDF settings saved."
+msgstr ""
+
 msgid "PM"
+msgstr ""
+
+msgid "PNG or JPEG from the Media Library."
 msgstr ""
 
 msgid "Pace of the workshop"
@@ -8106,6 +8532,10 @@ msgid "Page-Specific Settings"
 msgstr "Paramètres spécifiques à la page"
 
 #, php-format
+msgid "Page %1$s of %2$s"
+msgstr ""
+
+#, php-format
 msgid "Page %d"
 msgstr ""
 
@@ -8123,6 +8553,9 @@ msgstr "Tables rondes"
 
 msgid "Panel interview"
 msgstr "Entretien avec un jury"
+
+msgid "Paper size"
+msgstr ""
 
 msgid "Paragraph"
 msgstr "Paragraphe"
@@ -8193,6 +8626,9 @@ msgstr "Mot de passe"
 msgid "Past dates"
 msgstr ""
 
+msgid "Past due"
+msgstr ""
+
 msgid "Paste a link to your design inspiration (Pinterest, Instagram...)"
 msgstr ""
 "Collez un lien (URL) vers votre inspiration de design (Pinterest, "
@@ -8258,6 +8694,9 @@ msgstr "Formulaires de demande de paiement"
 msgid "Payments"
 msgstr ""
 
+msgid "Payments are taken at this location, in its currency."
+msgstr ""
+
 msgid ""
 "Payments require HTTPS. Open this form over https:// or test on a site with "
 "SSL enabled."
@@ -8317,6 +8756,9 @@ msgstr ""
 msgid "Personal"
 msgstr "Personnel"
 
+msgid "Personal data requests"
+msgstr ""
+
 msgid "Personal day"
 msgstr "Jour personnel"
 
@@ -8370,6 +8812,12 @@ msgstr "Texte indicatif"
 
 msgid "Placeholders"
 msgstr "Textes indicatifs"
+
+msgid "Plan"
+msgstr ""
+
+msgid "Plan name"
+msgstr ""
 
 msgid "Platform usability"
 msgstr "Ergonomie de la plateforme"
@@ -8510,6 +8958,9 @@ msgstr ""
 msgid "Portfolio upload"
 msgstr ""
 
+msgid "Portrait"
+msgstr ""
+
 msgid "Position applied for"
 msgstr ""
 
@@ -8528,6 +8979,9 @@ msgstr "Permalien de l’article"
 msgid "Post title"
 msgstr "Titre de l’article"
 
+msgid "Post type"
+msgstr ""
+
 msgid "Postal code"
 msgstr ""
 
@@ -8539,6 +8993,18 @@ msgstr "Exercices pratiques"
 
 msgid "Practical knowledge"
 msgstr "Savoir-faire"
+
+msgid ""
+"Pre-fill this field from the embed shortcode, for example [ivyforms id=\"1\" "
+"event_name=\"GDPR Workshop\"]. The visitor can still edit the value. A "
+"choice is selected only when the shortcode matches an option exactly."
+msgstr ""
+
+msgid ""
+"Pre-fill this field from the page URL, for example ?ivy_var1=GDPR+Workshop. "
+"The visitor can still edit the value. A choice is selected only when the URL "
+"matches an option exactly."
+msgstr ""
 
 msgid "Preferred advisor"
 msgstr "Conseiller souhaité"
@@ -8560,6 +9026,9 @@ msgstr "Horaire de cours souhaité"
 
 msgid "Preferred communication channels"
 msgstr "Canaux de communication souhaités"
+
+msgid "Preferred countries"
+msgstr ""
 
 msgid "Preferred date"
 msgstr "Date souhaitée"
@@ -8602,6 +9071,9 @@ msgstr "Aperçu"
 
 msgid "Preview form"
 msgstr "Aperçu du formulaire"
+
+msgid "Preview link expired"
+msgstr ""
 
 msgid "Previous"
 msgstr "Précédent"
@@ -8651,8 +9123,18 @@ msgstr "Priorité"
 msgid "Privacy"
 msgstr "Confidentialité"
 
+msgid "Private channel (hidden)"
+msgstr ""
+
 msgid ""
 "Private channels appear after you invite the IvyForms bot to them in Slack."
+msgstr ""
+"Les canaux privés apparaissent une fois que vous y avez invité le bot "
+"IvyForms dans Slack."
+
+msgid ""
+"Private channels are listed only for their members in Slack, matched by "
+"email. No Slack user has your WordPress email."
 msgstr ""
 
 msgid "Private dining reservation form"
@@ -8917,6 +9399,9 @@ msgstr ""
 msgid "Quantity per size"
 msgstr "Quantité par taille"
 
+msgid "Quarterly"
+msgstr ""
+
 msgid "Questions for speaker"
 msgstr "Questions pour l’intervenant"
 
@@ -9032,7 +9517,7 @@ msgid "Receiver"
 msgstr "Destinataire"
 
 msgid "Recipients"
-msgstr ""
+msgstr "Destinataires"
 
 msgid "Recommendation"
 msgstr "Recommandation"
@@ -9152,6 +9637,13 @@ msgstr "Régulièrement"
 msgid "Reimbursement forms"
 msgstr "Formulaires de remboursement"
 
+msgid "Reject submission"
+msgstr ""
+
+#, php-format
+msgid "Rejected spam submissions: %d"
+msgstr ""
+
 msgid "Relationship to couple"
 msgstr "Relation avec le couple"
 
@@ -9170,6 +9662,9 @@ msgstr ""
 msgid "Remote internship application form"
 msgstr ""
 
+msgid "Remove"
+msgstr ""
+
 msgid "Remove file"
 msgstr ""
 
@@ -9183,6 +9678,9 @@ msgid "Rename Page"
 msgstr "Renommer la page"
 
 msgid "Renamed page"
+msgstr ""
+
+msgid "Renewal"
 msgstr ""
 
 msgid "Rental agreement forms"
@@ -9222,6 +9720,9 @@ msgstr "Type de réparation"
 
 msgid "Repair work order form"
 msgstr "Formulaire de bon d’intervention de réparation"
+
+msgid "Replace"
+msgstr ""
 
 msgid "Replace choices"
 msgstr ""
@@ -9847,6 +10348,14 @@ msgstr ""
 msgid "Right"
 msgstr "Droit"
 
+msgid ""
+"Right-to-left support is basic: text is aligned to the right, but letters "
+"are not joined or reordered."
+msgstr ""
+
+msgid "Right to left"
+msgstr ""
+
 msgid "Role"
 msgstr "Rôle"
 
@@ -9917,6 +10426,9 @@ msgstr ""
 msgid "Sample projects"
 msgstr ""
 
+msgid "Sample text"
+msgstr ""
+
 msgid "Sample view"
 msgstr "Vue d’exemple"
 
@@ -9935,10 +10447,18 @@ msgstr "Formulaires d’enquête de satisfaction"
 msgid "Save"
 msgstr "Enregistrer"
 
+msgid ""
+"Save a valid Akismet API key in Settings → Security to use Akismet on this "
+"form."
+msgstr ""
+
 msgid "Save as draft"
 msgstr "Enregistrer comme brouillon"
 
 msgid "Save as new theme"
+msgstr ""
+
+msgid "Save as spam"
 msgstr ""
 
 msgid "Save as theme"
@@ -10093,13 +10613,13 @@ msgid "Select Form"
 msgstr "Sélectionnez un formulaire"
 
 msgid "Select Slack account"
-msgstr ""
+msgstr "Sélectionner un compte Slack"
 
 msgid "Select Slack channel"
-msgstr ""
+msgstr "Sélectionner un canal Slack"
 
 msgid "Select Slack channels"
-msgstr ""
+msgstr "Sélectionner des canaux Slack"
 
 msgid "Select a Field"
 msgstr ""
@@ -10124,6 +10644,9 @@ msgstr "Sélectionner une activité"
 msgid "Select all forms"
 msgstr "Sélectionner tous les formulaires"
 
+msgid "Select an Email field"
+msgstr ""
+
 msgid "Select an option"
 msgstr "Sélectionner une option"
 
@@ -10131,10 +10654,10 @@ msgid "Select anniversary date"
 msgstr "Sélectionner la date anniversaire"
 
 msgid "Select at least one channel"
-msgstr ""
+msgstr "Sélectionnez au moins un canal"
 
 msgid "Select at least one user"
-msgstr ""
+msgstr "Sélectionnez au moins un utilisateur"
 
 msgid "Select attendance type"
 msgstr "Sélectionner le mode de participation"
@@ -10180,6 +10703,9 @@ msgstr "Sélectionnez le type de local commercial"
 
 msgid "Select consultation type"
 msgstr "Sélectionnez le type de consultation"
+
+msgid "Select countries"
+msgstr ""
 
 msgid "Select country"
 msgstr "Sélectionner un pays"
@@ -10278,6 +10804,9 @@ msgid "Select form"
 msgstr "Sélectionner un formulaire"
 
 msgid "Select forms"
+msgstr ""
+
+msgid "Select image"
 msgstr ""
 
 msgid "Select installer"
@@ -10442,11 +10971,20 @@ msgstr "Sélectionnez la couleur du t-shirt"
 msgid "Select t-shirt size"
 msgstr "Sélectionnez la taille du t-shirt"
 
+msgid "Select the Email field that identifies the person."
+msgstr ""
+
 msgid "Select the columns to show in the table"
 msgstr "Sélectionnez les colonnes à afficher dans le tableau"
 
+msgid "Select the field the visitor chooses in."
+msgstr ""
+
 msgid "Select the occasion"
 msgstr "Sélectionnez l’occasion"
+
+msgid "Select the option that starts the subscription."
+msgstr ""
 
 msgid "Select the page where users will be redirected after form submission."
 msgstr ""
@@ -10472,10 +11010,10 @@ msgid "Select urgency level"
 msgstr "Sélectionnez le niveau d’urgence"
 
 msgid "Select user"
-msgstr ""
+msgstr "Sélectionner un utilisateur"
 
 msgid "Select users"
-msgstr ""
+msgstr "Sélectionner des utilisateurs"
 
 msgid "Select webinar platform"
 msgstr "Sélectionnez la plateforme de webinaire"
@@ -10549,16 +11087,24 @@ msgid "Send Stripe receipt email"
 msgstr ""
 
 msgid "Send a channel message"
-msgstr ""
+msgstr "Envoyer un message dans un canal"
 
 msgid "Send a direct message"
-msgstr ""
+msgstr "Envoyer un message direct"
 
 msgid "Send from"
 msgstr "Envoyer de"
 
+msgid "Send the PDF to people"
+msgstr ""
+
 msgid "Send to"
 msgstr "Envoyer à"
+
+msgid ""
+"Sends the visitor's IP address to a third-party service (ip2c.org) to detect "
+"their country."
+msgstr ""
 
 msgid "Senior"
 msgstr ""
@@ -10643,6 +11189,9 @@ msgstr "La catégorie et l’option des paramètres doivent être renseignées."
 msgid "Settings option updated successfully"
 msgstr "L’option de paramètres a été mise à jour avec succès."
 
+msgid "Settings page access always applies to all forms."
+msgstr ""
+
 msgid "Settings saved successfully"
 msgstr "Paramètres enregistrés avec succès"
 
@@ -10721,6 +11270,9 @@ msgstr ""
 msgid "Shortcode copied!"
 msgstr "Shortcode copié !"
 
+msgid "Shortcode parameter"
+msgstr ""
+
 msgid "Show/Hide all"
 msgstr "Afficher/Masquer tout"
 
@@ -10773,6 +11325,15 @@ msgstr "Afficher le titre du formulaire"
 msgid "Show values"
 msgstr "Afficher les valeurs"
 
+msgid "Shown at the bottom of every page"
+msgstr ""
+
+msgid "Shown at the top of the country list, in the order you select them."
+msgstr ""
+
+msgid "Shown to the visitor and in Stripe."
+msgstr ""
+
 msgid "Shown when the product selection has no payable amount."
 msgstr ""
 
@@ -10801,7 +11362,7 @@ msgid "Signature & rating fields"
 msgstr ""
 
 msgid "Signed"
-msgstr ""
+msgstr "Signé"
 
 msgid "Significantly delayed"
 msgstr "Fortement en retard"
@@ -10863,28 +11424,34 @@ msgid "Slack"
 msgstr ""
 
 msgid "Slack channel limit reached for this feed."
-msgstr ""
+msgstr "La limite de canaux Slack est atteinte pour ce flux."
 
 msgid "Slack connection was revoked. Please reconnect your workspace."
 msgstr ""
+"La connexion Slack a été révoquée. Veuillez reconnecter votre espace de "
+"travail."
+
+msgid ""
+"Slack could not be reached to check the selected channels. Try again later."
+msgstr ""
 
 msgid "Slack feed limit reached for this form."
-msgstr ""
+msgstr "La limite de flux Slack est atteinte pour ce formulaire."
 
 msgid "Slack feed not found."
-msgstr ""
+msgstr "Flux Slack introuvable."
 
 msgid "Slack integration service is unavailable."
-msgstr ""
+msgstr "Le service d’intégration Slack est indisponible."
 
 msgid "Slack is not connected."
-msgstr ""
+msgstr "Slack n’est pas connecté."
 
 msgid "Slack workspace connected successfully."
-msgstr ""
+msgstr "Espace de travail Slack connecté avec succès."
 
 msgid "Slack workspace disconnected."
-msgstr ""
+msgstr "Espace de travail Slack déconnecté."
 
 msgid "Slider"
 msgstr "Curseur"
@@ -10964,6 +11531,21 @@ msgstr "Nom du logiciel"
 msgid "Software purchase order form"
 msgstr "Formulaire de bon de commande de logiciels"
 
+msgid ""
+"Some IvyForms entries could not be removed. Try again. If it keeps failing, "
+"turn on WordPress debug logging to see the reason."
+msgstr ""
+
+msgid ""
+"Some entries could not be reported to Akismet. Their status was still "
+"changed."
+msgstr ""
+
+msgid ""
+"Some subscription settings still need a value before this form can take "
+"subscriptions. Fill them in and save again."
+msgstr ""
+
 msgid "Somewhat relevant"
 msgstr "Plutôt pertinent"
 
@@ -10995,6 +11577,17 @@ msgstr "Formulaire de réservation de rendez-vous au spa"
 
 msgid "Spacing"
 msgstr "Espacement"
+
+msgid "Spam"
+msgstr ""
+
+msgid ""
+"Spam can be saved only when entries are stored in the database. Until then, "
+"spam is rejected."
+msgstr ""
+
+msgid "Spam entries deleted successfully"
+msgstr ""
 
 msgid "Speaker"
 msgstr "Haut-parleur"
@@ -11136,6 +11729,9 @@ msgid "Square is not connected. Connect Square in Settings → Payment."
 msgstr ""
 
 msgid "Square is temporarily unavailable. Please try again in a few minutes."
+msgstr ""
+
+msgid "Square location updated"
 msgstr ""
 
 msgid "Standard"
@@ -11328,8 +11924,15 @@ msgstr "Connaissance du domaine"
 msgid "Sublabel"
 msgstr "Sous-libellé"
 
+#, php-format
+msgid "Submission #%d"
+msgstr ""
+
 msgid "Submission / Approval"
 msgstr "Soumission / Approbation"
+
+msgid "Submissions that are charged are not checked with Akismet."
+msgstr ""
 
 msgid "Submit"
 msgstr "Envoyer"
@@ -11344,6 +11947,19 @@ msgid "Subscribe to newsletter?"
 msgstr "S’abonner à la newsletter ?"
 
 msgid "Subscribe to updates"
+msgstr ""
+
+msgid "Subscription"
+msgstr ""
+
+msgid ""
+"Subscriptions are not available on this site right now. Please contact the "
+"site owner."
+msgstr ""
+
+msgid ""
+"Subscriptions are paid with Stripe. When a subscription applies, visitors "
+"see only Stripe; PayPal and Square stay available for one-time payments."
 msgstr ""
 
 msgid "Success"
@@ -11415,6 +12031,9 @@ msgstr "Conception de systèmes & architecture"
 msgid "System design interview"
 msgstr "Entretien de conception de systèmes"
 
+msgid "System note"
+msgstr ""
+
 msgid "T-shirt color"
 msgstr "Couleur du T-shirt"
 
@@ -11449,6 +12068,12 @@ msgid "Talent release forms"
 msgstr "Formulaires d’autorisation de droit à l’image"
 
 msgid "Target Type"
+msgstr ""
+
+msgid "Tax or VAT number"
+msgstr ""
+
+msgid "Taxonomy"
 msgstr ""
 
 msgid "Teacher"
@@ -11590,6 +12215,9 @@ msgstr "Taille de la zone de texte"
 msgid "Text color"
 msgstr "Couleur du texte"
 
+msgid "Text direction"
+msgstr ""
+
 msgid "Text editor"
 msgstr "Éditeur de texte"
 
@@ -11615,14 +12243,52 @@ msgstr ""
 "Merci de nous avoir contactés ! Nous avons bien reçu votre message et nous "
 "vous répondrons dans les plus brefs délais."
 
+msgid "The API key is valid."
+msgstr ""
+
+msgid ""
+"The Email field chosen here is no longer in the form. Select another one."
+msgstr ""
+
+msgid "The PDF could not be downloaded."
+msgstr ""
+
+msgid "The PDF could not be generated."
+msgstr ""
+
+msgid "The PDF settings could not be loaded."
+msgstr ""
+
+msgid "The PDF settings could not be saved."
+msgstr ""
+
 msgid ""
 "The Slack integration could not be saved because its database update has not "
 "finished. Try again later."
+msgstr ""
+"L’intégration Slack n’a pas pu être enregistrée, car la mise à jour de sa "
+"base de données n’est pas terminée. Réessayez plus tard."
+
+msgid "The Square location could not be changed. Please try again."
+msgstr ""
+
+msgid "The .pdf extension is added automatically."
+msgstr ""
+
+msgid "The amount charged each period is the form's payment total."
+msgstr ""
+
+msgid "The email could not be sent. Check the site's email settings."
 msgstr ""
 
 msgid ""
 "The fastest way to get comfortable with the builder: form structure, "
 "styling, integrations and publishing your first live form."
+msgstr ""
+
+msgid ""
+"The field opens on this country when auto country detection is off or cannot "
+"detect a supported country."
 msgstr ""
 
 msgid ""
@@ -11637,6 +12303,25 @@ msgstr ""
 "La méthode getCurrentState doit être implémentée par le store qui utilise ce "
 "handler :"
 
+msgid ""
+"The last daily deletion could not delete the old entries of this form. It "
+"will try again on the next run. If this message stays, turn on WordPress "
+"debug logging to see the reason."
+msgstr ""
+
+msgid ""
+"The last daily deletion was skipped because uploaded files could not be "
+"removed in that request. This happens when scheduled tasks run from the "
+"command line (WP-CLI or a system cron job) without "
+"IVYFORMS_PRIVATE_UPLOADS_DIR in wp-config.php, or while Trash is not "
+"available."
+msgstr ""
+
+msgid ""
+"The last payment did not go through. Stripe will retry it. Check the payment "
+"method there."
+msgstr ""
+
 msgid "The parentId must be a positive integer or null."
 msgstr "Le champ parentId doit être un entier positif ou null."
 
@@ -11646,7 +12331,20 @@ msgstr "La propriété doit être un entier positif."
 msgid "The purchase code is invalid or it has expired"
 msgstr "Le code d’achat est invalide ou il a expiré"
 
+msgid "The selected payment method does not support subscriptions."
+msgstr ""
+
 msgid "The selected payment method is not available."
+msgstr ""
+
+msgid ""
+"The sender or recipient address of the notification is not a valid email "
+"address."
+msgstr ""
+
+msgid ""
+"The visitor picks in one of the form's choice fields. Any other option keeps "
+"the one-time payment."
 msgstr ""
 
 msgid "Theme"
@@ -11671,6 +12369,11 @@ msgid "Therapist B"
 msgstr "Thérapeute B"
 
 msgid "There were no entries to move to Trash."
+msgstr ""
+
+msgid ""
+"This API key is not valid. Akismet cannot be turned on for forms until a "
+"valid key is saved."
 msgstr ""
 
 msgid "This Pro feature requires license activation"
@@ -11700,6 +12403,9 @@ msgstr ""
 "Ce consentement est valable pour [specify duration, e.g., The academic year]"
 
 msgid "This currency is shown with all product amounts on this form."
+msgstr ""
+
+msgid "This entry is already submitted."
 msgstr ""
 
 msgid "This entry is in Trash"
@@ -11765,6 +12471,10 @@ msgstr ""
 "Ceci est un exemple de description de formulaire. Il montre à quoi "
 "ressemblera votre description."
 
+msgid ""
+"This is sample text. It shows how a longer answer wraps in the document."
+msgstr ""
+
 msgid "This may take a moment…"
 msgstr ""
 
@@ -11772,6 +12482,18 @@ msgid "This month"
 msgstr "Ce mois-ci"
 
 msgid "This payment was already recorded. Please do not submit again."
+msgstr ""
+
+msgid ""
+"This preview link has expired. Open the preview again from the form builder."
+msgstr ""
+
+msgid "This setting is managed by IvyForms and cannot be changed."
+msgstr ""
+
+msgid ""
+"This subscription can't be paid with the payment methods available here. "
+"Please contact the site owner."
 msgstr ""
 
 msgid "This value must be unique. Please enter a unique value."
@@ -11850,6 +12572,11 @@ msgstr ""
 msgid "To get started quickly, you can pick from our ready-made template"
 msgstr ""
 "Pour démarrer rapidement, vous pouvez choisir parmi notre modèle prédéfini"
+
+msgid ""
+"To see your private channels here, disconnect Slack and connect it again in "
+"Settings > Integrations."
+msgstr ""
 
 msgid ""
 "To use the Turnstile field, you first need to generate a free site key and "
@@ -12013,6 +12740,9 @@ msgstr "Utilité de la formation"
 msgid "Transaction ID"
 msgstr ""
 
+msgid "Transaction URL"
+msgstr ""
+
 msgid "Transactions"
 msgstr ""
 
@@ -12030,6 +12760,9 @@ msgstr ""
 
 msgid "Travel request forms"
 msgstr "Formulaires de demande de déplacement professionnel"
+
+msgid "Trial"
+msgstr ""
 
 msgid "Trust in brand"
 msgstr "Confiance envers la marque"
@@ -12120,6 +12853,9 @@ msgid "UI/UX designer freelancer application form"
 msgstr ""
 
 msgid "URL parameter"
+msgstr ""
+
+msgid "URL placeholder"
 msgstr ""
 
 msgid "US style with decimal (ex: 123,456.00)"
@@ -12252,6 +12988,10 @@ msgstr "entityPageName inconnu:"
 msgid "Unknown error"
 msgstr "Erreur inconnue"
 
+#, php-format
+msgid "Unknown partial lifecycle status: %s"
+msgstr ""
+
 msgid "Unlikely"
 msgstr "Improbable"
 
@@ -12268,7 +13008,7 @@ msgid "Unlock Creative Superpowers"
 msgstr ""
 
 msgid "Unnamed integration"
-msgstr ""
+msgstr "Intégration sans nom"
 
 msgid "Unnamed spreadsheet"
 msgstr ""
@@ -12305,6 +13045,10 @@ msgstr "Type d’image non pris en charge : "
 msgid ""
 "Unsupported import file. Please upload a JSON export from IvyForms, WS Form, "
 "Fluent Forms, WPForms, or Gravity Forms."
+msgstr ""
+
+#, php-format
+msgid "Up to %d entries can be marked as spam at a time."
 msgstr ""
 
 msgid "Update"
@@ -12530,6 +13274,16 @@ msgid "Usage rights"
 msgstr "Droits d’utilisation"
 
 msgid ""
+"Use IvyForms to collect subscriber information and automatically add it to "
+"your Kit (formerly ConvertKit) account."
+msgstr ""
+
+msgid ""
+"Use IvyForms to collect subscriber information and automatically add it to "
+"your MailPoet lists."
+msgstr ""
+
+msgid ""
 "Use Ivy Form to collect customer information and automatically add it to "
 "your MailerLite list."
 msgstr ""
@@ -12539,6 +13293,9 @@ msgstr ""
 
 msgid "Use this template"
 msgstr "Utiliser ce modèle"
+
+msgid "Used for receipts and to link renewals to the entry."
+msgstr ""
 
 msgid "User"
 msgstr ""
@@ -12795,7 +13552,7 @@ msgid ""
 msgstr ""
 
 msgid "We didn't find any Slack feeds"
-msgstr ""
+msgstr "Nous n’avons trouvé aucun flux Slack"
 
 msgid "We didn't find any confirmations"
 msgstr ""
@@ -12833,6 +13590,9 @@ msgstr "Formulaire d’inscription au webinaire"
 msgid "Webinar registration forms"
 msgstr "Formulaires d’inscription au webinaire"
 
+msgid "Website"
+msgstr ""
+
 msgid "Website/URL"
 msgstr "Site web/URL"
 
@@ -12861,6 +13621,9 @@ msgid "Wedding registration form"
 msgstr "Formulaire d’inscription pour le mariage"
 
 msgid "Week starts"
+msgstr ""
+
+msgid "Weekly"
 msgstr ""
 
 msgid "Welcome baby emma!"
@@ -12960,6 +13723,9 @@ msgid ""
 "allowed range."
 msgstr ""
 
+msgid "When spam is detected"
+msgstr ""
+
 msgid "Where could the trainer improve?"
 msgstr "Sur quels points la personne formatrice pourrait-elle s’améliorer ?"
 
@@ -12968,6 +13734,9 @@ msgstr "Blanc"
 
 msgid "Whiteboard"
 msgstr "Tableau blanc"
+
+msgid "Who can download PDFs from entries"
+msgstr ""
 
 msgid "Wholesale supplier application form"
 msgstr ""
@@ -13117,6 +13886,9 @@ msgstr "Année"
 msgid "Year placeholder"
 msgstr "Espace réservé : année"
 
+msgid "Yearly"
+msgstr ""
+
 msgid "Years of experience"
 msgstr ""
 
@@ -13168,13 +13940,39 @@ msgstr "tapis de yoga"
 msgid "You"
 msgstr ""
 
+msgid ""
+"You'll be charged {amount} every 3 months until you cancel. Your first "
+"charge is today."
+msgstr ""
+
+msgid ""
+"You'll be charged {amount} every month until you cancel. Your first charge "
+"is today."
+msgstr ""
+
+msgid ""
+"You'll be charged {amount} every week until you cancel. Your first charge is "
+"today."
+msgstr ""
+
+msgid ""
+"You'll be charged {amount} every year until you cancel. Your first charge is "
+"today."
+msgstr ""
+
 msgid "You are all caught up"
 msgstr ""
 
 msgid "You are currently using {version}"
 msgstr ""
 
+msgid "You are not allowed to download this PDF."
+msgstr ""
+
 msgid "You are running the latest version."
+msgstr ""
+
+msgid "You can only select private channels you are a member of in Slack."
 msgstr ""
 
 msgid "You can restore it from Trash at any time."
@@ -13197,6 +13995,9 @@ msgstr ""
 
 msgid "You do not have permission to access this page."
 msgstr "Vous n’avez pas l’autorisation d’accéder à cette page."
+
+msgid "You do not have permission to change the automatic deletion of entries."
+msgstr ""
 
 msgid "You have reached maximum number of registered domains"
 msgstr "Vous avez atteint le nombre maximal de domaines enregistrés."
@@ -13228,6 +14029,26 @@ msgstr "Vous devez disposer d’un niveau d’autorisation supérieur."
 msgid "You need to check that the right form ID exists."
 msgstr "Vous devez vérifier que l’ID de formulaire correct existe."
 
+msgid ""
+"You won't be charged today. After the trial, {amount} is charged every 3 "
+"months until you cancel."
+msgstr ""
+
+msgid ""
+"You won't be charged today. After the trial, {amount} is charged every month "
+"until you cancel."
+msgstr ""
+
+msgid ""
+"You won't be charged today. After the trial, {amount} is charged every week "
+"until you cancel."
+msgstr ""
+
+msgid ""
+"You won't be charged today. After the trial, {amount} is charged every year "
+"until you cancel."
+msgstr ""
+
 msgid "Your Square account was disconnected from IvyForms."
 msgstr ""
 
@@ -13235,6 +14056,26 @@ msgid "Your form activity at a glance"
 msgstr ""
 
 msgid "Your form is ready to be imported into IvyForms."
+msgstr ""
+
+msgid ""
+"Your free trial ends {date}. After that you'll be charged {amount} every 3 "
+"months until you cancel."
+msgstr ""
+
+msgid ""
+"Your free trial ends {date}. After that you'll be charged {amount} every "
+"month until you cancel."
+msgstr ""
+
+msgid ""
+"Your free trial ends {date}. After that you'll be charged {amount} every "
+"week until you cancel."
+msgstr ""
+
+msgid ""
+"Your free trial ends {date}. After that you'll be charged {amount} every "
+"year until you cancel."
 msgstr ""
 
 msgid ""
@@ -13250,6 +14091,13 @@ msgid ""
 msgstr ""
 "Votre code d’achat a été masqué pour des raisons de sécurité. Vous pouvez le "
 "trouver sur la page de votre boutique."
+
+msgid ""
+"Your submission could not be sent. Please check your entry and try again."
+msgstr ""
+
+msgid "Your submission has been received."
+msgstr ""
 
 msgid "Your submission was successful! This is a sample confirmation message."
 msgstr ""
@@ -13272,6 +14120,9 @@ msgid "Zoom"
 msgstr ""
 
 msgid "Zumba"
+msgstr ""
+
+msgid "(no title)"
 msgstr ""
 
 msgid ".com"
@@ -13325,11 +14176,19 @@ msgstr ""
 msgid "e.g. utm_source"
 msgstr ""
 
+msgid "event_name"
+msgstr ""
+
 msgid "example"
 msgstr "exemple"
 
 msgid "field is required"
 msgstr "Ce champ est obligatoire"
+
+msgid ""
+"formIds must be a non-empty list of positive form IDs. Omit formIds to "
+"target all forms."
+msgstr ""
 
 msgid "form_ids must be null or an array of integers."
 msgstr ""
@@ -13554,6 +14413,33 @@ msgstr "Paramètres d’intégration de wpDataTables"
 
 msgid "wpDataTables plugin installed successfully!"
 msgstr "L’extension wpDataTables a été installée avec succès !"
+
+msgid "{amount} / 3 months"
+msgstr ""
+
+msgid "{amount} / month"
+msgstr ""
+
+msgid "{amount} / week"
+msgstr ""
+
+msgid "{amount} / year"
+msgstr ""
+
+msgid "{days}-day free trial, then billed every 3 months."
+msgstr ""
+
+msgid "{days}-day free trial, then billed monthly."
+msgstr ""
+
+msgid "{days}-day free trial, then billed weekly."
+msgstr ""
+
+msgid "{days}-day free trial, then billed yearly."
+msgstr ""
+
+msgid "{days} days"
+msgstr ""
 
 msgid "{{field_name}} is invalid"
 msgstr "{{field_name}} n’est pas valide"

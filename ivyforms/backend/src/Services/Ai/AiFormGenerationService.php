@@ -25,15 +25,18 @@ class AiFormGenerationService
     private FormCreateService $formCreateService;
     private AiFormSchemaNormalizer $schemaNormalizer;
     private AiTextClient $aiTextClient;
+    private AiUsageService $aiUsageService;
 
     public function __construct(
         FormCreateService $formCreateService,
         AiFormSchemaNormalizer $schemaNormalizer,
-        AiTextClient $aiTextClient
+        AiTextClient $aiTextClient,
+        AiUsageService $aiUsageService
     ) {
         $this->formCreateService = $formCreateService;
         $this->schemaNormalizer  = $schemaNormalizer;
         $this->aiTextClient      = $aiTextClient;
+        $this->aiUsageService    = $aiUsageService;
     }
 
     /**
@@ -65,7 +68,10 @@ class AiFormGenerationService
         $formData = $this->schemaNormalizer->normalize($rawForm);
         $params = Sanitizer::sanitizeFormData($formData);
 
-        return $this->formCreateService->createFromSanitizedParams($params);
+        $form = $this->formCreateService->createFromSanitizedParams($params);
+        $this->aiUsageService->record(AiUsageService::FORM_GENERATION);
+
+        return $form;
     }
 
     /**

@@ -5,6 +5,7 @@ namespace IvyForms\Common\Helpers;
 use IvyForms\Common\Exceptions\InvalidArgumentException;
 use IvyForms\Common\Sanitizer\Sanitizer;
 use IvyForms\Services\Translations\BackendStrings;
+use IvyForms\ValueObjects\Form\PrivacySettings;
 
 class FormImportValidator
 {
@@ -269,6 +270,10 @@ class FormImportValidator
                 ]
             ];
         }
+
+        // Deletion is permanent and was confirmed on the site the form comes from, so an imported
+        // form (and any entries imported with it) starts with automatic deletion off.
+        $formArray['privacySettings'] = PrivacySettings::withDeletionOff($formArray['privacySettings'] ?? null);
 
         if (array_key_exists('styleSettings', $formArray)) {
             $sanitizedStyles = Sanitizer::sanitizeStyleSettings($formArray['styleSettings']);

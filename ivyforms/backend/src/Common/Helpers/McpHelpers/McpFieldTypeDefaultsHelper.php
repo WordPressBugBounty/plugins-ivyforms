@@ -7,6 +7,7 @@
 
 namespace IvyForms\Common\Helpers\McpHelpers;
 
+use IvyForms\Common\Helpers\PhoneCountryHelper;
 use IvyForms\Services\Translations\BackendStrings;
 
 /**
@@ -201,7 +202,7 @@ class McpFieldTypeDefaultsHelper
                 'defaultValue' => 'option1',
             ],
             'phone' => [
-                'phoneAutoDetect' => true,
+                'phoneAutoDetect' => PhoneCountryHelper::autoDetectByDefault(),
             ],
             'address' => [
                 'labelPosition' => 'top',

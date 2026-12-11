@@ -3,6 +3,9 @@
 namespace IvyForms\Services\Payment;
 
 use IvyForms\Entity\Form\Form;
+use IvyForms\Services\Payment\Subscription\SubscriptionCheckout;
+use IvyForms\Services\Payment\Subscription\SubscriptionGatewayInterface;
+use IvyForms\Services\Payment\Subscription\SubscriptionRequest;
 use IvyForms\Services\Translations\BackendStrings;
 use WP_Error;
 use WP_REST_Response;
@@ -18,14 +21,18 @@ class FormSubmissionChargeOrchestrator
 
     private FormSubmissionPaymentService $paymentService;
 
+    private SubscriptionCheckout $subscriptionCheckout;
+
     public function __construct(
         PaymentAmountCalculator $paymentAmountCalculator,
         PaymentGatewayRegistry $paymentGatewayRegistry,
-        FormSubmissionPaymentService $paymentService
+        FormSubmissionPaymentService $paymentService,
+        SubscriptionCheckout $subscriptionCheckout
     ) {
         $this->paymentAmountCalculator = $paymentAmountCalculator;
         $this->paymentGatewayRegistry = $paymentGatewayRegistry;
         $this->paymentService = $paymentService;
+        $this->subscriptionCheckout = $subscriptionCheckout;
     }
 
     /**
@@ -59,6 +66,21 @@ class FormSubmissionChargeOrchestrator
             return $this->skippedChargeOutcome($prepared, $emptyResult);
         }
 
+        $subscriptionRequest = $this->subscriptionCheckout->requestFor(
+            $form,
+            $formFields,
+            $submissionByTypeIndex,
+            MoneyMinorUnits::toMinor((float) $prepared['total'], (string) $prepared['currency']),
+            (string) $prepared['currency']
+        );
+        if ($subscriptionRequest instanceof WP_Error) {
+            return array_merge($emptyResult, [
+                'errorResponse' => $this->paymentErrorResponse($subscriptionRequest->get_error_message()),
+                'chargeContext' => $prepared['chargeContext'] ?? [],
+            ]);
+        }
+        $prepared['subscriptionRequest'] = $subscriptionRequest;
+
         return $this->runGatewayCharge(
             $rawParams,
             $form,
@@ -89,6 +111,7 @@ class FormSubmissionChargeOrchestrator
             'clientSecret' => null,
             'paymentIntentId' => null,
             'chargeContext' => [],
+            'subscription' => null,
         ];
     }
 
@@ -206,19 +229,32 @@ class FormSubmissionChargeOrchestrator
             ]);
         }
 
-        $chargeResult = $gateway->processCharge(
+        $subscriptionRequest = $prepared['subscriptionRequest'] ?? null;
+        $isSubscription = $subscriptionRequest instanceof SubscriptionRequest;
+        if ($isSubscription && !$gateway instanceof SubscriptionGatewayInterface) {
+            return array_merge($emptyResult, [
+                'paymentMethod' => $gatewayId,
+                'errorResponse' => $this->paymentErrorResponse(
+                    BackendStrings::getPaymentStrings()['subscription_gateway_unsupported']
+                ),
+                'chargeContext' => $chargeContext,
+            ]);
+        }
+
+        $chargeResult = $this->callGateway(
+            $gateway,
             $rawParams,
             $form,
             $formFields,
             $submissionData,
             $paymentField,
-            (float) $prepared['total']
+            $prepared
         );
         if ($chargeResult->isFailed()) {
             return $this->failedChargeOutcome($chargeResult, $form, $emptyResult, $chargeContext);
         }
 
-        return $this->successfulChargeOutcome(
+        $outcome = $this->successfulChargeOutcome(
             $chargeResult,
             $form,
             $gatewayId,
@@ -227,6 +263,51 @@ class FormSubmissionChargeOrchestrator
             $submissionByTypeIndex,
             $emptyResult,
             $chargeContext
+        );
+        if ($isSubscription && $chargeResult->getSubscription() !== null) {
+            $outcome['subscription'] = $chargeResult->getSubscription()
+                + ['request' => $subscriptionRequest->toArray()];
+        }
+
+        return $outcome;
+    }
+
+    /**
+     * Start the subscription the submission asks for, or charge it once.
+     *
+     * @param array<string, mixed> $rawParams
+     * @param array<int, object> $formFields
+     * @param array<string, mixed> $submissionData
+     * @param array<string, mixed> $prepared
+     */
+    private function callGateway(
+        PaymentGatewayInterface $gateway,
+        array $rawParams,
+        Form $form,
+        array $formFields,
+        array $submissionData,
+        object $paymentField,
+        array $prepared
+    ): PaymentChargeResult {
+        $subscriptionRequest = $prepared['subscriptionRequest'] ?? null;
+        if ($subscriptionRequest instanceof SubscriptionRequest && $gateway instanceof SubscriptionGatewayInterface) {
+            return $gateway->processSubscription(
+                $rawParams,
+                $form,
+                $formFields,
+                $submissionData,
+                $paymentField,
+                $subscriptionRequest
+            );
+        }
+
+        return $gateway->processCharge(
+            $rawParams,
+            $form,
+            $formFields,
+            $submissionData,
+            $paymentField,
+            (float) $prepared['total']
         );
     }
 
@@ -316,6 +397,7 @@ class FormSubmissionChargeOrchestrator
             'clientSecret' => null,
             'paymentIntentId' => null,
             'chargeContext' => $chargeContext,
+            'subscription' => null,
         ];
     }
 

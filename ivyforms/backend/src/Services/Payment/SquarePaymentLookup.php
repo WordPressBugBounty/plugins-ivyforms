@@ -48,7 +48,7 @@ final class SquarePaymentLookup
             [
                 'headers' => [
                     'Authorization' => 'Bearer ' . $accessToken,
-                    'Square-Version' => '2024-10-17',
+                    'Square-Version' => SquareEnvironment::API_VERSION,
                 ],
                 'timeout' => 30,
             ]

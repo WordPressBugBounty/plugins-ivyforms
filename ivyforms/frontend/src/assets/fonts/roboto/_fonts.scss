@@ -1,5 +1,5 @@
-/* Icons  TODO: find better way to insert local fonts - dev and build*/
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&family=Roboto:wght@400;500;700&display=swap');
+/* Inter and Roboto come from Google Fonts through GoogleFontsLoader (PHP), which the site can turn
+   off in Settings → General. No external @import here, so the stylesheet itself never contacts Google. */
 
 ///* Regular */
 //@font-face {

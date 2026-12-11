@@ -2,6 +2,7 @@
 
 namespace IvyForms\Services\Confirmation;
 
+use IvyForms\Common\Helpers\MessageBeforeSaveFilter;
 use IvyForms\Common\Exceptions\ForbiddenException;
 use IvyForms\Common\Exceptions\InvalidArgumentException;
 use IvyForms\Common\Exceptions\NotFoundException;
@@ -61,6 +62,7 @@ class ConfirmationService
             $confirmationData->setPosition($this->confirmationRepository->getNextPosition($formId));
         }
 
+        $confirmationData->setMessage(MessageBeforeSaveFilter::confirmation($confirmationData->getMessage(), $formId));
         $this->processMessageImages($confirmationData);
 
         $confirmationId = $this->confirmationRepository->add($confirmationData);
@@ -89,6 +91,7 @@ class ConfirmationService
 
         $confirmationData->setPosition($existing->getPosition());
         $confirmationData->setIsDefault($existing->isDefault());
+        $confirmationData->setMessage(MessageBeforeSaveFilter::confirmation($confirmationData->getMessage(), $formId));
 
         $this->processMessageImages($confirmationData);
 
@@ -426,12 +429,15 @@ class ConfirmationService
             );
         }
 
+        $storedUrl = $confirmation->getUrl();
+        $url       = ConfirmationRedirectUrl::resolve($storedUrl, $fieldData, $generalData, $fieldLabels);
+
         return [
             'id' => $confirmation->getId(),
-            'type' => $type,
+            'type' => ConfirmationRedirectUrl::typeAfterResolving($type, $storedUrl, $url),
             'message' => $message,
             'showForm' => $confirmation->isShowForm(),
-            'url' => $confirmation->getUrl(),
+            'url' => $url,
             'pageUrl' => $confirmation->getPageUrl(),
             'isDefault' => $confirmation->isDefault(),
         ];

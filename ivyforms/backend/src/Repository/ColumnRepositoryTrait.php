@@ -41,6 +41,13 @@ trait ColumnRepositoryTrait
      */
     public function bulkUpdateColumn(string $column, $value, array $ids): int
     {
+        // The column is interpolated into the query, so only the repository's allowlist may reach it.
+        if (!in_array($column, $this->getAllowedBulkUpdateColumns(), true)) {
+            throw new InvalidArgumentException(
+                BackendStrings::getExceptionStrings()['table_or_attribute_not_allowed']
+            );
+        }
+
         $ids = array_map('intval', $ids);
         $placeholders = implode(',', array_fill(0, count($ids), '%d'));
         $query = "UPDATE {$this->table} SET {$column} = %s, dateEdited = %s WHERE id IN ($placeholders)"

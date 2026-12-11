@@ -4,25 +4,25 @@ namespace IvyForms\Controllers\Square;
 
 use IvyForms\Common\Sanitizer\Sanitizer;
 use IvyForms\Controllers\Controller;
-use IvyForms\Services\Payment\SquarePaymentService;
+use IvyForms\Services\Payment\SquareLocationService;
 use IvyForms\Services\Translations\BackendStrings;
 use WP_REST_Request;
 use WP_REST_Response;
 
 class SquareLocationsController extends Controller
 {
-    private SquarePaymentService $squarePaymentService;
+    private SquareLocationService $squareLocationService;
 
-    public function __construct(SquarePaymentService $squarePaymentService)
+    public function __construct(SquareLocationService $squareLocationService)
     {
-        $this->squarePaymentService = $squarePaymentService;
+        $this->squareLocationService = $squareLocationService;
     }
 
     public function handle(WP_REST_Request $data): WP_REST_Response
     {
         Sanitizer::verifyNonce($data->get_header('X-WP-Nonce'));
 
-        $locations = $this->squarePaymentService->getLocations();
+        $locations = $this->squareLocationService->getSelectableLocations();
 
         return new WP_REST_Response(['locations' => $locations], 200);
     }

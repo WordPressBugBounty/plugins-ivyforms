@@ -39,7 +39,7 @@ class McpResponseRedactor
      * Pattern matching common secret-looking keys (api keys, tokens, passwords, ...).
      */
     private const SENSITIVE_KEY_PATTERN =
-        '/(api[_-]?key|secret|token|password|smtp|client[_-]?secret|private[_-]?key' .
+        '/(api[_-]?key|secret|token|password|smtp|client[_-]?secret|private[_-]?key|license[_-]?key' .
         '|access[_-]?token|refresh[_-]?token|webhook[_-]?secret|salt|signature)/i';
 
     /**
@@ -64,6 +64,36 @@ class McpResponseRedactor
             }
 
             $result[$key] = $value;
+        }
+
+        return $result;
+    }
+
+    /**
+     * Strip secrets from a single-setting response.
+     *
+     * The setting sits under a generic {@code value} key, so the requested option name
+     * decides whether that value is a secret. The response shape stays the same.
+     *
+     * @param array<int|string, mixed> $payload
+     * @return array<int|string, mixed>
+     */
+    public static function redactSetting(string $option, array $payload): array
+    {
+        $result = [];
+
+        foreach ($payload as $key => $value) {
+            if ($key === 'value') {
+                $result[$key] = self::redactSettings([$option => $value])[$option];
+                continue;
+            }
+
+            if (self::isSensitiveKey((string) $key)) {
+                $result[$key] = self::maskScalar($value);
+                continue;
+            }
+
+            $result[$key] = is_array($value) ? self::redactSetting($option, $value) : $value;
         }
 
         return $result;

@@ -176,6 +176,23 @@ class FieldService
                 FieldHelper::duplicateFieldOptions($oldId, $newFieldId, $this->fieldOptionsRepository);
             }
         }
+
+        /**
+         * Allow add-ons to remap data that still points at the source form's field ids.
+         *
+         * @since 1.5.2
+         *
+         * Arguments:
+         * - int $originalFormId Source form id.
+         * - int $newFormId Duplicated form id.
+         * - array<int, int> $fieldIdMap Old field id => new field id.
+         *
+         * Example usage:
+         * add_action('ivyforms/field/after_duplicate', function ($originalFormId, $newFormId, $fieldIdMap) {
+         *     // …
+         * }, 10, 3);
+         */
+        do_action('ivyforms/field/after_duplicate', $originalFormId, $newFormId, $fieldIdMap);
     }
 
     /**
@@ -189,7 +206,8 @@ class FieldService
     {
         $parentMap = [];
         foreach ($fields as $fieldData) {
-            $fieldData['formId'] = $fieldData['formId'] ?? $formId;
+            // Imports carry the source form's ID, so always bind to the form being created
+            $fieldData['formId'] = $formId;
             // Resolve parentId using fieldIndex if available
             FieldHelper::resolveParentId($fieldData, $parentMap);
             // Process htmlContent / rich text default values to upload base64 images
@@ -221,10 +239,12 @@ class FieldService
      */
     public function updateFieldsWithOptions(array $fields, int $formId): array
     {
+        $this->assertFieldsBelongToForm($fields, $formId);
+
         $submittedFieldIds = [];
         $parentMap = [];
         foreach ($fields as $fieldData) {
-            $fieldData['formId'] = $fieldData['formId'] ?? $formId;
+            $fieldData['formId'] = $formId;
             FieldHelper::resolveParentId($fieldData, $parentMap);
             // Process htmlContent / rich text default values to upload base64 images
             FieldHelper::processFieldHtmlContent($fieldData, $this->imageService);
@@ -247,6 +267,15 @@ class FieldService
                     $newOptions[] = FieldOptionsFactory::create($optionData);
                 }
                 $this->fieldOptionsRepository->addMany($newOptions);
+                /**
+                 * Fires after field options are persisted (create/update/delete).
+                 *
+                 * @since 0.1.0
+                 *
+                 * @param int $fieldId Database field ID.
+                 * @param array<string, mixed> $fieldData Sanitized field payload from the save request.
+                 */
+                do_action('ivyforms/field/after_batch_process_field_options', $newFieldId, $fieldData);
                 continue;
             }
 
@@ -261,8 +290,28 @@ class FieldService
             }
             unset($optionData);
             $this->batchProcessFieldOptions($fieldId, $fieldData);
+            do_action('ivyforms/field/after_batch_process_field_options', $fieldId, $fieldData);
         }
         return $submittedFieldIds;
+    }
+
+    /**
+     * Reject submitted field IDs that are not already fields of this form.
+     * @param array<int, array<string,mixed>> $fields
+     * @param int $formId
+     * @throws InvalidArgumentException
+     */
+    private function assertFieldsBelongToForm(array $fields, int $formId): void
+    {
+        $existingFieldIds = $this->collectExistingFieldIds($formId);
+        foreach ($fields as $fieldData) {
+            $fieldId = (int) ($fieldData['id'] ?? 0);
+            if ($fieldId !== 0 && !in_array($fieldId, $existingFieldIds, true)) {
+                throw new InvalidArgumentException(
+                    BackendStrings::getExceptionStrings()['invalid_request_data']
+                );
+            }
+        }
     }
 
     /**

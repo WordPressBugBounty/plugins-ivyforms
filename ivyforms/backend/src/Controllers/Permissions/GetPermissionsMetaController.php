@@ -49,6 +49,7 @@ class GetPermissionsMetaController extends Controller
                 'message'                => BackendStrings::getCommonStrings()['ok'],
                 'permission_definitions' => PermissionCatalog::definitions(),
                 'dependency_map'         => PermissionCatalog::dependencyMap(),
+                'site_wide_permissions'  => PermissionCatalog::siteWideKeys(),
                 'roles'                  => $roles,
                 'forms'                  => $this->formRepository->getIdNamePairs(),
             ],

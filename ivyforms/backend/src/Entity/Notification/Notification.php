@@ -237,7 +237,7 @@ class Notification
      */
     public function toArray(): array
     {
-        return array_merge(
+        $payload = array_merge(
             [
                 'id'              => $this->getId(),
                 'name'            => $this->getName(),
@@ -251,5 +251,22 @@ class Notification
             $this->getNotificationContact()->toArray(),
             $this->extensionData
         );
+
+        /**
+         * Filters a notification payload before API clients receive it.
+         *
+         * @since 1.4
+         *
+         * Arguments:
+         * - array<string, mixed> $payload Notification fields, including message and formId.
+         *
+         * Example usage:
+         * add_filter('ivyforms/notification/to_array', function ($payload) {
+         *     return $payload;
+         * });
+         */
+        $filtered = apply_filters('ivyforms/notification/to_array', $payload);
+
+        return is_array($filtered) ? $filtered : $payload;
     }
 }
